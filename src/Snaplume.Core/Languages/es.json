@@ -1178,5 +1178,13 @@
   "Settings.Capture.NotificationDescription": "Con botones para editar, copiar, fijar la captura o abrir su carpeta.",
   "Settings.Capture.Notification.Auto": "Si nada más la muestra",
   "Settings.Capture.Notification.Always": "Siempre",
-  "Settings.Capture.Notification.Never": "Nunca"
+  "Settings.Capture.Notification.Never": "Nunca",
+  "Redact.Auto": "Datos sensibles",
+  "Redact.AutoTip": "Leer el texto de la imagen y ocultar direcciones de correo, números de tarjeta, IBAN y números de teléfono",
+  "Redact.Title": "Ocultar datos sensibles",
+  "Redact.Searching": "Leyendo…",
+  "Redact.NothingFound": "No se encontró ninguna dirección de correo, número de tarjeta, IBAN ni número de teléfono. El reconocimiento de texto puede pasar alguno por alto: revise la imagen.",
+  "Redact.AlreadyHidden": "Los datos sensibles encontrados ya están ocultos.",
+  "Redact.Found.One": "{0} zona oculta. Es una sugerencia: revise la imagen, el reconocimiento de texto puede pasar por alto o leer mal algún texto. Ctrl+Z la quita.",
+  "Redact.Found.Many": "{0} zonas ocultas. Son sugerencias: revise la imagen, el reconocimiento de texto puede pasar por alto o leer mal algún texto. Ctrl+Z las quita."
 }

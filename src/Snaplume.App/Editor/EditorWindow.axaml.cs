@@ -266,6 +266,7 @@ public partial class EditorWindow : Window
         UndoButton.Click += (_, _) => Undo();
         RedoButton.Click += (_, _) => Redo();
         ReadTextButton.Click += (_, _) => ReadText();
+        AutoRedactButton.Click += async (_, _) => await HideSensitiveDataAsync();
         ResizeButton.Click += (_, _) => _ = ResizeAsync();
         RotateRightItem.Click += (_, _) => Transform(() => _document.Rotate(clockwise: true), RotateRightItem);
         RotateLeftItem.Click += (_, _) => Transform(() => _document.Rotate(clockwise: false), RotateLeftItem);
@@ -474,6 +475,7 @@ public partial class EditorWindow : Window
         };
         FontSection.IsVisible = kind == EditorTool.Text;
         LensZoomSection.IsVisible = kind == EditorTool.Magnifier;
+        AutoRedactSection.IsVisible = tool == EditorTool.Pixelate && selected == null;
         FillSection.IsVisible = kind is EditorTool.Rectangle or EditorTool.Ellipse or EditorTool.Text or EditorTool.Step or EditorTool.Magnifier;
         FillBox.Content = kind switch
         {
@@ -1537,7 +1539,7 @@ public partial class EditorWindow : Window
     private void SetBusy(bool busy)
     {
         _busy = busy;
-        foreach (var button in new Button[] { SaveButton, CopyButton, ExportButton, PrintButton, EmailButton, ReadTextButton, ResizeButton, RotateButton, InsertButton })
+        foreach (var button in new Button[] { SaveButton, CopyButton, ExportButton, PrintButton, EmailButton, ReadTextButton, AutoRedactButton, ResizeButton, RotateButton, InsertButton })
             button.IsEnabled = !busy;
     }
 
@@ -1744,6 +1746,68 @@ public partial class EditorWindow : Window
             ErrorLog.Write("OCR de l'image modifiée", ex);
             _ = Dialogs.ShowAsync(this, Loc.T("Editor.ReadTextError", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
         }
+    }
+
+    /// <summary>
+    /// Reads the text of the image (OCR) and hides the e-mail addresses, card numbers, IBANs and phone numbers found,
+    /// in the current hiding style, as one undoable step. Only a suggestion: the OCR can miss some, the user checks.
+    /// </summary>
+    private async Task HideSensitiveDataAsync()
+    {
+        if (_busy || !EndPendingEdits()) return;
+        var ocr = AppServices.Platform.Ocr;
+        if (ocr.Languages.Count == 0)
+        {
+            bool windows = AppServices.Platform.Id == "windows";
+            await Dialogs.ShowAsync(this, Loc.T(windows ? "Ocr.NoLanguage" : "Ocr.NoLanguageTesseract"), Loc.T("Redact.Title"),
+                DialogButtons.Ok, DialogIcon.Information);
+            return;
+        }
+        if (!TryBeginCommand()) return;
+        var label = Loc.T("Redact.Auto");
+        SetAutoRedactLabel(Loc.T("Redact.Searching"));
+        try
+        {
+            var image = _document.BaseImage;
+            var words = await ocr.RecognizeWordsAsync(image.Pixels, AppServices.Settings.OcrLanguage);
+            SetAutoRedactLabel(label);
+            // The image may have changed meanwhile (undo is still possible during the reading).
+            if (!ReferenceEquals(image, _document.BaseImage)) return;
+            var matches = SensitiveDataDetector.Find(words);
+            var areas = SensitiveDataDetector.Suggest(matches, image.Width, image.Height, _document.Annotations, AnnotCanvas.CurrentStyle);
+            if (areas.Count == 0)
+            {
+                await Dialogs.ShowAsync(this, Loc.T(matches.Count == 0 ? "Redact.NothingFound" : "Redact.AlreadyHidden"), Loc.T("Redact.Title"),
+                    DialogButtons.Ok, DialogIcon.Information);
+                return;
+            }
+            var before = _document.BeginChange();
+            _document.Annotations.AddRange(areas);
+            _document.CommitChange(before);
+            AnnotCanvas.Select(null);
+            await Dialogs.ShowAsync(this, Loc.Plural(areas.Count, "Redact.Found.One", "Redact.Found.Many"), Loc.T("Redact.Title"), DialogButtons.Ok, DialogIcon.Information);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // OCR not available, with a message ready to show.
+            ErrorLog.Write("Masquage automatique", ex);
+            await Dialogs.ShowAsync(this, ex.Message, Loc.T("Redact.Title"), DialogButtons.Ok, DialogIcon.Error);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Masquage automatique", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Ocr.Failed") + "\n" + ex.Message, Loc.T("Redact.Title"), DialogButtons.Ok, DialogIcon.Error);
+        }
+        finally
+        {
+            SetAutoRedactLabel(label);
+            EndCommand();
+        }
+    }
+
+    private void SetAutoRedactLabel(string text)
+    {
+        if (AutoRedactButton.Content is StackPanel { Children: [_, TextBlock label] }) label.Text = text;
     }
 
     /// <summary>

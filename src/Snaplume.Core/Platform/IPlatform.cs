@@ -331,6 +331,9 @@ public interface IVideoPlayer : IDisposable
 
 public sealed record OcrLanguage(string Tag, string DisplayName);
 
+/// <summary>A recognized word and where it is in the image, in pixels; words of one line share <paramref name="Line"/>.</summary>
+public sealed record OcrWord(string Text, double X, double Y, double Width, double Height, int Line);
+
 public interface IOcrEngine
 {
     /// <summary>Installed recognition languages; empty when OCR is not available.</summary>
@@ -342,6 +345,11 @@ public interface IOcrEngine
     /// <summary>The text of the image, lines separated by new lines.</summary>
     /// <exception cref="InvalidOperationException">No OCR available (message ready to show).</exception>
     Task<string> RecognizeAsync(PixelBuffer image, string? languageTag, CancellationToken cancel = default);
+
+    /// <summary>The words of the image with their position, in reading order.</summary>
+    /// <exception cref="InvalidOperationException">No OCR available (message ready to show).</exception>
+    Task<IReadOnlyList<OcrWord>> RecognizeWordsAsync(PixelBuffer image, string? languageTag, CancellationToken cancel = default) =>
+        throw new InvalidOperationException(Loc.T("Ocr.Failed"));
 }
 
 // ---- Desktop integration ----

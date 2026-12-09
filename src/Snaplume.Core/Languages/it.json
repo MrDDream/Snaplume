@@ -1178,5 +1178,13 @@
   "Settings.Capture.NotificationDescription": "Con pulsanti per modificare, copiare, fissare la cattura o aprirne la cartella.",
   "Settings.Capture.Notification.Auto": "Se nient'altro la mostra",
   "Settings.Capture.Notification.Always": "Sempre",
-  "Settings.Capture.Notification.Never": "Mai"
+  "Settings.Capture.Notification.Never": "Mai",
+  "Redact.Auto": "Dati sensibili",
+  "Redact.AutoTip": "Leggere il testo dell'immagine e nascondere indirizzi e-mail, numeri di carta, IBAN e numeri di telefono",
+  "Redact.Title": "Nascondi dati sensibili",
+  "Redact.Searching": "Lettura…",
+  "Redact.NothingFound": "Nessun indirizzo e-mail, numero di carta, IBAN o numero di telefono trovato. Il riconoscimento del testo può non vederne alcuni: controlla l'immagine.",
+  "Redact.AlreadyHidden": "I dati sensibili trovati sono già nascosti.",
+  "Redact.Found.One": "{0} area nascosta. È un suggerimento: controlla l'immagine, il riconoscimento del testo può non vedere o leggere male del testo. Ctrl+Z la rimuove.",
+  "Redact.Found.Many": "{0} aree nascoste. Sono suggerimenti: controlla l'immagine, il riconoscimento del testo può non vedere o leggere male del testo. Ctrl+Z le rimuove."
 }

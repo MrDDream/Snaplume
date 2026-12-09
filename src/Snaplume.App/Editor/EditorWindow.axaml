@@ -233,6 +233,15 @@
                             <ComboBox x:Name="VariantBox" MinWidth="120" VerticalAlignment="Center" />
                         </StackPanel>
 
+                        <StackPanel x:Name="AutoRedactSection" Orientation="Horizontal">
+                            <Button x:Name="AutoRedactButton" Classes="flat" Margin="6,0,0,0" ToolTip.Tip="{l:T Redact.AutoTip}" AutomationProperties.Name="{l:T Redact.AutoTip}">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Classes="icon" Data="{DynamicResource IconOcr}" />
+                                    <TextBlock Classes="button-label" Text="{l:T Redact.Auto}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
                         <StackPanel x:Name="LensZoomSection" Orientation="Horizontal">
                             <Rectangle Classes="toolbar-separator" />
                             <TextBlock Classes="property-label" Text="{l:T Editor.Zoom}" />

@@ -19,7 +19,14 @@ internal sealed class TesseractOcr : IOcrEngine
 
     public OcrLanguage? DefaultLanguage => ChooseDefault(_languages.Value, Loc.Code)?.Language;
 
-    public async Task<string> RecognizeAsync(PixelBuffer image, string? languageTag, CancellationToken cancel = default)
+    public async Task<string> RecognizeAsync(PixelBuffer image, string? languageTag, CancellationToken cancel = default) =>
+        CleanText(await RunAsync(image, languageTag, Array.Empty<string>(), cancel).ConfigureAwait(false));
+
+    public async Task<IReadOnlyList<OcrWord>> RecognizeWordsAsync(PixelBuffer image, string? languageTag, CancellationToken cancel = default) =>
+        ParseWords(await RunAsync(image, languageTag, new[] { "tsv" }, cancel).ConfigureAwait(false));
+
+    /// <summary>Runs Tesseract on the image and returns what it printed (plain text, or the table of a config such as "tsv").</summary>
+    private async Task<string> RunAsync(PixelBuffer image, string? languageTag, string[] configs, CancellationToken cancel)
     {
         var tesseract = _tesseract.Value ?? throw new InvalidOperationException(Loc.T("Linux.TesseractMissing"));
         var languages = _languages.Value;
@@ -33,10 +40,10 @@ internal sealed class TesseractOcr : IOcrEngine
         {
             var input = Path.Combine(folder.FullName, "image.png");
             await File.WriteAllBytesAsync(input, ImageIO.EncodePng(image), cancel).ConfigureAwait(false);
-            var result = await ExternalTools.RunAsync(tesseract, new[] { input, "stdout", "-l", code, "--psm", "3" },
+            var result = await ExternalTools.RunAsync(tesseract, new[] { input, "stdout", "-l", code, "--psm", "3" }.Concat(configs).ToArray(),
                 TimeSpan.FromMinutes(2), cancel).ConfigureAwait(false);
             if (!result.Succeeded) throw new InvalidOperationException($"tesseract ({result.ExitCode}): {result.Errors.Trim()}");
-            return CleanText(result.Text);
+            return result.Text;
         }
         finally
         {
@@ -49,6 +56,29 @@ internal sealed class TesseractOcr : IOcrEngine
                 ErrorLog.Write("Dossier temporaire de l'OCR", ex);
             }
         }
+    }
+
+    /// <summary>
+    /// Words of Tesseract's "tsv" table: level, page, block, paragraph, line, word, left, top, width, height,
+    /// confidence, text. Only level 5 rows are words; block, paragraph and line together name the line.
+    /// </summary>
+    internal static IReadOnlyList<OcrWord> ParseWords(string tsv)
+    {
+        var words = new List<OcrWord>();
+        var lines = new Dictionary<(string, string, string, string), int>();
+        foreach (var raw in tsv.Replace("\r", "").Split('\n'))
+        {
+            var cells = raw.Split('\t');
+            if (cells.Length < 12 || cells[0] != "5") continue;
+            var text = string.Join("\t", cells.Skip(11)).Trim();
+            if (text.Length == 0) continue;
+            if (!int.TryParse(cells[6], out int left) || !int.TryParse(cells[7], out int top)
+                || !int.TryParse(cells[8], out int width) || !int.TryParse(cells[9], out int height)) continue;
+            var key = (cells[1], cells[2], cells[3], cells[4]);
+            if (!lines.TryGetValue(key, out int line)) lines[key] = line = lines.Count;
+            words.Add(new OcrWord(text, left, top, width, height, line));
+        }
+        return words;
     }
 
     private IReadOnlyList<(string Code, OcrLanguage Language)> ReadLanguages()
