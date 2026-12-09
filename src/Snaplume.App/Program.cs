@@ -16,6 +16,19 @@ internal static class Program
     {
         AppDomain.CurrentDomain.UnhandledException += OnFatalException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+        // Answered without starting Snaplume, nor reaching the instance already running.
+        if (CommandLine.WantsHelp(args) || CommandLine.WantsVersion(args))
+        {
+            var version = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "?";
+            if (!CommandLine.WantsHelp(args))
+            {
+                Answer($"Snaplume {version}");
+                return 0;
+            }
+            Loc.Initialize(AppSettings.PeekLanguage());
+            Answer(CommandLine.HelpText(version));
+            return 0;
+        }
         try
         {
             // The application lives in the notification area: it quits through "Quit", never when a window closes.
@@ -27,6 +40,35 @@ internal static class Program
             return 1;
         }
     }
+
+    /// <summary>
+    /// Writes the answer to --help or --version on the console it was typed in. Snaplume is a window application on
+    /// Windows: it borrows the console of the command prompt, or shows a message box when started without one.
+    /// </summary>
+    private static void Answer(string text)
+    {
+#if SNAPLUME_WINDOWS
+        if (!AttachConsole(AttachParentProcess))
+        {
+            MessageBoxW(IntPtr.Zero, text, "Snaplume", MessageBoxIconInformation);
+            return;
+        }
+        // The prompt was shown before Snaplume wrote: a new line first, so the text starts at the margin.
+        Console.WriteLine();
+#endif
+        Console.WriteLine(text);
+    }
+
+#if SNAPLUME_WINDOWS
+    private const int AttachParentProcess = -1;
+    private const uint MessageBoxIconInformation = 0x40;
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AttachConsole(int processId);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int MessageBoxW(IntPtr owner, string text, string caption, uint type);
+#endif
 
     /// <summary>Also used by the visual designer.</summary>
     public static AppBuilder BuildAvaloniaApp()

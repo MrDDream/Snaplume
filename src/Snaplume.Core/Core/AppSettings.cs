@@ -210,6 +210,28 @@ public sealed class AppSettings
         return settings;
     }
 
+    /// <summary>
+    /// The language saved in the settings, read without loading them (no migration, no side effect): for the answers
+    /// given before the application starts (--help). Empty for the system language.
+    /// </summary>
+    public static string PeekLanguage()
+    {
+        try
+        {
+            if (!File.Exists(SettingsFile)) return "";
+            using var document = JsonDocument.Parse(File.ReadAllText(SettingsFile));
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                   && document.RootElement.TryGetProperty(nameof(Language), out var language)
+                   && language.ValueKind == JsonValueKind.String
+                ? language.GetString() ?? ""
+                : "";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return "";
+        }
+    }
+
     private static void BackUpUnreadableFile()
     {
         try
