@@ -3,26 +3,44 @@
 
 **Free, open-source screenshots, annotations and screen recording for Windows and Linux. 100% offline.**
 
-## New in 1.3
+## New in 1.4
 
 ### Editor
-- **Rotate and flip**: a new **Rotate** menu turns the image a quarter turn left or right, or flips it horizontally or vertically. Annotations follow the image (text and stamps stay upright), and one Ctrl+Z undoes it.
-- **Duplicate, copy and reorder annotations**: **Ctrl+D** duplicates the selected annotation, **Ctrl+C / Ctrl+V** copy and paste it (an image on the clipboard is still pasted as an image), **Ctrl+Shift+↑ / ↓** bring it to the front or send it to the back. A **right-click menu** on an annotation offers the same actions and Delete.
+- **Find sensitive data**: with the Pixelate tool, **Find sensitive data** reads the image and hides e-mail addresses, card numbers, IBANs and phone numbers in one step (one Ctrl+Z removes them all). Dates, amounts and order numbers are left alone. It is a suggestion: check the image, text recognition can miss some. Needs the Windows text recognition languages, or Tesseract on Linux.
+- **Blur or solid box**: the Pixelate tool can now also blur an area or cover it with a solid box of any color (**Hide with**). The hidden area is burnt into the saved image, whatever the mode.
+- **Opacity** of shapes, arrows, lines, drawings, text, highlights and numbered steps, from 10 to 100 %.
+- **Text style**: any installed font, bold, italic, alignment (start, center, end, for right-to-left text too) and the outline of the letters (automatic, none, black, white or any color).
+- **Colors**: the color dialog keeps the last 10 colors used and has an **eyedropper** to pick a color from the image.
+- **Pin** the edited image on the screen.
 
-### Captures and workspaces
-- **File name template**: name your captures with `{date}`, `{time}`, `{year}`, `{month}`, `{day}`, `{counter}` (001, 002… following the files already there) and `{workspace}`, in Settings › General › File name. Click a token to insert it; a live example shows the result. The default keeps the names of earlier versions.
-- **Search and sort the gallery**: a search box (Ctrl+F; Esc clears it) in the workspace window finds captures by name, case and accents ignored, and the captures can be sorted newest first, oldest first, by name (2 before 10) or largest first. The order is remembered.
-- **Opening many files**: Edit and Open no longer skip files past the tenth without a word: Snaplume says only the first 10 will open, and you can cancel.
+### Capture
+- **Pin to screen**: a capture stays above every window, without a frame. Drag it to move it, scroll to zoom (10 to 400 %), Ctrl+scroll to change its opacity, double-click to edit it; Esc closes it, Ctrl+C copies it. From the tray (**Capture and pin an area**), the editor, the gallery, an optional shortcut or `snaplume --capture pin`.
+- **Screen color picker**: click a pixel to copy its color as HEX, RGB or HSL (the format is chosen next to its shortcut in Settings › Hotkeys). From the tray, an optional shortcut or `snaplume --capture color`.
+- **Ratio and fixed size**: while selecting an area, **R** switches between free, 16:9, 4:3 and 1:1, and **S** then a size such as `800x600` and Enter gives a frame of that size that follows the mouse. The last choice is remembered.
+- **Notification after a capture** with buttons to copy, pin or open the folder (on Linux when the notification server supports buttons), or a small Snaplume pop-up in the corner that can also open the editor. Settings › Capture › **Notification after a capture**: when nothing else shows the capture (default), always or never.
 
-### Tray menu and shortcuts
-- **Tray menu**: **Capture the active window** (the window you were working in, not the taskbar), **Pause / Resume** during a recording, and a **timer** submenu with every delay of the settings, the chosen one checked.
-- **New global shortcuts**, none set by default: read a QR code, scrolling capture, pause / resume the recording, show / hide "My screenshots".
-- **A shortcut used twice** is now named in the warning, with every action that uses it.
+### Gallery
+- **Favorites**: Ctrl+D or the right-click menu marks a capture with a star; the mark follows it when it is renamed or moved.
+- **Filter** the captures: all, images, videos or favorites, together with the search.
+- **Thumbnail size**: small, medium or large in the workspace window. The size of a capture no longer gets cut on small thumbnails.
 
-### Other changes
-- **Settings › About**: the author, links to the GitHub repository, release notes, bug reports and license, and a button that copies the system information for a bug report.
-- **Command line**: `snaplume --help` lists every option in the language of the interface, and `snaplume --version` prints the version.
-- **Languages**: changing the language no longer switches the interface halfway: Snaplume asks to restart, in the new language, only when the language really changes. Arabic now uses its dual and plural forms (2, 3–10, 11–99), and error messages are shown in your language instead of French.
+### Video
+- **Show the mouse pointer** in recordings can now be turned off (Settings › Video).
+- **Microphone meter**: the control bar shows the level of the microphone while recording.
+
+### Settings
+- **Backup**: export, import and reset in Settings › General. An imported file is checked and only applied when you save; a reset keeps your capture folder and workspaces.
+
+### Fixes
+- Photos from phones and cameras are shown **upright** (EXIF orientation) in the editor, the thumbnails, text and QR reading, PDF documents and printing.
+- A GIF is saved as a GIF again, instead of a PNG with a .gif name.
+- File names never start with a dot (which hid the file on Linux), and long names are cut cleanly, emoji included.
+- The gallery keeps watching a folder that was unavailable for a while (network drive, USB stick).
+- Settings that cannot be saved are reported once in the tray instead of being lost silently.
+- Quitting while an editor asks about unsaved changes goes on once you answer; only keeping the editor open cancels it.
+- The timer menus of the panel and the workspace window offer the same delays as the tray.
+- Screen readers name every icon-only button, and the last English error messages are translated.
+- While recording, the title of the control bar no longer runs into the timer.
 
 ## Download
 

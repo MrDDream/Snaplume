@@ -88,6 +88,12 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.4.0" date="2026-12-09">
+      <description>
+        <p>Pin captures on the screen, a screen color picker, fixed ratio and size for the selected area, a notification with buttons after a capture, sensitive data found and hidden in the editor, blur and solid boxes, opacity and text style for annotations, favorites and filters in the gallery, a microphone meter while recording, and a backup of the settings.</p>
+        <p xml:lang="fr">Captures épinglées à l'écran, pipette de couleur à l'écran, ratio et taille fixes pour la zone sélectionnée, notification avec boutons après une capture, données sensibles trouvées et masquées dans l'éditeur, flou et boîte pleine, opacité et style du texte des annotations, favoris et filtres dans la galerie, vu-mètre du micro pendant l'enregistrement, et sauvegarde des paramètres.</p>
+      </description>
+    </release>
     <release version="1.3.0" date="2026-12-09">
       <description>
         <p>Rotate and flip images in the editor, duplicate, copy and reorder annotations, file name templates, search and sort in the gallery, new optional global shortcuts and tray menu entries, and --help on the command line.</p>
