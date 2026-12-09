@@ -14,7 +14,7 @@
 
 English | [Français](README.fr.md)
 
-[**Download**](https://github.com/MrDDream/Snaplume/releases/latest) · [Website](https://mrddream.github.io/Snaplume/) · [Features](#features) · [Shortcuts](#default-shortcuts) · [Build from source](#build-from-source)
+[**Download**](https://mrddream.github.io/Snaplume/#download) · [Website](https://mrddream.github.io/Snaplume/) · [Features](#features) · [Shortcuts](#default-shortcuts) · [Build from source](#build-from-source)
 
 <img src="docs/assets/hero.svg" alt="The Snaplume editor with an annotated screenshot, and the dark My screenshots panel in front of it" width="100%" />
 
@@ -50,9 +50,9 @@ English | [Français](README.fr.md)
 - **54 vector stamps**: symbols (approved, rejected, warning, bug…), text stamps (APPROVED, CONFIDENTIAL, DRAFT…) and mouse cursors.
 - **Highlighter, pixelate, spotlight, magnifier** to guide the eye and hide what must stay private.
 - **Insert images, like in Paint**: paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>), open a file, drag and drop, or take a new capture of an area, then move and resize it before it is placed. Drop it beside the capture and the capture grows to hold both.
-- **Crop, resize** (pixels or percent), **borders** in one click (black outline, white frame, shadow, rounded corners, torn edges, with a preview of your capture) and finer **effects**. Rounded corners, torn edges and shadows stay **transparent** in PNG and WebP.
+- **Crop, resize** (pixels or percent), **rotate and flip** (the whole capture, annotations included), **borders** in one click (black outline, white frame, shadow, rounded corners, torn edges, with a preview of your capture) and finer **effects**. Rounded corners, torn edges and shadows stay **transparent** in PNG and WebP.
 - **Presets per tool**: one click on a tool offers its saved styles; add your own.
-- Undo / redo (up to 100 steps), and annotations that **stay editable** after saving.
+- Undo / redo (up to 100 steps), and annotations that **stay editable** after saving: duplicate, copy and paste them, bring them to the front or send them to the back (right-click menu or keyboard).
 - Export to **PNG, JPEG, WebP or BMP**, **print**, or **send by e-mail** through your local mail client.
 
 ### Video
@@ -72,14 +72,15 @@ English | [Français](README.fr.md)
 - Drag captures straight into mail, chat or documents; drop images in to import them.
 - **Document generator**: turn a selection of captures into a **PDF, Word (DOCX) or HTML** document, in the order you choose.
 - **Print** a selection (one capture per page, each page in the orientation of its image) or **e-mail** it through your mail client.
-- Automatic file names, PNG, JPEG or WebP, configurable folder (default: `Pictures\Snaplume`).
+- **Search and sort** the gallery: filter captures by name, sort by date, name or size.
+- **File names from a template** (Settings › General): `{date}`, `{time}`, `{year}`, `{month}`, `{day}`, `{counter}`, `{workspace}`; PNG, JPEG or WebP, configurable folder (default: `Pictures\Snaplume`).
 - **Updates**: Snaplume can check for a new version, then download and install it (installer, MSI, portable copy, .deb or .rpm), the file being checked before use.
 
 ### Languages and themes
 
 - **6 languages**: English, French, German, Spanish, Italian and Arabic (with a right-to-left interface).
 - **Light, dark or automatic** theme, following the system even while the app is running.
-- **Portable mode**, **installer** (start with Windows checked by default), **Linux packages**, tray icon, configurable global hotkeys, keyboard navigation, and a scriptable **command line**.
+- **Portable mode**, **installer** (start with Windows checked by default), **Linux packages**, tray icon (capture the active window, pause a recording, timer), configurable global hotkeys, keyboard navigation, and a scriptable **command line**.
 
 ## Screenshots
 
@@ -112,7 +113,9 @@ English | [Français](README.fr.md)
 
 ## Download
 
-Get the latest version from the [**Releases page**](https://github.com/MrDDream/Snaplume/releases/latest):
+The easiest way: open the [**download page**](https://mrddream.github.io/Snaplume/#download). It picks the right file for your system and walks you through the installation in three steps.
+
+All files are also on the [Releases page](https://github.com/MrDDream/Snaplume/releases/latest):
 
 | Package | File | Best for |
 |---|---|---|
@@ -147,6 +150,7 @@ All are self-contained: **no .NET installation needed**. Each release also ships
 | Region with timer | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Print Screen</kbd> |
 | Start / stop video recording | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Print Screen</kbd> |
 | Capture text (OCR) | none by default, set it in Settings |
+| QR code, scrolling capture, pause / resume recording, My screenshots panel | none by default, set them in Settings |
 
 > [!TIP]
 > A hotkey can belong to only one application. If another tool (Windows Snipping Tool, OneDrive, Dropbox…) already uses <kbd>Print Screen</kbd>, Snaplume tells you. On Windows 11, also turn off *Settings › Accessibility › Keyboard › Use the Print screen key to open screen capture*. To use <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> for Snaplume, turn on the option in Settings › Hotkeys.
@@ -165,7 +169,7 @@ All are self-contained: **no .NET installation needed**. Each release also ships
 | Rectangle | <kbd>R</kbd> | Pen | <kbd>P</kbd> | Crop | <kbd>C</kbd> |
 | Ellipse | <kbd>E</kbd> | Highlighter | <kbd>H</kbd> | | |
 
-<kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> export · <kbd>Ctrl</kbd>+<kbd>C</kbd> copy · <kbd>Ctrl</kbd>+<kbd>P</kbd> print · <kbd>Ctrl</kbd>+<kbd>R</kbd> resize · <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> (or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>) undo / redo · <kbd>Ctrl</kbd>+<kbd>Wheel</kbd>, <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> zoom · <kbd>Ctrl</kbd>+<kbd>0</kbd> 100 % · <kbd>Arrows</kbd> move the selected annotation by 1 px (<kbd>Shift</kbd> 10 px) · <kbd>Del</kbd> delete
+<kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> export · <kbd>Ctrl</kbd>+<kbd>C</kbd> copy (the selected annotation, or the image) · <kbd>Ctrl</kbd>+<kbd>V</kbd> paste · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate the annotation · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd> bring to front / send to back · <kbd>Ctrl</kbd>+<kbd>P</kbd> print · <kbd>Ctrl</kbd>+<kbd>R</kbd> resize · <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> (or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>) undo / redo · <kbd>Ctrl</kbd>+<kbd>Wheel</kbd>, <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> zoom · <kbd>Ctrl</kbd>+<kbd>0</kbd> 100 % · <kbd>Arrows</kbd> move the selected annotation by 1 px (<kbd>Shift</kbd> 10 px) · <kbd>Del</kbd> delete
 
 ### Video player
 
@@ -181,6 +185,7 @@ Mouse: click play / pause · double-click full screen · <kbd>Wheel</kbd> ±10 s
 Snaplume.exe [--tray] [--capture region|screen|all|window|repeat|text|scrolling|qr] [--delay N]
              [--workspace name] [--record region|screen] [--duration N] [--exit]
              [--settings] [--window] [file]
+Snaplume.exe --help | --version
 ```
 
 | Option | Effect |
@@ -194,6 +199,7 @@ Snaplume.exe [--tray] [--capture region|screen|all|window|repeat|text|scrolling|
 | `--exit` | Quit once the capture or recording is done. |
 | `--settings` / `--window` | Open the settings / the workspace window. |
 | `file` | Open an image in the editor or a video in the player. |
+| `--help` / `--version` | List the options / show the version, then quit. |
 
 If Snaplume is already running, the command is handed to the running instance (through a channel reserved to the current user).
 
@@ -277,7 +283,7 @@ tools/          icon generator
 
 ## Roadmap
 
-Version 1.2 brings everything listed above. Ideas for later, contributions welcome:
+Version 1.3 brings everything listed above. Ideas for later, contributions welcome:
 
 - [x] Linux version (.deb and .rpm, x64 and ARM64)
 - [ ] winget package (manifests ready in `packaging/winget`) and Scoop

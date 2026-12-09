@@ -57,9 +57,10 @@
       <h1>Capturez, annotez et filmez votre écran<span class="spark">.</span></h1>
       <p class="lead">Snaplume est un logiciel libre et gratuit de capture d'écran et d'enregistrement vidéo pour Windows et Linux. Capture intelligente, éditeur complet, OCR, QR codes, enregistrement et compression vidéo, export GIF. <strong>100 % hors ligne</strong> : pas de compte, pas de cloud, pas de télémétrie.</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="https://github.com/MrDDream/Snaplume/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger pour Windows ou Linux</a>
+        <a class="btn btn-primary" href="#download" data-hero-download data-label-windows="Télécharger pour Windows" data-label-deb="Télécharger pour Linux (.deb)" data-label-rpm="Télécharger pour Linux (.rpm)"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger gratuitement</a>
         <a class="btn btn-ghost" href="https://github.com/MrDDream/Snaplume"><svg aria-hidden="true"><use href="#i-github"/></svg>Voir sur GitHub</a>
       </div>
+      <a class="hero-new" href="https://github.com/MrDDream/Snaplume/releases/latest"><strong>Nouveau dans la 1.3</strong> Rotation et miroir, modèle de nom de fichier, recherche dans la galerie et plus</a>
       <p class="hero-meta"><span>Windows 10 (2004+) et 11, x64</span><span>Linux, x64 et ARM64</span><span>Licence MIT</span></p>
       <div class="hero-shot">
         <img src="../assets/hero.svg" width="1400" height="820" alt="L'éditeur de Snaplume avec une capture annotée d'une flèche, d'étapes numérotées, d'un surligneur, d'une adresse e-mail pixelisée et d'un tampon APPROVED, et devant lui le panneau sombre « Mes captures »">
@@ -138,6 +139,7 @@
             <li>Écran entier, tous les écrans, fenêtre active, dernière zone</li>
             <li>Retardateur pour les menus et info-bulles</li>
             <li>Capture défilante avec assemblage automatique</li>
+            <li>Noms de fichiers selon un modèle : date, heure, numéro, espace de travail</li>
             <li>Option : <kbd>Win</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd> ouvre Snaplume au lieu de l'Outil Capture</li>
           </ul>
         </article>
@@ -159,7 +161,8 @@
             <li>54 tampons vectoriels, surligneur, pixelisation, projecteur, loupe</li>
             <li>Insertion d'images : coller, ouvrir, glisser-déposer ou capturer</li>
             <li>Bordures en un clic : contour, cadre, ombre, coins arrondis, bords déchirés, avec coins transparents</li>
-            <li>Recadrage, redimensionnement, styles par outil, annuler / rétablir, annotations toujours modifiables</li>
+            <li>Recadrage, redimensionnement, rotation et miroir, styles par outil, annuler / rétablir</li>
+            <li>Annotations toujours modifiables : dupliquer, copier, coller, mettre au premier plan</li>
             <li>PNG, JPEG, WebP, BMP, impression, e-mail</li>
           </ul>
         </article>
@@ -180,6 +183,7 @@
           <h3>Organiser et partager</h3>
           <ul>
             <li>Panneau « Mes captures » avec les espaces de travail dans un volet latéral</li>
+            <li>Recherche des captures par nom, tri par date, nom ou taille</li>
             <li>Espaces de travail dans n'importe quel dossier : autre disque, projet, partage réseau</li>
             <li>Glissez les captures dans un mail, une messagerie, un document</li>
             <li>Générateur de documents : PDF, Word (DOCX), HTML</li>
@@ -195,7 +199,7 @@
             <li>Thème clair, sombre ou automatique</li>
             <li>Installeur, portable, MSI, .deb ou .rpm ; raccourcis configurables</li>
             <li>Mises à jour depuis l'application, vérifiées par SHA-256</li>
-            <li>Ligne de commande scriptable</li>
+            <li>Ligne de commande scriptable (<code>--help</code> liste toutes les options)</li>
           </ul>
         </article>
       </div>
@@ -248,43 +252,84 @@
   <section class="alt" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <div class="section-head">
-        <span class="eyebrow">Télécharger</span>
+        <span class="eyebrow">Téléchargement</span>
         <h2 id="download-title">Obtenir Snaplume</h2>
-        <p>Windows 10 version 2004 ou plus récent, ou Windows 11, 64 bits ; ou une distribution Linux récente, x64 ou ARM64. Aucune installation de .NET nécessaire.</p>
+        <p>Gratuit, sans compte, sans publicité. Choisissez votre système, téléchargez un seul fichier, et c'est prêt en une minute.</p>
       </div>
-      <h3 class="dl-platform">Windows</h3>
-      <div class="downloads">
-        <article class="card">
-          <h3>Installeur</h3>
-          <p><code>Snaplume-Setup-&lt;version&gt;.exe</code></p>
-          <p>Installation classique avec raccourci dans le menu Démarrer et désinstalleur. Recommandé pour la plupart des utilisateurs.</p>
-          <a class="btn btn-primary" href="https://github.com/MrDDream/Snaplume/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger l'installeur</a>
-        </article>
-        <article class="card">
-          <h3>Portable</h3>
-          <p><code>Snaplume-&lt;version&gt;-portable.zip</code></p>
-          <p>Décompressez n'importe où (même sur une clé USB) et lancez <code>Snaplume.exe</code>. Les paramètres restent dans le dossier.</p>
-          <a class="btn btn-outline" href="https://github.com/MrDDream/Snaplume/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger le zip</a>
-        </article>
+
+      <!-- Affichés par site.js aux visiteurs d'un système sur lequel Snaplume ne fonctionne pas -->
+      <p class="note" data-os-note="mac" hidden><strong>Snaplume ne fonctionne pas encore sur macOS.</strong> Il est fait pour Windows et Linux : ouvrez cette page sur un PC Windows ou Linux pour le télécharger.</p>
+      <p class="note" data-os-note="mobile" hidden><strong>Snaplume est une application pour ordinateur.</strong> Il fonctionne sur les PC Windows et Linux : ouvrez cette page sur votre ordinateur pour le télécharger.</p>
+
+      <div class="dl-picker" role="tablist" aria-label="Votre système">
+        <button type="button" role="tab" id="os-windows" aria-controls="dl-windows" aria-selected="true">Windows</button>
+        <button type="button" role="tab" id="os-deb" aria-controls="dl-deb" aria-selected="false" tabindex="-1">Ubuntu, Debian, Mint</button>
+        <button type="button" role="tab" id="os-rpm" aria-controls="dl-rpm" aria-selected="false" tabindex="-1">Fedora, openSUSE</button>
       </div>
-      <p class="note"><strong>Déploiement sur un parc de PC ?</strong> Chaque version publie aussi <code>Snaplume-&lt;version&gt;-x64.msi</code>, un paquet MSI pour tous les utilisateurs, à déployer avec Intune, une stratégie de groupe ou <code>msiexec /qn</code>.</p>
-      <p class="note"><strong>Avertissement Windows SmartScreen ?</strong> Les exécutables ne sont pas encore signés : au premier lancement, Windows peut indiquer qu'il « a protégé votre ordinateur ». Cliquez sur <strong>Informations complémentaires › Exécuter quand même</strong>. Chaque version publie un fichier <code>SHA256SUMS.txt</code> pour vérifier votre téléchargement.</p>
-      <h3 class="dl-platform">Linux</h3>
-      <div class="downloads">
-        <article class="card">
-          <h3>Debian, Ubuntu…</h3>
-          <p><code>snaplume_&lt;version&gt;-1_amd64.deb</code> (ou <code>arm64</code>)</p>
-          <p>Installez-le avec <code>sudo apt install ./snaplume_&lt;version&gt;-1_amd64.deb</code>. GStreamer, ffmpeg et Tesseract sont installés avec.</p>
-          <a class="btn btn-primary" href="https://github.com/MrDDream/Snaplume/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger le .deb</a>
-        </article>
-        <article class="card">
-          <h3>Fedora…</h3>
-          <p><code>snaplume-&lt;version&gt;-1.x86_64.rpm</code> (ou <code>aarch64</code>)</p>
-          <p>Installez-le avec <code>sudo dnf install ./snaplume-&lt;version&gt;-1.x86_64.rpm</code>. Ses dépendances sont installées avec.</p>
-          <a class="btn btn-outline" href="https://github.com/MrDDream/Snaplume/releases/latest"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger le .rpm</a>
-        </article>
+
+      <div class="dl-panel" id="dl-windows" role="tabpanel" aria-labelledby="os-windows">
+        <div class="dl-main">
+          <div>
+            <h3>Snaplume pour Windows</h3>
+            <p class="dl-meta">Version <span data-version>1.3.0</span> · Windows 10 (2004 ou ultérieure) ou 11, 64 bits</p>
+          </div>
+          <a class="btn btn-primary btn-big" data-asset="Snaplume-Setup-{v}.exe" href="https://github.com/MrDDream/Snaplume/releases/download/v1.3.0/Snaplume-Setup-1.3.0.exe"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger pour Windows</a>
+        </div>
+        <ol class="steps">
+          <li><strong>Ouvrez le fichier téléchargé</strong> <code data-asset-name="Snaplume-Setup-{v}.exe">Snaplume-Setup-1.3.0.exe</code>, en général dans votre dossier Téléchargements.</li>
+          <li><strong>« Windows a protégé votre ordinateur » ?</strong> Cliquez sur <em>Informations complémentaires</em>, puis sur <em>Exécuter quand même</em>. Snaplume est sûr, il n'est simplement pas encore signé.</li>
+          <li><strong>Suivez l'installation.</strong> Choisissez <em>Installer uniquement pour moi</em> (sans droits administrateur), puis <em>Suivant</em> et <em>Installer</em>. Snaplume démarre dans la zone de notification : appuyez sur <kbd>Impr. écran</kbd> pour votre première capture.</li>
+        </ol>
       </div>
-      <p class="note"><strong>Sous Wayland ?</strong> (par défaut sous Ubuntu et Fedora) Les captures et les vidéos passent par les portails du système, qui demandent votre autorisation une seule fois. Les fenêtres ne sont pas détectées sous la souris (sélection par glisser) et les clics ne sont pas mis en évidence dans les vidéos. Les raccourcis globaux demandent KDE ou GNOME 48+ (ailleurs, liez un raccourci du système à <code>snaplume --capture region</code>), et sous GNOME l'icône de notification demande l'extension AppIndicator. Une session X11 a toutes les fonctions. Vérifiez votre téléchargement avec <code>SHA256SUMS-linux.txt</code>.</p>
+
+      <div class="dl-panel" id="dl-deb" role="tabpanel" aria-labelledby="os-deb">
+        <div class="dl-main">
+          <div>
+            <h3>Snaplume pour Ubuntu, Debian, Mint…</h3>
+            <p class="dl-meta">Version <span data-version>1.3.0</span> · paquet <code>.deb</code>, <span data-arch-label>x64</span></p>
+          </div>
+          <a class="btn btn-primary btn-big" data-asset="snaplume_{v}-1_amd64.deb" data-asset-arm="snaplume_{v}-1_arm64.deb" href="https://github.com/MrDDream/Snaplume/releases/download/v1.3.0/snaplume_1.3.0-1_amd64.deb"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger le .deb</a>
+        </div>
+        <ol class="steps">
+          <li><strong>Double-cliquez sur le fichier téléchargé</strong> pour l'ouvrir dans votre logithèque, puis cliquez sur <em>Installer</em>.</li>
+          <li>Ou dans un terminal, depuis votre dossier Téléchargements : <code data-asset-cmd="sudo apt install ./snaplume_{v}-1_amd64.deb">sudo apt install ./snaplume_1.3.0-1_amd64.deb</code></li>
+          <li><strong>Lancez Snaplume</strong> depuis le menu des applications, puis appuyez sur <kbd>Impr. écran</kbd>.</li>
+        </ol>
+      </div>
+
+      <div class="dl-panel" id="dl-rpm" role="tabpanel" aria-labelledby="os-rpm">
+        <div class="dl-main">
+          <div>
+            <h3>Snaplume pour Fedora, openSUSE…</h3>
+            <p class="dl-meta">Version <span data-version>1.3.0</span> · paquet <code>.rpm</code>, <span data-arch-label>x64</span></p>
+          </div>
+          <a class="btn btn-primary btn-big" data-asset="snaplume-{v}-1.x86_64.rpm" data-asset-arm="snaplume-{v}-1.aarch64.rpm" href="https://github.com/MrDDream/Snaplume/releases/download/v1.3.0/snaplume-1.3.0-1.x86_64.rpm"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger le .rpm</a>
+        </div>
+        <ol class="steps">
+          <li><strong>Double-cliquez sur le fichier téléchargé</strong> pour l'ouvrir dans votre logithèque, puis cliquez sur <em>Installer</em>.</li>
+          <li>Ou dans un terminal, depuis votre dossier Téléchargements : <code data-asset-cmd="sudo dnf install ./snaplume-{v}-1.x86_64.rpm">sudo dnf install ./snaplume-1.3.0-1.x86_64.rpm</code></li>
+          <li><strong>Lancez Snaplume</strong> depuis le menu des applications, puis appuyez sur <kbd>Impr. écran</kbd>.</li>
+        </ol>
+      </div>
+
+      <p class="note" data-linux-note><strong>Sous Wayland ?</strong> (par défaut sous Ubuntu et Fedora) Les captures et les vidéos passent par les portails du système, qui demandent votre autorisation une seule fois. Les fenêtres ne sont pas détectées sous la souris (sélection par glisser) et les clics ne sont pas mis en évidence dans les vidéos. Les raccourcis globaux demandent KDE ou GNOME 48+ (ailleurs, liez un raccourci du système à <code>snaplume --capture region</code>), et sous GNOME l'icône de notification demande l'extension AppIndicator. Une session X11 a toutes les fonctions.</p>
+
+      <details class="dl-more">
+        <summary>Autres téléchargements : portable, MSI, ARM64, sommes de contrôle</summary>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Fichier</th><th scope="col">Pour</th></tr></thead>
+            <tbody>
+              <tr><td><a data-asset="Snaplume-{v}-portable.zip" href="https://github.com/MrDDream/Snaplume/releases/download/v1.3.0/Snaplume-1.3.0-portable.zip">Zip portable pour Windows</a></td><td>Sans installation : décompressez n'importe où, même sur une clé USB, et lancez <code>Snaplume.exe</code>. Les paramètres restent dans le dossier.</td></tr>
+              <tr><td><a data-asset="Snaplume-{v}-x64.msi" href="https://github.com/MrDDream/Snaplume/releases/download/v1.3.0/Snaplume-1.3.0-x64.msi">Paquet MSI pour Windows</a></td><td>Services informatiques : installation pour tous les utilisateurs par Intune, stratégie de groupe ou <code>msiexec /qn</code>. Droits administrateur requis.</td></tr>
+              <tr><td><a data-asset="snaplume_{v}-1_arm64.deb" href="https://github.com/MrDDream/Snaplume/releases/download/v1.3.0/snaplume_1.3.0-1_arm64.deb">.deb pour ARM64</a></td><td>Ubuntu, Debian ou Raspberry Pi OS sur un ordinateur ARM 64 bits.</td></tr>
+              <tr><td><a data-asset="snaplume-{v}-1.aarch64.rpm" href="https://github.com/MrDDream/Snaplume/releases/download/v1.3.0/snaplume-1.3.0-1.aarch64.rpm">.rpm pour ARM64</a></td><td>Fedora ou openSUSE sur un ordinateur ARM 64 bits.</td></tr>
+              <tr><td><a data-asset="SHA256SUMS.txt" href="https://github.com/MrDDream/Snaplume/releases/download/v1.3.0/SHA256SUMS.txt">SHA256SUMS.txt</a> · <a data-asset="SHA256SUMS-linux.txt" href="https://github.com/MrDDream/Snaplume/releases/download/v1.3.0/SHA256SUMS-linux.txt">SHA256SUMS-linux.txt</a></td><td>Pour vérifier un téléchargement : <code>Get-FileHash</code> dans PowerShell, <code>sha256sum -c</code> sous Linux.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="dl-all"><a href="https://github.com/MrDDream/Snaplume/releases/latest">Notes de version et tous les fichiers sur GitHub</a> · <a href="https://github.com/MrDDream/Snaplume/releases">Versions précédentes</a></p>
+      </details>
     </div>
   </section>
 
@@ -306,6 +351,7 @@
             <tr><td>Zone avec retardateur</td><td><kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>Impr. écran</kbd></td></tr>
             <tr><td>Démarrer / arrêter une vidéo</td><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Impr. écran</kbd></td></tr>
             <tr><td>Zone, à la place de l'Outil Capture (Windows, option dans Paramètres › Raccourcis clavier)</td><td><kbd>Win</kbd> + <kbd>Maj</kbd> + <kbd>S</kbd></td></tr>
+            <tr><td>Capturer du texte, lire un QR code, capture défilante, pause / reprise d'une vidéo, afficher / masquer Mes captures</td><td>Au choix, dans Paramètres › Raccourcis clavier</td></tr>
           </tbody>
         </table>
       </div>
@@ -313,7 +359,8 @@
 Snaplume.exe --capture screen --exit
 Snaplume.exe --capture region --delay 5 --workspace "Projet client"
 Snaplume.exe --capture scrolling
-Snaplume.exe --record screen --duration 30 --exit</code></pre>
+Snaplume.exe --record screen --duration 30 --exit
+Snaplume.exe --help</code></pre>
     </div>
   </section>
 

@@ -14,7 +14,7 @@
 
 [English](README.md) | Français
 
-[**Télécharger**](https://github.com/MrDDream/Snaplume/releases/latest) · [Site web](https://mrddream.github.io/Snaplume/fr/) · [Fonctionnalités](#fonctionnalités) · [Raccourcis](#raccourcis-par-défaut) · [Compiler](#compiler-depuis-les-sources)
+[**Télécharger**](https://mrddream.github.io/Snaplume/fr/#download) · [Site web](https://mrddream.github.io/Snaplume/fr/) · [Fonctionnalités](#fonctionnalités) · [Raccourcis](#raccourcis-par-défaut) · [Compiler](#compiler-depuis-les-sources)
 
 <img src="docs/assets/hero.svg" alt="L'éditeur de Snaplume avec une capture annotée, et devant lui le panneau sombre « Mes captures »" width="100%" />
 
@@ -50,9 +50,9 @@
 - **54 tampons vectoriels** : symboles (validé, refusé, attention, bug…), tampons de texte (APPROUVÉ, CONFIDENTIEL, BROUILLON…) et curseurs de souris.
 - **Surligneur, pixelisation, projecteur, loupe** pour guider le regard et masquer ce qui doit rester privé.
 - **Insertion d'images, comme dans Paint** : collez (<kbd>Ctrl</kbd>+<kbd>V</kbd>), ouvrez un fichier, glissez-déposez ou faites une nouvelle capture d'une zone, puis déplacez et redimensionnez l'image avant de la fixer. Posée à côté de la capture, elle l'agrandit pour contenir les deux.
-- **Recadrage, redimensionnement** (pixels ou pourcentage), **bordures** en un clic (contour noir, cadre blanc, ombre, coins arrondis, bords déchirés, avec un aperçu de votre capture) et **effets** plus fins. Coins arrondis, bords déchirés et ombres restent **transparents** en PNG et WebP.
+- **Recadrage, redimensionnement** (pixels ou pourcentage), **rotation et miroir** (toute la capture, annotations comprises), **bordures** en un clic (contour noir, cadre blanc, ombre, coins arrondis, bords déchirés, avec un aperçu de votre capture) et **effets** plus fins. Coins arrondis, bords déchirés et ombres restent **transparents** en PNG et WebP.
 - **Styles prédéfinis par outil** : un clic sur un outil propose ses styles ; ajoutez les vôtres.
-- Annuler / rétablir (jusqu'à 100 étapes), et des annotations **toujours modifiables** après enregistrement.
+- Annuler / rétablir (jusqu'à 100 étapes), et des annotations **toujours modifiables** après enregistrement : dupliquez-les, copiez-collez-les, mettez-les au premier plan ou à l'arrière-plan (clic droit ou clavier).
 - Export en **PNG, JPEG, WebP ou BMP**, **impression** et **envoi par e-mail** avec votre messagerie locale.
 
 ### Vidéo
@@ -72,14 +72,15 @@
 - Glissez les captures dans un mail, une messagerie ou un document ; déposez des images pour les importer.
 - **Générateur de documents** : transformez une sélection de captures en document **PDF, Word (DOCX) ou HTML**, dans l'ordre de votre choix.
 - **Impression** d'une sélection (une capture par page, chaque page dans l'orientation de son image) ou **envoi par e-mail** avec votre messagerie.
-- Noms de fichiers automatiques, PNG, JPEG ou WebP, dossier configurable (par défaut : `Images\Snaplume`).
+- **Recherche et tri** dans la galerie : filtrez les captures par nom, triez par date, nom ou taille.
+- **Noms de fichiers selon un modèle** (Paramètres › Général) : `{date}`, `{time}`, `{year}`, `{month}`, `{day}`, `{counter}`, `{workspace}` ; PNG, JPEG ou WebP, dossier configurable (par défaut : `Images\Snaplume`).
 - **Mises à jour** : Snaplume peut vérifier s'il existe une nouvelle version, puis la télécharger et l'installer (installeur, MSI, copie portable, .deb ou .rpm), le fichier étant vérifié avant usage.
 
 ### Langues et thèmes
 
 - **6 langues** : anglais, français, allemand, espagnol, italien et arabe (interface de droite à gauche).
 - Thème **clair, sombre ou automatique**, qui suit le système même pendant l'utilisation.
-- **Mode portable**, **installeur** (lancement au démarrage de Windows coché par défaut), **paquets Linux**, icône de notification, raccourcis globaux configurables, navigation au clavier et **ligne de commande** scriptable.
+- **Mode portable**, **installeur** (lancement au démarrage de Windows coché par défaut), **paquets Linux**, icône de notification (capture de la fenêtre active, pause d'un enregistrement, retardateur), raccourcis globaux configurables, navigation au clavier et **ligne de commande** scriptable.
 
 ## Aperçus
 
@@ -112,7 +113,9 @@
 
 ## Télécharger
 
-Récupérez la dernière version sur la [**page des versions**](https://github.com/MrDDream/Snaplume/releases/latest) :
+Le plus simple : ouvrez la [**page de téléchargement**](https://mrddream.github.io/Snaplume/fr/#download). Elle choisit le bon fichier pour votre système et vous guide pour l'installation en trois étapes.
+
+Tous les fichiers sont aussi sur la [page des versions](https://github.com/MrDDream/Snaplume/releases/latest) :
 
 | Paquet | Fichier | Pour qui |
 |---|---|---|
@@ -147,6 +150,7 @@ Tous sont autonomes : **aucune installation de .NET n'est nécessaire**. Chaque 
 | Zone avec retardateur | <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>Impr. écran</kbd> |
 | Démarrer / arrêter une vidéo | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Impr. écran</kbd> |
 | Capturer du texte (OCR) | aucun par défaut, à définir dans les paramètres |
+| QR code, capture défilante, pause / reprise de l'enregistrement, panneau Mes captures | aucun par défaut, à définir dans les paramètres |
 
 > [!TIP]
 > Un raccourci ne peut appartenir qu'à une seule application. Si un autre outil (Outil Capture de Windows, OneDrive, Dropbox…) utilise déjà <kbd>Impr. écran</kbd>, Snaplume vous prévient. Sous Windows 11, désactivez aussi *Paramètres › Accessibilité › Clavier › Utiliser la touche Impr. écran pour ouvrir la capture d'écran*. Pour utiliser <kbd>Win</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd> avec Snaplume, activez l'option dans Paramètres › Raccourcis clavier.
@@ -165,7 +169,7 @@ Tous sont autonomes : **aucune installation de .NET n'est nécessaire**. Chaque 
 | Rectangle | <kbd>R</kbd> | Crayon | <kbd>P</kbd> | Recadrer | <kbd>C</kbd> |
 | Ellipse | <kbd>E</kbd> | Surligneur | <kbd>H</kbd> | | |
 
-<kbd>Ctrl</kbd>+<kbd>S</kbd> enregistrer · <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd> exporter · <kbd>Ctrl</kbd>+<kbd>C</kbd> copier · <kbd>Ctrl</kbd>+<kbd>P</kbd> imprimer · <kbd>Ctrl</kbd>+<kbd>R</kbd> redimensionner · <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> (ou <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>Z</kbd>) annuler / rétablir · <kbd>Ctrl</kbd>+<kbd>Molette</kbd>, <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> zoom · <kbd>Ctrl</kbd>+<kbd>0</kbd> 100 % · <kbd>Flèches</kbd> déplacer l'annotation sélectionnée de 1 px (<kbd>Maj</kbd> 10 px) · <kbd>Suppr</kbd> supprimer
+<kbd>Ctrl</kbd>+<kbd>S</kbd> enregistrer · <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd> exporter · <kbd>Ctrl</kbd>+<kbd>C</kbd> copier (l'annotation sélectionnée, ou l'image) · <kbd>Ctrl</kbd>+<kbd>V</kbd> coller · <kbd>Ctrl</kbd>+<kbd>D</kbd> dupliquer l'annotation · <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd> premier plan / arrière-plan · <kbd>Ctrl</kbd>+<kbd>P</kbd> imprimer · <kbd>Ctrl</kbd>+<kbd>R</kbd> redimensionner · <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> (ou <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>Z</kbd>) annuler / rétablir · <kbd>Ctrl</kbd>+<kbd>Molette</kbd>, <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> zoom · <kbd>Ctrl</kbd>+<kbd>0</kbd> 100 % · <kbd>Flèches</kbd> déplacer l'annotation sélectionnée de 1 px (<kbd>Maj</kbd> 10 px) · <kbd>Suppr</kbd> supprimer
 
 ### Lecteur vidéo
 
@@ -181,6 +185,7 @@ Souris : clic lecture / pause · double-clic plein écran · <kbd>Molette</kbd> 
 Snaplume.exe [--tray] [--capture region|screen|all|window|repeat|text|scrolling|qr] [--delay N]
              [--workspace nom] [--record region|screen] [--duration N] [--exit]
              [--settings] [--window] [fichier]
+Snaplume.exe --help | --version
 ```
 
 | Option | Effet |
@@ -194,6 +199,7 @@ Snaplume.exe [--tray] [--capture region|screen|all|window|repeat|text|scrolling|
 | `--exit` | Quitte une fois la capture ou l'enregistrement terminé. |
 | `--settings` / `--window` | Ouvre les paramètres / la fenêtre d'espace de travail. |
 | `fichier` | Ouvre une image dans l'éditeur ou une vidéo dans le lecteur. |
+| `--help` / `--version` | Liste les options / affiche la version, puis quitte. |
 
 Si Snaplume est déjà lancé, la commande est transmise à l'instance ouverte (par un canal réservé à l'utilisateur courant).
 
@@ -277,7 +283,7 @@ tools/          générateur d'icône
 
 ## Feuille de route
 
-La version 1.2 apporte tout ce qui est décrit ci-dessus. Pistes pour la suite, contributions bienvenues :
+La version 1.3 apporte tout ce qui est décrit ci-dessus. Pistes pour la suite, contributions bienvenues :
 
 - [x] Version Linux (.deb et .rpm, x64 et ARM64)
 - [ ] Paquet winget (manifestes prêts dans `packaging/winget`) et Scoop
