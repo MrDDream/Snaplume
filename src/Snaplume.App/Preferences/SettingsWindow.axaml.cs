@@ -401,8 +401,8 @@ public partial class SettingsWindow : Window
             copied = false;
         }
         // Said on the button itself for a moment, so that the card keeps its size.
-        CopySystemInfoButton.Content = Loc.T(copied ? "Settings.About.Copied" : "Settings.About.CopyFailed");
-        Avalonia.Threading.DispatcherTimer.RunOnce(() => CopySystemInfoButton.Content = Loc.T("Settings.About.CopySystemInfo"),
+        CopySystemInfoLabel.Text = Loc.T(copied ? "Settings.About.Copied" : "Settings.About.CopyFailed");
+        Avalonia.Threading.DispatcherTimer.RunOnce(() => CopySystemInfoLabel.Text = Loc.T("Settings.About.CopySystemInfo"),
             TimeSpan.FromSeconds(2));
     }
 
