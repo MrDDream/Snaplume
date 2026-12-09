@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <Version>1.2.2</Version>
     <Product>Snaplume</Product>
-    <Copyright>Contributeurs Snaplume — licence MIT</Copyright>
+    <Copyright>© 2026 MrDDream and Snaplume contributors — MIT license</Copyright>
     <!-- Avalonia's build telemetry: Snaplume sends nothing anywhere, its build neither. -->
     <AvaloniaTelemetryOptOut>true</AvaloniaTelemetryOptOut>
     <!--

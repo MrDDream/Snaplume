@@ -122,7 +122,10 @@ public partial class SettingsWindow : Window
         TextHotkey.Hotkey = Parse(settings.HotkeyText);
         SnippingCheck.IsChecked = settings.ReplaceSnippingShortcut;
 
-        VersionText.Text = Loc.T("Settings.About.Version", typeof(App).Assembly.GetName().Version?.ToString(3));
+        VersionText.Text = Loc.T("Settings.About.Version", AppVersion);
+        AuthorText.Text = ProjectLinks.AuthorName;
+        RepositoryText.Text = ProjectLinks.Repository.Replace("https://", "");
+        LicenseText.Text = Loc.T("Settings.About.License", ProjectLinks.CopyrightYear, ProjectLinks.AuthorName);
         AutoUpdateCheck.IsChecked = settings.CheckForUpdates;
         if (settings.LastUpdateCheckUtc != default)
             UpdateStatus.Text = Loc.T("Update.LastChecked", settings.LastUpdateCheckUtc.ToLocalTime().ToString("g", Loc.Culture));
@@ -376,6 +379,33 @@ public partial class SettingsWindow : Window
     }
 
     private void OnOpenKeyboardSettings(object? sender, RoutedEventArgs e) => OpenOrWarn("ms-settings:easeofaccess-keyboard");
+
+    private static string AppVersion => typeof(App).Assembly.GetName().Version?.ToString(3) ?? "";
+
+    private void OnOpenAuthor(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Author);
+    private void OnOpenRepository(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Repository);
+    private void OnOpenIssues(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Issues);
+    private void OnOpenWebsite(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Website);
+    private void OnOpenReleaseNotes(object? sender, RoutedEventArgs e) => OpenOrWarn(UpdateChecker.ReleasesPage);
+    private void OnOpenLicense(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.License);
+
+    /// <summary>Copies what a bug report needs (version, system, session, language), ready to paste into an issue.</summary>
+    private async void OnCopySystemInfo(object? sender, RoutedEventArgs e)
+    {
+        var platformId = AppServices.HasPlatform ? AppServices.Platform.Id : "";
+        var text = ProjectLinks.SystemInfo(AppVersion, platformId, Loc.Code);
+        bool copied;
+        try
+        {
+            copied = AppServices.HasPlatform && await AppServices.Platform.Clipboard.SetTextAsync(text);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Copie des infos système", ex);
+            copied = false;
+        }
+        SystemInfoStatus.Text = Loc.T(copied ? "Settings.About.Copied" : "Settings.About.CopyFailed");
+    }
 
     /// <summary>Opens a file or a URI with its default application; FileOps logs the reason of a failure.</summary>
     private void OpenOrWarn(string target)
