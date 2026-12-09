@@ -1071,5 +1071,11 @@
   "Editor.RotateRight": "تدوير لليمين (90°)",
   "Editor.RotateLeft": "تدوير لليسار (90°)",
   "Editor.FlipHorizontal": "قلب أفقي",
-  "Editor.FlipVertical": "قلب عمودي"
+  "Editor.FlipVertical": "قلب عمودي",
+  "Editor.Duplicate": "تكرار",
+  "Editor.CopyAnnotation": "نسخ التعليق التوضيحي",
+  "Editor.BringToFront": "إحضار إلى الأمام",
+  "Editor.SendToBack": "إرسال إلى الخلف",
+  "Editor.AnnotationCopied": "تم نسخ التعليق التوضيحي: Ctrl+V للصقه",
+  "Editor.AnnotationPasted": "تم لصق التعليق التوضيحي"
 }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
@@ -268,6 +269,7 @@ public partial class EditorWindow : Window
         FlipVerticalItem.Click += (_, _) => Transform(() => _document.Flip(horizontal: false), FlipVerticalItem);
         CropButton.Click += (_, _) => SelectTool(EditorTool.Crop);
         InsertPasteItem.Click += (_, _) => _ = PasteImageAsync();
+        AnnotCanvas.ContextRequested += OnCanvasContextRequested;
         InsertFileItem.Click += (_, _) => _ = InsertFromFileAsync();
         InsertCaptureItem.Click += (_, _) => _ = InsertCaptureAsync();
         DeleteButton.Click += (_, _) => DeleteSelected();
@@ -1676,6 +1678,149 @@ public partial class EditorWindow : Window
         _document.CommitChange(before);
     }
 
+    /// <summary>
+    /// Annotations copied with Ctrl+C, for Ctrl+V in this editor or another one (clones, never drawn). The system
+    /// clipboard gets their JSON as text at the same time, so an image copied afterwards anywhere wins on Ctrl+V.
+    /// </summary>
+    private static List<Annotation>? s_copiedAnnotations;
+    /// <summary>How many times the copied annotations were pasted: each paste is a bit further away.</summary>
+    private static int s_pasteCount;
+    /// <summary>Offset of a duplicate or a paste from its original, in image pixels.</summary>
+    private const double CopyOffset = 16;
+
+    private async Task CopyAnnotationAsync()
+    {
+        EndTextEdit();
+        if (AnnotCanvas.Selected is not { } selected) return;
+        s_copiedAnnotations = new List<Annotation> { selected.Clone() };
+        s_pasteCount = 0;
+        InfoText.Text = Loc.T("Editor.AnnotationCopied");
+        try
+        {
+            if (AppServices.HasPlatform)
+                await AppServices.Platform.Clipboard.SetTextAsync(JsonSerializer.Serialize<Annotation>(selected, AnnotationJson.Options));
+        }
+        catch (Exception ex)
+        {
+            // Pasting in Snaplume works without it; only an image copied before could win on Ctrl+V.
+            ErrorLog.Write("Copie d'une annotation", ex);
+        }
+    }
+
+    /// <summary>Ctrl+V: an image of the clipboard when there is one, else the annotations copied in Snaplume.</summary>
+    private async Task PasteAsync()
+    {
+        if (s_copiedAnnotations == null)
+        {
+            await PasteImageAsync();
+            return;
+        }
+        PixelBuffer? image = null;
+        try
+        {
+            if (AppServices.HasPlatform) image = await AppServices.Platform.Clipboard.GetImageAsync();
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Collage d'une image", ex);
+        }
+        if (image != null)
+        {
+            await InsertImageAsync(image);
+            return;
+        }
+        PasteAnnotations();
+    }
+
+    private void PasteAnnotations()
+    {
+        if (s_copiedAnnotations is not { Count: > 0 } copied || !EndPendingEdits()) return;
+        AnnotCanvas.CancelOperation();
+        s_pasteCount++;
+        var before = _document.BeginChange();
+        Annotation? last = null;
+        foreach (var annotation in copied)
+        {
+            last = Offset(annotation.Clone(), s_pasteCount);
+            _document.Annotations.Add(last);
+        }
+        _document.CommitChange(before);
+        AnnotCanvas.Select(last);
+        InfoText.Text = Loc.T("Editor.AnnotationPasted");
+    }
+
+    /// <summary>Ctrl+D: a copy of the selected annotation, a bit further, selected.</summary>
+    private void DuplicateSelected()
+    {
+        EndTextEdit();
+        if (AnnotCanvas.IsDragging || AnnotCanvas.HasFloatingImage || AnnotCanvas.Selected is not { } selected) return;
+        var copy = Offset(selected.Clone(), 1);
+        var before = _document.BeginChange();
+        _document.Annotations.Add(copy);
+        _document.CommitChange(before);
+        AnnotCanvas.Select(copy);
+    }
+
+    /// <summary>
+    /// Moves a copy <paramref name="times"/> × <see cref="CopyOffset"/> down and right, or up and left when that would
+    /// take it out of the image, so it is seen next to its original.
+    /// </summary>
+    private Annotation Offset(Annotation annotation, int times)
+    {
+        var offset = new Vector(CopyOffset, CopyOffset) * times;
+        var bounds = annotation.GetBounds();
+        var image = new Rect(0, 0, _document.BaseImage.Width, _document.BaseImage.Height);
+        if (!image.Contains(bounds.BottomRight + offset)) offset = -offset;
+        if (!image.Contains(bounds.TopLeft + offset)) offset = default;
+        annotation.Translate(offset);
+        return annotation;
+    }
+
+    /// <summary>Ctrl+Shift+Up / Down: the selected annotation drawn above all the others, or below them.</summary>
+    private void MoveSelectedToEdge(bool front)
+    {
+        EndTextEdit();
+        if (AnnotCanvas.IsDragging || AnnotCanvas.Selected is not { } selected) return;
+        var annotations = _document.Annotations;
+        int index = annotations.IndexOf(selected);
+        if (index < 0 || index == (front ? annotations.Count - 1 : 0)) return;
+        var before = _document.BeginChange();
+        annotations.RemoveAt(index);
+        if (front) annotations.Add(selected);
+        else annotations.Insert(0, selected);
+        _document.CommitChange(before);
+        AnnotCanvas.Select(selected);
+    }
+
+    /// <summary>Right click on an annotation: selects it and offers what the shortcuts do.</summary>
+    private void OnCanvasContextRequested(object? sender, ContextRequestedEventArgs e)
+    {
+        if (_busy || _textEditor != null || AnnotCanvas.IsDragging || AnnotCanvas.HasFloatingImage) return;
+        if (e.TryGetPosition(AnnotCanvas, out var p) && AnnotCanvas.AnnotationAt(p) is { } hit) AnnotCanvas.Select(hit);
+        if (AnnotCanvas.Selected == null) return;
+        e.Handled = true;
+        MenuItem Item(string key, string gesture, Action action)
+        {
+            var item = new MenuItem { Header = Loc.T(key), InputGesture = KeyGesture.Parse(gesture) };
+            item.Click += (_, _) => action();
+            return item;
+        }
+        var menu = new ContextMenu
+        {
+            ItemsSource = new Control[]
+            {
+                Item("Editor.Duplicate", "Ctrl+D", DuplicateSelected),
+                Item("Editor.CopyAnnotation", "Ctrl+C", () => _ = CopyAnnotationAsync()),
+                new Separator(),
+                Item("Editor.BringToFront", "Ctrl+Shift+Up", () => MoveSelectedToEdge(front: true)),
+                Item("Editor.SendToBack", "Ctrl+Shift+Down", () => MoveSelectedToEdge(front: false)),
+                new Separator(),
+                Item("Editor.Delete", "Delete", DeleteSelected),
+            },
+        };
+        menu.Open(AnnotCanvas);
+    }
+
     private void Nudge(Vector offset)
     {
         EndTextEdit();
@@ -1719,8 +1864,10 @@ public partial class EditorWindow : Window
             {
                 case Key.Z: Undo(); break;
                 case Key.Y: Redo(); break;
+                case Key.C when AnnotCanvas.Selected != null && !AnnotCanvas.HasFloatingImage: _ = CopyAnnotationAsync(); break;
                 case Key.C: _ = CopyAsync(); break;
-                case Key.V: _ = PasteImageAsync(); break;
+                case Key.V: _ = PasteAsync(); break;
+                case Key.D: DuplicateSelected(); break;
                 case Key.R: _ = ResizeAsync(); break;
                 case Key.P: _ = PrintAsync(); break;
                 case Key.D0 or Key.NumPad0: SetZoom(1); break;
@@ -1733,8 +1880,13 @@ public partial class EditorWindow : Window
         }
         if (modifiers == (KeyModifiers.Control | KeyModifiers.Shift))
         {
-            if (key != Key.Z) return;
-            Redo();
+            switch (key)
+            {
+                case Key.Z: Redo(); break;
+                case Key.Up or Key.PageUp: MoveSelectedToEdge(front: true); break;
+                case Key.Down or Key.PageDown: MoveSelectedToEdge(front: false); break;
+                default: return;
+            }
             e.Handled = true;
             return;
         }

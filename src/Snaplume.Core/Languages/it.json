@@ -1053,5 +1053,11 @@
   "Editor.RotateRight": "Ruota a destra (90°)",
   "Editor.RotateLeft": "Ruota a sinistra (90°)",
   "Editor.FlipHorizontal": "Capovolgi orizzontalmente",
-  "Editor.FlipVertical": "Capovolgi verticalmente"
+  "Editor.FlipVertical": "Capovolgi verticalmente",
+  "Editor.Duplicate": "Duplica",
+  "Editor.CopyAnnotation": "Copia l'annotazione",
+  "Editor.BringToFront": "Porta in primo piano",
+  "Editor.SendToBack": "Porta in secondo piano",
+  "Editor.AnnotationCopied": "Annotazione copiata: Ctrl+V per incollarla",
+  "Editor.AnnotationPasted": "Annotazione incollata"
 }

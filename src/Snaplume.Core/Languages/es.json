@@ -1053,5 +1053,11 @@
   "Editor.RotateRight": "Girar a la derecha (90°)",
   "Editor.RotateLeft": "Girar a la izquierda (90°)",
   "Editor.FlipHorizontal": "Voltear horizontalmente",
-  "Editor.FlipVertical": "Voltear verticalmente"
+  "Editor.FlipVertical": "Voltear verticalmente",
+  "Editor.Duplicate": "Duplicar",
+  "Editor.CopyAnnotation": "Copiar la anotación",
+  "Editor.BringToFront": "Traer al frente",
+  "Editor.SendToBack": "Enviar al fondo",
+  "Editor.AnnotationCopied": "Anotación copiada: Ctrl+V para pegarla",
+  "Editor.AnnotationPasted": "Anotación pegada"
 }

@@ -1053,5 +1053,11 @@
   "Editor.RotateRight": "Nach rechts drehen (90°)",
   "Editor.RotateLeft": "Nach links drehen (90°)",
   "Editor.FlipHorizontal": "Horizontal spiegeln",
-  "Editor.FlipVertical": "Vertikal spiegeln"
+  "Editor.FlipVertical": "Vertikal spiegeln",
+  "Editor.Duplicate": "Duplizieren",
+  "Editor.CopyAnnotation": "Anmerkung kopieren",
+  "Editor.BringToFront": "In den Vordergrund",
+  "Editor.SendToBack": "In den Hintergrund",
+  "Editor.AnnotationCopied": "Anmerkung kopiert: Strg+V zum Einfügen",
+  "Editor.AnnotationPasted": "Anmerkung eingefügt"
 }
