@@ -69,6 +69,14 @@ public sealed class AppSettings
     public string HotkeyVideo { get; set; } = "Ctrl+Alt+PrintScreen";
     /// <summary>Text capture (OCR); none by default, PrintScreen combinations are all taken.</summary>
     public string HotkeyText { get; set; } = "";
+    /// <summary>Reads a QR code or barcode; none by default.</summary>
+    public string HotkeyQr { get; set; } = "";
+    /// <summary>Scrolling capture, where the platform has it; none by default.</summary>
+    public string HotkeyScrolling { get; set; } = "";
+    /// <summary>Pauses or resumes the running recording; none by default.</summary>
+    public string HotkeyPauseRecording { get; set; } = "";
+    /// <summary>Shows or hides the quick panel ("My captures"); none by default.</summary>
+    public string HotkeyQuickPanel { get; set; } = "";
     /// <summary>Win+Shift+S captures an area with Snaplume instead of opening the Snipping Tool (Windows).</summary>
     public bool ReplaceSnippingShortcut { get; set; }
     /// <summary>OCR language tag ("fr-FR"...), empty for the system language.</summary>
@@ -231,6 +239,10 @@ public sealed class AppSettings
         HotkeyDelayed ??= defaults.HotkeyDelayed;
         HotkeyVideo ??= defaults.HotkeyVideo;
         HotkeyText ??= defaults.HotkeyText;
+        HotkeyQr ??= defaults.HotkeyQr;
+        HotkeyScrolling ??= defaults.HotkeyScrolling;
+        HotkeyPauseRecording ??= defaults.HotkeyPauseRecording;
+        HotkeyQuickPanel ??= defaults.HotkeyQuickPanel;
         OcrLanguage ??= defaults.OcrLanguage;
         UpdateNotifiedVersion ??= defaults.UpdateNotifiedVersion;
         UpdateSkippedVersion ??= defaults.UpdateSkippedVersion;

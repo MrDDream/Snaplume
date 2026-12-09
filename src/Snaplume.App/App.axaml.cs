@@ -460,6 +460,11 @@ public partial class App : Application
         Register("delayed", "Settings.Hotkeys.Delayed", Settings.HotkeyDelayed, () => _ = Captures.CaptureAsync(CaptureKind.Region, Settings.DelaySeconds));
         Register("video", "Settings.Hotkeys.Video", Settings.HotkeyVideo, () => _ = Videos.ToggleAsync());
         Register("text", "Ocr.CaptureText", Settings.HotkeyText, () => _ = Captures.CaptureTextAsync());
+        Register("qr", "Tray.ReadQr", Settings.HotkeyQr, () => _ = Captures.CaptureQrAsync());
+        if (Platform.Has(PlatformFeatures.ScrollingCapture))
+            Register("scrolling", "Settings.Hotkeys.Scrolling", Settings.HotkeyScrolling, () => _ = Captures.CaptureAsync(CaptureKind.Scrolling));
+        Register("pause", "Settings.Hotkeys.PauseRecording", Settings.HotkeyPauseRecording, Videos.TogglePause);
+        Register("panel", "Settings.Hotkeys.QuickPanel", Settings.HotkeyQuickPanel, ToggleQuickPanel);
         if (Settings.ReplaceSnippingShortcut && Platform.Has(PlatformFeatures.ReplaceSystemCapture))
         {
             bool replaced;

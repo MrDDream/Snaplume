@@ -120,6 +120,10 @@ public partial class SettingsWindow : Window
         DelayedHotkey.Hotkey = Parse(settings.HotkeyDelayed);
         VideoHotkey.Hotkey = Parse(settings.HotkeyVideo);
         TextHotkey.Hotkey = Parse(settings.HotkeyText);
+        QrHotkey.Hotkey = Parse(settings.HotkeyQr);
+        ScrollingHotkey.Hotkey = Parse(settings.HotkeyScrolling);
+        PauseHotkey.Hotkey = Parse(settings.HotkeyPauseRecording);
+        QuickPanelHotkey.Hotkey = Parse(settings.HotkeyQuickPanel);
         SnippingCheck.IsChecked = settings.ReplaceSnippingShortcut;
 
         VersionText.Text = Loc.T("Settings.About.Version", typeof(App).Assembly.GetName().Version?.ToString(3));
@@ -164,6 +168,7 @@ public partial class SettingsWindow : Window
             RegionHotkeyLabel.Text = Loc.T("Settings.Hotkeys.Area");
         }
         WindowHotkeyRow.IsVisible = platform.Has(PlatformFeatures.ActiveWindow);
+        ScrollingHotkeyRow.IsVisible = platform.Has(PlatformFeatures.ScrollingCapture);
 
         bool hotkeys = platform.Has(PlatformFeatures.GlobalHotkeys) && platform.Hotkeys.IsSupported;
         HotkeysUnsupported.IsVisible = !hotkeys;
@@ -192,6 +197,26 @@ public partial class SettingsWindow : Window
         Activate();
         return _closed.Task;
     }
+
+    /// <summary>The shortcut boxes of the page, in its order.</summary>
+    private HotkeyBox[] HotkeyBoxes() =>
+    [
+        RegionHotkey, ScreenHotkey, WindowHotkey, RepeatHotkey, DelayedHotkey, VideoHotkey, TextHotkey,
+        QrHotkey, ScrollingHotkey, PauseHotkey, QuickPanelHotkey,
+    ];
+
+    /// <summary>The action of a shortcut box: the title of its row.</summary>
+    private static string HotkeyLabel(HotkeyBox box) =>
+        (box.Parent as Panel)?.Children.OfType<TextBlock>().FirstOrDefault()?.Text ?? "";
+
+    /// <summary>The positions of the first shortcut used more than once (empty ones aside), or null.</summary>
+    public static IReadOnlyList<int>? FindDuplicate(IReadOnlyList<Hotkey> hotkeys) =>
+        hotkeys.Select((hotkey, index) => (hotkey, index))
+            .Where(h => !h.hotkey.IsEmpty)
+            .GroupBy(h => h.hotkey)
+            .FirstOrDefault(g => g.Count() > 1)?
+            .Select(h => h.index)
+            .ToList();
 
     private static Hotkey Parse(string text) => Hotkey.TryParse(text, out var hotkey) ? hotkey : default;
 
@@ -546,6 +571,10 @@ public partial class SettingsWindow : Window
         Take(s => s.HotkeyDelayed, (s, v) => s.HotkeyDelayed = v);
         Take(s => s.HotkeyVideo, (s, v) => s.HotkeyVideo = v);
         Take(s => s.HotkeyText, (s, v) => s.HotkeyText = v);
+        Take(s => s.HotkeyQr, (s, v) => s.HotkeyQr = v);
+        Take(s => s.HotkeyScrolling, (s, v) => s.HotkeyScrolling = v);
+        Take(s => s.HotkeyPauseRecording, (s, v) => s.HotkeyPauseRecording = v);
+        Take(s => s.HotkeyQuickPanel, (s, v) => s.HotkeyQuickPanel = v);
         Take(s => s.ReplaceSnippingShortcut, (s, v) => s.ReplaceSnippingShortcut = v);
         Take(s => s.Language, (s, v) => s.Language = v);
         Take(s => s.Theme, (s, v) => s.Theme = v);
@@ -556,7 +585,8 @@ public partial class SettingsWindow : Window
 
     private async void OnOk(object? sender, RoutedEventArgs e)
     {
-        var boxes = new[] { RegionHotkey, ScreenHotkey, WindowHotkey, RepeatHotkey, DelayedHotkey, VideoHotkey, TextHotkey };
+        // Rows hidden on this system (active window, scrolling capture) are not registered: not checked either.
+        var boxes = HotkeyBoxes().Where(b => b.Parent?.Parent is Control { IsVisible: true }).ToList();
         // Shortcuts saved by an older version (or typed in settings.json) may lack a modifier.
         if (boxes.FirstOrDefault(b => !HotkeyBox.IsAllowed(b.Hotkey)) is { } invalid)
         {
@@ -566,11 +596,13 @@ public partial class SettingsWindow : Window
                 invalid.Hotkey.DisplayName), Loc.T("Settings.Title"), DialogButtons.Ok, DialogIcon.Warning);
             return;
         }
-        var hotkeys = boxes.Select(b => b.Hotkey).Where(h => !h.IsEmpty).ToList();
-        if (hotkeys.Count != hotkeys.Distinct().Count())
+        if (FindDuplicate(boxes.Select(b => b.Hotkey).ToList()) is { } duplicate)
         {
             ShowPage(nameof(PageHotkeys));
-            await Dialogs.ShowAsync(this, Loc.T("Settings.DuplicateHotkey"), Loc.T("Settings.Title"), DialogButtons.Ok, DialogIcon.Warning);
+            boxes[duplicate[^1]].Focus();
+            var actions = string.Join("\n", duplicate.Select(i => "• " + HotkeyLabel(boxes[i])));
+            await Dialogs.ShowAsync(this, Loc.T("Settings.DuplicateHotkeyNamed", boxes[duplicate[0]].Hotkey.DisplayName, actions),
+                Loc.T("Settings.Title"), DialogButtons.Ok, DialogIcon.Warning);
             return;
         }
 
@@ -604,6 +636,10 @@ public partial class SettingsWindow : Window
         Result.HotkeyDelayed = DelayedHotkey.Hotkey.ToString();
         Result.HotkeyVideo = VideoHotkey.Hotkey.ToString();
         Result.HotkeyText = TextHotkey.Hotkey.ToString();
+        Result.HotkeyQr = QrHotkey.Hotkey.ToString();
+        Result.HotkeyScrolling = ScrollingHotkey.Hotkey.ToString();
+        Result.HotkeyPauseRecording = PauseHotkey.Hotkey.ToString();
+        Result.HotkeyQuickPanel = QuickPanelHotkey.Hotkey.ToString();
         Result.ReplaceSnippingShortcut = SnippingCheck.IsChecked == true;
         Result.Language = (LanguageBox.SelectedItem as ChoiceItem)?.Value as string ?? "";
         Result.Theme = (ThemeBox.SelectedItem as ChoiceItem)?.Value as string ?? ThemeManager.Auto;

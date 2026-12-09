@@ -255,6 +255,43 @@ public class AppUiTests
         }
     }
 
+    [Fact]
+    public void Duplicate_shortcuts_are_found_with_every_action_that_uses_them()
+    {
+        Assert.True(Hotkey.TryParse("PrintScreen", out var print));
+        Assert.True(Hotkey.TryParse("Ctrl+Q", out var ctrlQ));
+        Assert.Null(SettingsWindow.FindDuplicate([print, default, ctrlQ, default]));
+        Assert.Equal([1, 3, 4], SettingsWindow.FindDuplicate([print, ctrlQ, default, ctrlQ, ctrlQ]));
+    }
+
+    [AvaloniaFact]
+    public void New_global_shortcuts_have_no_key_by_default_and_are_saved()
+    {
+        using var themes = new Themes();
+        var defaults = new AppSettings();
+        Assert.Equal("", defaults.HotkeyQr);
+        Assert.Equal("", defaults.HotkeyScrolling);
+        Assert.Equal("", defaults.HotkeyPauseRecording);
+        Assert.Equal("", defaults.HotkeyQuickPanel);
+
+        var current = new AppSettings();
+        var window = new SettingsWindow(current.Clone());
+        try
+        {
+            window.Result.HotkeyQr = "Ctrl+Alt+Q";
+            window.Result.HotkeyQuickPanel = "Ctrl+Alt+M";
+            var saved = current.Clone();
+            window.MergeInto(saved);
+            Assert.Equal("Ctrl+Alt+Q", saved.HotkeyQr);
+            Assert.Equal("Ctrl+Alt+M", saved.HotkeyQuickPanel);
+            Assert.Equal("", saved.HotkeyPauseRecording);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public void Settings_keep_what_changed_elsewhere_while_the_window_was_open()
     {

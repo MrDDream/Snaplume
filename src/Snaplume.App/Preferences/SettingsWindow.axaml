@@ -608,10 +608,34 @@
                                     <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Video}" VerticalAlignment="Center" />
                                 </DockPanel>
                             </Border>
-                            <Border Classes="row last">
+                            <Border Classes="row">
                                 <DockPanel>
                                     <local:HotkeyBox Name="TextHotkey" DockPanel.Dock="Right" />
                                     <TextBlock Classes="row-title" Text="{l:T Ocr.CaptureText}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="QrHotkey" DockPanel.Dock="Right" />
+                                    <TextBlock Classes="row-title" Text="{l:T Tray.ReadQr}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <Border Name="ScrollingHotkeyRow" Classes="row">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="ScrollingHotkey" DockPanel.Dock="Right" />
+                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Scrolling}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="PauseHotkey" DockPanel.Dock="Right" />
+                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.PauseRecording}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row last">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="QuickPanelHotkey" DockPanel.Dock="Right" />
+                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.QuickPanel}" VerticalAlignment="Center" />
                                 </DockPanel>
                             </Border>
                         </StackPanel>
