@@ -113,8 +113,9 @@ internal sealed class TempFolder : IDisposable
 }
 
 /// <summary>
-/// Tests that add the application's themes or replace <see cref="AppServices.Settings"/> while they run: they must not
-/// run at the same time as one another.
+/// Tests that add the application's themes, replace <see cref="AppServices.Settings"/> or switch the language
+/// (<see cref="Loc.Initialize"/>) while they run, and tests that compare translated texts: they must not run at the
+/// same time as one another.
 /// </summary>
 [CollectionDefinition(Name)]
 public sealed class ApplicationState

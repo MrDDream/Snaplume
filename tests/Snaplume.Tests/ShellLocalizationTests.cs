@@ -7,6 +7,7 @@ namespace Snaplume.Tests;
 /// Texts of the application (src/Snaplume.App): every key used exists in French (Languages/fr.json or a
 /// Languages/_pending/*.json file), and every translation has the placeholders of the French text.
 /// </summary>
+[Collection(ApplicationState.Name)]
 public partial class ShellLocalizationTests
 {
     private static readonly string[] Languages = { "fr", "en", "de", "es", "it", "ar" };

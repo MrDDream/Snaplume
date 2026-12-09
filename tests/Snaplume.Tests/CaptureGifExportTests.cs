@@ -6,6 +6,7 @@ using Snaplume.Tests.Fakes;
 namespace Snaplume.Tests;
 
 /// <summary>The GIF export of the player: the dialog's rules (<see cref="GifExportForm"/>) and the export itself on a fake video.</summary>
+[Collection(ApplicationState.Name)]
 public class CaptureGifExportTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "SnaplumeGifTests_" + Guid.NewGuid().ToString("N"));
