@@ -150,6 +150,7 @@ public partial class App : Application
                 Loc.T("App.FolderUnavailableText", unavailableFolder, Settings.WorkspaceFolder), OnUi(ShowSettings));
         }
         if (Settings.LoadFailed) ShowSettingsResetWarning();
+        AppSettings.SaveFailed += OnSettingsSaveFailed;
 
         // Parsed on the listener's thread; only the result goes to the UI thread.
         instance.Listen(received =>
@@ -170,6 +171,29 @@ public partial class App : Application
 
         HandleArgs(CommandLine.Parse(args), startup: true);
         StartUpdateChecks();
+    }
+
+    private bool _saveFailureShown;
+
+    /// <summary>A choice could not be written to settings.json: said once per session (a click opens the folder).</summary>
+    private void OnSettingsSaveFailed(Exception ex)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_saveFailureShown) return;
+            _saveFailureShown = true;
+            Tray?.ShowWarning("Snaplume", Loc.T("Settings.SaveFailed", ex.Message), OnUi(() =>
+            {
+                try
+                {
+                    FileOps.OpenFolder(AppSettings.SettingsFolder);
+                }
+                catch (Exception error)
+                {
+                    ErrorLog.Write("Ouverture du dossier des paramètres", error);
+                }
+            }));
+        });
     }
 
     /// <summary>
@@ -258,7 +282,7 @@ public partial class App : Application
                     Tray?.ShowInfo(Loc.T("Update.AvailableTitle"), Loc.T("Update.AvailableText", release.DisplayVersion),
                         OnUi(() => FileOps.OpenWithDefaultApp(release.Page)));
             }
-            Settings.Save();
+            Settings.TrySave();
         }
         catch (Exception ex)
         {
@@ -720,8 +744,9 @@ public partial class App : Application
         var current = Settings;
         // Only what the window edits: the active workspace changed from the tray menu meanwhile, the OCR language of a
         // text window, the update state of the background check, the panels and bars... stay as they are now.
-        var result = current.Clone();
-        window.MergeInto(result);
+        // Imported from a file or reset: the whole settings are replaced.
+        var result = window.Replacement ?? current.Clone();
+        if (window.Replacement == null) window.MergeInto(result);
         result.Sanitize();
         // A new format or compression for the recordings: the export dialog opens with it too.
         var recordingFormat = Player.RecordingFormatChoice.From(result);
@@ -812,6 +837,40 @@ public partial class App : Application
         ExitApp(restart: false);
     }
 
+    /// <summary>The editor quitting waits for (null when none): subscribed to once.</summary>
+    private EditorWindow? _quitWaitsFor;
+
+    private void WaitForEditorThenQuit(EditorWindow editor)
+    {
+        if (ReferenceEquals(_quitWaitsFor, editor)) return;
+        if (_quitWaitsFor != null) StopWaiting();
+        _quitWaitsFor = editor;
+        editor.Closed += OnWaitedEditorClosed;
+        editor.CloseCancelled += OnWaitedEditorKept;
+    }
+
+    private void StopWaiting()
+    {
+        if (_quitWaitsFor is not { } editor) return;
+        editor.Closed -= OnWaitedEditorClosed;
+        editor.CloseCancelled -= OnWaitedEditorKept;
+        _quitWaitsFor = null;
+    }
+
+    private void OnWaitedEditorClosed(object? sender, EventArgs e)
+    {
+        StopWaiting();
+        // After the window is gone from the open windows: the next editor (if any) asks in turn.
+        Dispatcher.UIThread.Post(() => ExitApp(restart: false));
+    }
+
+    private void OnWaitedEditorKept()
+    {
+        StopWaiting();
+        _restartOnExit = false;
+        _launchOnExit = null;
+    }
+
     private void ExitApp(bool restart)
     {
         if (IsExiting) return;
@@ -842,14 +901,14 @@ public partial class App : Application
             _ = ConfirmQuitWhileExportingAsync(exporting);
             return;
         }
-        // Let editors ask about unsaved changes first: one still open after Close() keeps Snaplume running.
+        // Let editors ask about unsaved changes first: quitting goes on once the editor asking has closed, and stops
+        // (with the restart planned by an update) if the user keeps it open.
         foreach (var editor in OpenWindows.OfType<EditorWindow>().ToList())
         {
             editor.Close();
             if (editor.IsVisible)
             {
-                _restartOnExit = false;
-                _launchOnExit = null;
+                WaitForEditorThenQuit(editor);
                 return;
             }
         }

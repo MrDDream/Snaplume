@@ -58,11 +58,8 @@
                             </TextBlock>
                         </StackPanel>
                         <Button.Flyout>
-                            <MenuFlyout Placement="BottomEdgeAlignedLeft">
-                                <MenuItem Header="{l:T Workspace.Delay3}" Tag="3" Click="OnDelayedCapture" />
-                                <MenuItem Header="{l:T Workspace.Delay5}" Tag="5" Click="OnDelayedCapture" />
-                                <MenuItem Header="{l:T Workspace.Delay10}" Tag="10" Click="OnDelayedCapture" />
-                            </MenuFlyout>
+                            <!-- Filled from the delays of the settings when it opens. -->
+                            <MenuFlyout Placement="BottomEdgeAlignedLeft" Opening="OnTimerMenuOpening" />
                         </Button.Flyout>
                     </Button>
                     <Button Classes="flat" Click="OnCaptureText" ToolTip.Tip="{l:T Ocr.CaptureTextTip}">

@@ -159,14 +159,7 @@ public sealed class UpdateWindow : Window
         var settings = AppServices.Settings;
         settings.UpdateSkippedVersion = _release.DisplayVersion;
         settings.UpdateNotifiedVersion = _release.DisplayVersion;
-        try
-        {
-            settings.Save();
-        }
-        catch (Exception ex)
-        {
-            ErrorLog.Write("Enregistrement des paramètres (mise à jour ignorée)", ex);
-        }
+        settings.TrySave();
         Close();
     }
 

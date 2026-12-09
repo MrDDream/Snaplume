@@ -613,6 +613,78 @@ public partial class SettingsWindow : Window
 
     private void OnCancel(object? sender, RoutedEventArgs e) => Close();
 
+    /// <summary>
+    /// Settings that replace all the current ones (imported from a file, or the defaults) instead of the values of the
+    /// window; null when the window was saved normally.
+    /// </summary>
+    public AppSettings? Replacement { get; private set; }
+
+    /// <summary>Applies <paramref name="replacement"/> and closes the window, as if saved.</summary>
+    private void SaveReplacement(AppSettings replacement)
+    {
+        Replacement = replacement;
+        _saved = true;
+        Close();
+    }
+
+    private static readonly FilePickerFileType SettingsFileType = new(Loc.T("Settings.Backup.FileType")) { Patterns = ["*.json"] };
+
+    private async void OnExportSettings(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = Loc.T("Settings.Backup.Export"),
+                SuggestedFileName = "Snaplume-settings.json",
+                DefaultExtension = "json",
+                FileTypeChoices = [SettingsFileType],
+                ShowOverwritePrompt = true,
+            });
+            if (file?.TryGetLocalPath() is not { } path) return;
+            // The saved settings (what this window changes is not saved yet).
+            await File.WriteAllTextAsync(path, AppServices.Settings.ToJson());
+            await Dialogs.ShowAsync(this, Loc.T("Settings.Backup.Exported", path), Loc.T("Settings.Title"), DialogButtons.Ok, DialogIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Export des paramètres", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Settings.Backup.Failed", ex.Message), Loc.T("Settings.Title"), DialogButtons.Ok, DialogIcon.Warning);
+        }
+    }
+
+    private async void OnImportSettings(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = Loc.T("Settings.Backup.Import"),
+                FileTypeFilter = [SettingsFileType, FilePickerFileTypes.All],
+            });
+            if (files.Count == 0 || files[0].TryGetLocalPath() is not { } path) return;
+            if (new FileInfo(path).Length > AppSettings.MaxImportBytes) throw new InvalidDataException(Loc.T("Settings.Backup.Invalid"));
+            var imported = AppSettings.Imported(await File.ReadAllTextAsync(path), AppServices.Settings);
+            if (await Dialogs.ShowAsync(this, Loc.T("Settings.Backup.ImportConfirm", path), Loc.T("Settings.Title"),
+                    DialogButtons.YesNo, DialogIcon.Question, DialogResult.No) != DialogResult.Yes)
+                return;
+            SaveReplacement(imported);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Import des paramètres", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Settings.Backup.Failed", ex.Message), Loc.T("Settings.Title"), DialogButtons.Ok, DialogIcon.Warning);
+        }
+    }
+
+    private async void OnResetSettings(object? sender, RoutedEventArgs e)
+    {
+        if (await Dialogs.ShowAsync(this, Loc.T("Settings.Backup.ResetConfirm"), Loc.T("Settings.Title"),
+                DialogButtons.YesNo, DialogIcon.Warning, DialogResult.No) != DialogResult.Yes)
+            return;
+        SaveReplacement(AppSettings.Reset(AppServices.Settings));
+    }
+
     private async void OnOk(object? sender, RoutedEventArgs e)
     {
         // Rows hidden on this system (active window, scrolling capture) are not registered: not checked either.

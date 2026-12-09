@@ -89,9 +89,38 @@ public class CaptureHostWindow : Window
     protected void OnCaptureRepeat(object? sender, RoutedEventArgs e) => Capture(CaptureKind.RepeatLast);
 
     /// <summary>Menu item whose Tag is the delay in seconds.</summary>
-    protected void OnDelayedCapture(object? sender, RoutedEventArgs e)
+    /// <summary>"5 seconds": an entry of the timer menus (tray, panel, workspace window).</summary>
+    public static string TimerLabel(int seconds) => Loc.Plural(seconds, "Common.Second", "Common.Seconds");
+
+    /// <summary>The timer entries: the delays of <see cref="AppSettings.TimerChoices"/>, the one of the settings checked.</summary>
+    internal List<MenuItem> TimerItems()
     {
-        if (sender is MenuItem { Tag: string tag } && int.TryParse(tag, out var seconds)) Capture(CaptureKind.Region, seconds);
+        int chosen = AppServices.Settings.DelaySeconds;
+        return AppSettings.TimerChoices(chosen).Select(seconds =>
+        {
+            var item = new MenuItem
+            {
+                Header = TimerLabel(seconds),
+                ToggleType = MenuItemToggleType.Radio,
+                IsChecked = seconds == chosen,
+            };
+            item.Click += (_, _) => Capture(CaptureKind.Region, seconds);
+            return item;
+        }).ToList();
+    }
+
+    protected void OnTimerMenuOpening(object? sender, EventArgs e)
+    {
+        if (sender is not MenuFlyout flyout) return;
+        flyout.Items.Clear();
+        foreach (var item in TimerItems()) flyout.Items.Add(item);
+    }
+
+    /// <summary>Fills a timer submenu (before its menu opens: a submenu needs its entries to show its arrow).</summary>
+    protected void FillTimerMenu(MenuItem menu)
+    {
+        menu.Items.Clear();
+        foreach (var item in TimerItems()) menu.Items.Add(item);
     }
 
     private void Capture(CaptureKind kind, int delay = 0) =>

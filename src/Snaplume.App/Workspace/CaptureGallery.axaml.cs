@@ -157,15 +157,8 @@ public partial class CaptureGallery : UserControl
             var settings = AppServices.Settings;
             if (settings.GallerySort == GalleryOrder.Id(value)) return;
             settings.GallerySort = GalleryOrder.Id(value);
-            try
-            {
-                settings.Save();
-            }
-            catch (Exception ex)
-            {
-                // The order still applies until Snaplume quits.
-                ErrorLog.Write("Enregistrement des paramètres", ex);
-            }
+            // The order still applies until Snaplume quits.
+            settings.TrySave();
         }
     }
 
@@ -275,13 +268,27 @@ public partial class CaptureGallery : UserControl
             };
             watcher.EnableRaisingEvents = true;
             _watcher = watcher;
+            _watcherRetry = WatcherFirstRetry;
         }
         catch (Exception ex)
         {
+            // Too many watchers on Linux (inotify limit), network folder gone...: try again later, less and less often;
+            // each attempt also reads the folder again, so the gallery stays up to date meanwhile.
             ErrorLog.Write("Surveillance du dossier", ex);
+            _watcherRestartTimer.Interval = _watcherRetry;
+            _watcherRestartTimer.Start();
+            _watcherRetry = NextWatcherRetry(_watcherRetry);
         }
         Refresh();
     }
+
+    private static readonly TimeSpan WatcherFirstRetry = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan WatcherLastRetry = TimeSpan.FromSeconds(30);
+    private TimeSpan _watcherRetry = WatcherFirstRetry;
+
+    /// <summary>Delay before the next attempt to watch the folder: doubled each time, from 2 to 30 seconds.</summary>
+    public static TimeSpan NextWatcherRetry(TimeSpan current) =>
+        current < WatcherFirstRetry ? WatcherFirstRetry : TimeSpan.FromTicks(Math.Min(current.Ticks * 2, WatcherLastRetry.Ticks));
 
     /// <summary>The watcher stops after an error: start a new one (and read the folder again) a bit later.</summary>
     private void OnWatcherError(object? sender, Exception ex)
@@ -292,6 +299,7 @@ public partial class CaptureGallery : UserControl
         _watcher.Dispose();
         _watcher = null;
         _watcherRestartTimer.Stop();
+        _watcherRestartTimer.Interval = WatcherFirstRetry;
         _watcherRestartTimer.Start();
     }
 

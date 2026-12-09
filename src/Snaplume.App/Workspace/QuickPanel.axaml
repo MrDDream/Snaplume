@@ -214,7 +214,7 @@
                                     ToolTip.Tip="{l:T Panel.MoreCapturesTip}" AutomationProperties.Name="{l:T Panel.MoreCapturesTip}">
                                 <Path Classes="chevron" Stroke="{DynamicResource OnAccentBrush}" />
                                 <Button.Flyout>
-                                    <MenuFlyout Placement="TopEdgeAlignedLeft">
+                                    <MenuFlyout Placement="TopEdgeAlignedLeft" Opening="OnCaptureMenuOpening">
                                         <MenuItem Header="{l:T Panel.Menu.CaptureScreen}" Click="OnCaptureScreen" />
                                         <MenuItem Header="{l:T Panel.Menu.CaptureAllScreens}" Click="OnCaptureAllScreens" />
                                         <MenuItem Header="{l:T Panel.Menu.RepeatLast}" Click="OnCaptureRepeat" />
@@ -222,9 +222,8 @@
                                         <MenuItem Header="{l:T Ocr.CaptureText}" Click="OnCaptureText" />
                                         <MenuItem Header="{l:T Panel.Menu.ReadQr}" Click="OnReadQr" />
                                         <Separator />
-                                        <MenuItem Header="{l:T Panel.Menu.Delay3}" Tag="3" Click="OnDelayedCapture" />
-                                        <MenuItem Header="{l:T Panel.Menu.Delay5}" Tag="5" Click="OnDelayedCapture" />
-                                        <MenuItem Header="{l:T Panel.Menu.Delay10}" Tag="10" Click="OnDelayedCapture" />
+                                        <!-- Filled from the delays of the settings when the menu opens. -->
+                                        <MenuItem Name="TimerMenuItem" Header="{l:T Tray.CaptureDelayed}" />
                                     </MenuFlyout>
                                 </Button.Flyout>
                             </Button>

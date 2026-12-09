@@ -798,6 +798,9 @@ public sealed class EditorDocument
                 writer.WritePropertyName(nameof(SidecarData.Annotations));
                 writer.WriteRawValue(annotationsJson, skipInputValidation: true);
                 writer.WriteEndObject();
+                // On the disk before the rename: a power cut leaves the old file or the new one, never an empty one.
+                writer.Flush();
+                stream.Flush(flushToDisk: true);
             }
             File.Move(temp, jsonPath, overwrite: true);
         }

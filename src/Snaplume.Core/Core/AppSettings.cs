@@ -363,14 +363,115 @@ public sealed class AppSettings
     }
 
     /// <summary>Writes the settings atomically (a crash never leaves a truncated file). Throws on failure.</summary>
+    /// <summary>
+    /// Raised when <see cref="TrySave"/> fails (read-only file, full disk...): the app tells the user once, since the
+    /// choices made meanwhile would be lost at the next start.
+    /// </summary>
+    public static event Action<Exception>? SaveFailed;
+
+    /// <summary><see cref="Save"/> for a choice remembered on the way (a sort order, a panel opened...): a failure is logged and reported through <see cref="SaveFailed"/>.</summary>
+    public bool TrySave()
+    {
+        try
+        {
+            Save();
+            return true;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The choice still applies until Snaplume quits.
+            ErrorLog.Write("Enregistrement des paramètres", ex);
+            SaveFailed?.Invoke(ex);
+            return false;
+        }
+    }
+
+    /// <summary>The settings as written to the disk: the configured folder, even while a fallback one is used.</summary>
+    private AppSettings ForDisk()
+    {
+        if (_unavailableFolder == null || !string.Equals(WorkspaceFolder, _fallbackFolder, StringComparison.OrdinalIgnoreCase)) return this;
+        var data = Clone();
+        data.WorkspaceFolder = _unavailableFolder;
+        return data;
+    }
+
+    /// <summary>The settings as a JSON file, the same as settings.json (Settings › General › Export).</summary>
+    public string ToJson() => JsonSerializer.Serialize(ForDisk(), JsonOptions);
+
+    /// <summary>Largest settings file accepted by <see cref="Imported"/>.</summary>
+    public const int MaxImportBytes = 1024 * 1024;
+
+    /// <summary>
+    /// Settings read from an exported file, to replace <paramref name="current"/>: checked and completed like settings.json.
+    /// What belongs to this computer stays: the update state, and the capture folder when the file's does not exist here
+    /// (with the workspaces that have their own folder).
+    /// </summary>
+    /// <exception cref="InvalidDataException">Not a settings file of Snaplume.</exception>
+    public static AppSettings Imported(string json, AppSettings current)
+    {
+        AppSettings? imported;
+        try
+        {
+            using (var document = JsonDocument.Parse(json))
+            {
+                // Any JSON object would give the defaults: at least one name must be a setting.
+                if (document.RootElement.ValueKind != JsonValueKind.Object ||
+                    !document.RootElement.EnumerateObject().Any(p => typeof(AppSettings).GetProperty(p.Name) != null))
+                    throw new InvalidDataException(Loc.T("Settings.Backup.Invalid"));
+            }
+            imported = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException(Loc.T("Settings.Backup.Invalid"), ex);
+        }
+        if (imported == null) throw new InvalidDataException(Loc.T("Settings.Backup.Invalid"));
+        imported.Sanitize();
+        bool folderHere;
+        try
+        {
+            folderHere = Directory.Exists(imported.WorkspaceFolder) || Directory.CreateDirectory(imported.WorkspaceFolder).Exists;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            folderHere = false;
+        }
+        if (!folderHere)
+        {
+            imported.WorkspaceFolder = current.WorkspaceFolder;
+            imported.WorkspaceFolders = new Dictionary<string, string>(current.WorkspaceFolders, StringComparer.OrdinalIgnoreCase);
+        }
+        imported.ActiveWorkspace = "";
+        imported.KeepLocalStateOf(current);
+        return imported;
+    }
+
+    /// <summary>The default settings in place of <paramref name="current"/>, keeping the capture folder and the workspaces.</summary>
+    public static AppSettings Reset(AppSettings current)
+    {
+        var reset = new AppSettings
+        {
+            WorkspaceFolder = current.WorkspaceFolder,
+            WorkspaceFolders = new Dictionary<string, string>(current.WorkspaceFolders, StringComparer.OrdinalIgnoreCase),
+            ActiveWorkspace = current.ActiveWorkspace,
+            // Registered with the system (by the installer, often): not a preference to reset.
+            StartWithSession = current.StartWithSession,
+        };
+        reset.Sanitize();
+        reset.KeepLocalStateOf(current);
+        return reset;
+    }
+
+    private void KeepLocalStateOf(AppSettings current)
+    {
+        LastUpdateCheckUtc = current.LastUpdateCheckUtc;
+        UpdateNotifiedVersion = current.UpdateNotifiedVersion;
+        UpdateSkippedVersion = current.UpdateSkippedVersion;
+    }
+
     public void Save()
     {
-        var data = this;
-        if (_unavailableFolder != null && string.Equals(WorkspaceFolder, _fallbackFolder, StringComparison.OrdinalIgnoreCase))
-        {
-            data = Clone();
-            data.WorkspaceFolder = _unavailableFolder;
-        }
+        var data = ForDisk();
         Directory.CreateDirectory(SettingsFolder);
         var temp = SettingsFile + ".tmp";
         try

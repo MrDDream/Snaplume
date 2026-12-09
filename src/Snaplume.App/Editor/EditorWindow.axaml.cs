@@ -2003,8 +2003,12 @@ public partial class EditorWindow : Window
         _ = AskThenCloseAsync();
     }
 
+    /// <summary>The user kept the window open when asked about the unsaved changes (or saving them failed).</summary>
+    public event Action? CloseCancelled;
+
     private async Task AskThenCloseAsync()
     {
+        bool cancelled = false;
         _closeAsking = true;
         // No other command meanwhile: the save below must be the last one.
         SetBusy(true);
@@ -2012,12 +2016,17 @@ public partial class EditorWindow : Window
         {
             var answer = await Dialogs.ShowAsync(this, Loc.T("Editor.SaveChangesQuestion"), "Snaplume",
                 DialogButtons.YesNoCancel, DialogIcon.Question, DialogResult.Yes);
-            if (answer == DialogResult.Cancel || (answer == DialogResult.Yes && !await WriteDocumentAsync())) return;
+            cancelled = answer == DialogResult.Cancel || (answer == DialogResult.Yes && !await WriteDocumentAsync());
         }
         finally
         {
             _closeAsking = false;
             SetBusy(false);
+        }
+        if (cancelled)
+        {
+            CloseCancelled?.Invoke();
+            return;
         }
         _closeConfirmed = true;
         Close();

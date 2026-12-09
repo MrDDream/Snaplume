@@ -173,15 +173,8 @@ public partial class WebExportDialog : Window
         settings.WebExportQuality = WebFormats.QualityId(result.Quality);
         settings.WebExportTarget = result.TargetId;
         if (result.TargetId == SizeTargets.Custom && result.TargetBytes is { } bytes) settings.WebExportMegabytes = WebVideoExport.Megabytes(bytes);
-        try
-        {
-            settings.Save();
-        }
-        catch (Exception ex)
-        {
-            // The choices still apply until Snaplume quits.
-            ErrorLog.Write("Enregistrement des paramètres", ex);
-        }
+        // The choices still apply until Snaplume quits.
+        settings.TrySave();
     }
 
     /// <summary>

@@ -43,6 +43,8 @@ public partial class QuickPanel : CaptureHostWindow
 
     protected override TextBlock StatusLine => SummaryText;
 
+    private void OnCaptureMenuOpening(object? sender, EventArgs e) => FillTimerMenu(TimerMenuItem);
+
     /// <summary>
     /// Shows the panel against the bottom-right corner of the main screen's work area (on the taskbar and the screen
     /// edge), unless the user moved it somewhere still on a screen.
@@ -119,15 +121,8 @@ public partial class QuickPanel : CaptureHostWindow
         var settings = AppServices.Settings;
         if (settings.PanelWorkspacesOpen == open) return;
         settings.PanelWorkspacesOpen = open;
-        try
-        {
-            settings.Save();
-        }
-        catch (Exception ex)
-        {
-            // The choice still applies until Snaplume quits.
-            ErrorLog.Write("Enregistrement des paramètres", ex);
-        }
+        // The choice still applies until Snaplume quits.
+        settings.TrySave();
     }
 
     private void ShowWorkspacePane(bool open, bool animate)

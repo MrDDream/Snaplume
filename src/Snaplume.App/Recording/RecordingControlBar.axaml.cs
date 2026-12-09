@@ -221,15 +221,8 @@ public partial class RecordingControlBar : Window
 
     private static void Save(AppSettings settings)
     {
-        try
-        {
-            settings.Save();
-        }
-        catch (Exception ex)
-        {
-            // The choice still applies to this recording.
-            ErrorLog.Write("Enregistrement des paramètres", ex);
-        }
+        // The choice still applies to this recording.
+        settings.TrySave();
     }
 
     private async void OnMicrophoneMenu(object? sender, RoutedEventArgs e)
