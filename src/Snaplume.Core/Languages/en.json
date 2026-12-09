@@ -1031,5 +1031,21 @@
   "Canvas.ModeCanvas": "Enlarge the canvas",
   "Canvas.ModeStretch": "Stretch the image",
   "Canvas.Note": "The image is not stretched: space is added around it to write or draw in (or removed if the canvas is smaller). Annotations stay in place.",
-  "Canvas.Resized": "Canvas: {0} × {1} px"
+  "Canvas.Resized": "Canvas: {0} × {1} px",
+  "Errors.RefusedFileName": "File name refused: {0}",
+  "Errors.RefusedDownloadFolder": "Download folder refused (a link, or writable by other users): {0}",
+  "Errors.ChecksumListTooLong": "Checksum list too long",
+  "Errors.LargerThanAnnounced": "{0} is larger than announced ({1} bytes)",
+  "Errors.IncompleteDownload": "Incomplete download of {0}: {1} of {2} bytes",
+  "Errors.RefusedAddress": "Download address refused: {0}",
+  "Errors.RefusedRedirect": "Redirection to {0} refused",
+  "Errors.GitHubAnswer": "Unexpected answer from GitHub",
+  "Errors.RefusedEntry": "Entry refused in {0}: {1}",
+  "Errors.MissingInArchive": "{0} missing from {1}",
+  "Errors.ArchiveTooLarge": "{0}: contents too large",
+  "Errors.UnreadableVideo": "Unreadable video: {0}",
+  "Errors.ImageFailed": "The image could not be created",
+  "Errors.ImageMemory": "Not enough memory for an image of {0} × {1} pixels",
+  "Errors.NoInstaller": "No installer for this kind of installation ({0})",
+  "Errors.NotOnThisSystem": "Not available on this system"
 }

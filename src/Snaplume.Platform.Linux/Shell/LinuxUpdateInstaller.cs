@@ -48,7 +48,7 @@ internal sealed class LinuxUpdateInstaller : IUpdateInstaller
         return InstallKind.Unknown;
     }
 
-    public void StartInstaller(string package, string sha256) => throw new NotSupportedException("Installateurs Windows uniquement");
+    public void StartInstaller(string package, string sha256) => throw new NotSupportedException(Loc.T("Errors.NotOnThisSystem"));
 
     public async Task<bool> InstallPackageAsync(string package, string sha256)
     {

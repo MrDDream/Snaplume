@@ -1031,5 +1031,21 @@
   "Canvas.ModeCanvas": "Agrandir la zone de dessin",
   "Canvas.ModeStretch": "Étirer l'image",
   "Canvas.Note": "L'image n'est pas étirée : de l'espace est ajouté autour d'elle pour écrire ou dessiner (ou retiré si la zone est plus petite). Les annotations restent en place.",
-  "Canvas.Resized": "Zone de dessin : {0} × {1} px"
+  "Canvas.Resized": "Zone de dessin : {0} × {1} px",
+  "Errors.RefusedFileName": "Nom de fichier refusé : {0}",
+  "Errors.RefusedDownloadFolder": "Dossier de téléchargement refusé (lien, ou modifiable par d'autres utilisateurs) : {0}",
+  "Errors.ChecksumListTooLong": "Liste des sommes de contrôle trop longue",
+  "Errors.LargerThanAnnounced": "{0} dépasse la taille annoncée ({1} octets)",
+  "Errors.IncompleteDownload": "Téléchargement incomplet de {0} : {1} octets sur {2}",
+  "Errors.RefusedAddress": "Adresse de téléchargement refusée : {0}",
+  "Errors.RefusedRedirect": "Redirection refusée vers {0}",
+  "Errors.GitHubAnswer": "Réponse de GitHub inattendue",
+  "Errors.RefusedEntry": "Entrée refusée dans {0} : {1}",
+  "Errors.MissingInArchive": "{0} absent de {1}",
+  "Errors.ArchiveTooLarge": "{0} : contenu trop volumineux",
+  "Errors.UnreadableVideo": "Vidéo illisible : {0}",
+  "Errors.ImageFailed": "L'image n'a pas pu être créée",
+  "Errors.ImageMemory": "Pas assez de mémoire pour une image de {0} × {1} pixels",
+  "Errors.NoInstaller": "Pas d'installateur pour ce type d'installation ({0})",
+  "Errors.NotOnThisSystem": "Non disponible sur ce système"
 }

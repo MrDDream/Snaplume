@@ -1031,5 +1031,21 @@
   "Canvas.ModeCanvas": "Zeichenfläche vergrößern",
   "Canvas.ModeStretch": "Bild strecken",
   "Canvas.Note": "Das Bild wird nicht gestreckt: Um das Bild herum wird Platz zum Schreiben oder Zeichnen hinzugefügt (oder entfernt, wenn die Fläche kleiner ist). Anmerkungen bleiben an ihrem Platz.",
-  "Canvas.Resized": "Zeichenfläche: {0} × {1} px"
+  "Canvas.Resized": "Zeichenfläche: {0} × {1} px",
+  "Errors.RefusedFileName": "Dateiname abgelehnt: {0}",
+  "Errors.RefusedDownloadFolder": "Downloadordner abgelehnt (Verknüpfung oder für andere Benutzer beschreibbar): {0}",
+  "Errors.ChecksumListTooLong": "Prüfsummenliste zu lang",
+  "Errors.LargerThanAnnounced": "{0} ist größer als angegeben ({1} Byte)",
+  "Errors.IncompleteDownload": "Unvollständiger Download von {0}: {1} von {2} Byte",
+  "Errors.RefusedAddress": "Downloadadresse abgelehnt: {0}",
+  "Errors.RefusedRedirect": "Weiterleitung zu {0} abgelehnt",
+  "Errors.GitHubAnswer": "Unerwartete Antwort von GitHub",
+  "Errors.RefusedEntry": "Eintrag in {0} abgelehnt: {1}",
+  "Errors.MissingInArchive": "{0} fehlt in {1}",
+  "Errors.ArchiveTooLarge": "{0}: Inhalt zu groß",
+  "Errors.UnreadableVideo": "Video nicht lesbar: {0}",
+  "Errors.ImageFailed": "Das Bild konnte nicht erstellt werden",
+  "Errors.ImageMemory": "Nicht genug Speicher für ein Bild mit {0} × {1} Pixeln",
+  "Errors.NoInstaller": "Kein Installationsprogramm für diese Installationsart ({0})",
+  "Errors.NotOnThisSystem": "Auf diesem System nicht verfügbar"
 }

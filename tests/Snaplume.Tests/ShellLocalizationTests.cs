@@ -69,6 +69,34 @@ public partial class ShellLocalizationTests
         }
     }
 
+    /// <summary>
+    /// An exception's message may reach a dialog ("The download failed: {0}"): it goes through Loc, not French text.
+    /// Only the exceptions that are logged and never shown keep a French message.
+    /// </summary>
+    [Fact]
+    public void Exception_messages_shown_to_the_user_are_translated()
+    {
+        var logOnly = new[] { "UpdateVerificationException", "JsonException" };
+        var french = new Regex(@"new (\w+)\(\$?""[^""]*[àâçéèêëîïôûùœÀÉÈ]");
+        var found = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src"), "*.cs", SearchOption.AllDirectories))
+        {
+            if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")) continue;
+            var lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                foreach (Match match in french.Matches(lines[i]))
+                {
+                    var type = match.Groups[1].Value;
+                    if (type.EndsWith("Exception", StringComparison.Ordinal) && !logOnly.Contains(type))
+                        found.Add($"{Path.GetRelativePath(RepositoryRoot, file)}:{i + 1}: {type}");
+                }
+            }
+        }
+        Assert.Empty(found);
+    }
+
     [Fact]
     public void AppTextsExistInFrench()
     {

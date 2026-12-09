@@ -1049,5 +1049,21 @@
   "Canvas.ModeCanvas": "توسيع مساحة الرسم",
   "Canvas.ModeStretch": "تمديد الصورة",
   "Canvas.Note": "لا تُمدَّد الصورة: تُضاف مساحة حولها للكتابة أو الرسم (أو تُزال إذا كانت المساحة أصغر). تبقى التعليقات التوضيحية في مكانها.",
-  "Canvas.Resized": "مساحة الرسم: {0} × {1} بكسل"
+  "Canvas.Resized": "مساحة الرسم: {0} × {1} بكسل",
+  "Errors.RefusedFileName": "اسم ملف مرفوض: {0}",
+  "Errors.RefusedDownloadFolder": "مجلد التنزيل مرفوض (رابط، أو قابل للتعديل من مستخدمين آخرين): {0}",
+  "Errors.ChecksumListTooLong": "قائمة المجاميع الاختبارية طويلة جدًا",
+  "Errors.LargerThanAnnounced": "{0} أكبر من الحجم المعلن ({1} بايت)",
+  "Errors.IncompleteDownload": "تنزيل غير مكتمل لـ {0}: {1} من {2} بايت",
+  "Errors.RefusedAddress": "عنوان التنزيل مرفوض: {0}",
+  "Errors.RefusedRedirect": "إعادة التوجيه إلى {0} مرفوضة",
+  "Errors.GitHubAnswer": "استجابة غير متوقعة من GitHub",
+  "Errors.RefusedEntry": "عنصر مرفوض في {0}: {1}",
+  "Errors.MissingInArchive": "{0} غير موجود في {1}",
+  "Errors.ArchiveTooLarge": "{0}: المحتوى كبير جدًا",
+  "Errors.UnreadableVideo": "فيديو غير قابل للقراءة: {0}",
+  "Errors.ImageFailed": "تعذّر إنشاء الصورة",
+  "Errors.ImageMemory": "لا توجد ذاكرة كافية لصورة بحجم {0} × {1} بكسل",
+  "Errors.NoInstaller": "لا يوجد مثبّت لهذا النوع من التثبيت ({0})",
+  "Errors.NotOnThisSystem": "غير متوفر على هذا النظام"
 }

@@ -102,7 +102,7 @@ internal sealed class UpdateInstaller : IUpdateInstaller
                 }
                 break;
             default:
-                throw new NotSupportedException($"Pas d'installateur pour {InstallKind}");
+                throw new NotSupportedException(Loc.T("Errors.NoInstaller", InstallKind));
         }
     }
 
@@ -160,7 +160,7 @@ internal sealed class UpdateInstaller : IUpdateInstaller
         return expected.Length == SHA256.HashSizeInBytes && CryptographicOperations.FixedTimeEquals(SHA256.HashData(stream), expected);
     }
 
-    public Task<bool> InstallPackageAsync(string package, string sha256) => throw new NotSupportedException("Paquets Linux uniquement");
+    public Task<bool> InstallPackageAsync(string package, string sha256) => throw new NotSupportedException(Loc.T("Errors.NotOnThisSystem"));
 
     public string ManualInstallCommand(string package) =>
         InstallKind == InstallKind.Msi ? $"\"{MsiExec}\" /i \"{package}\"" : $"\"{package}\"";

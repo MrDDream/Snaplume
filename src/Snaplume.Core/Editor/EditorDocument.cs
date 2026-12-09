@@ -810,7 +810,7 @@ internal static class SkiaPixels
             fixed (byte* p = image.Pixels)
             {
                 using var pixmap = new SKPixmap(info, (IntPtr)p, image.Stride);
-                return SKImage.FromPixelCopy(pixmap) ?? throw new InvalidOperationException("Image Skia impossible");
+                return SKImage.FromPixelCopy(pixmap) ?? throw new InvalidOperationException(Loc.T("Errors.ImageFailed"));
             }
         }
     }
@@ -820,7 +820,7 @@ internal static class SkiaPixels
     {
         var result = new PixelBuffer(width, height);
         using var surface = SKSurface.Create(new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Premul))
-                            ?? throw new InsufficientMemoryException($"Surface {width} × {height}");
+                            ?? throw new InsufficientMemoryException(Loc.T("Errors.ImageMemory", width, height));
         draw(surface.Canvas);
         surface.Canvas.Flush();
         unsafe
@@ -829,7 +829,7 @@ internal static class SkiaPixels
             {
                 var info = new SKImageInfo(width, height, SKColorType.Bgra8888, SKAlphaType.Unpremul);
                 if (!surface.ReadPixels(info, (IntPtr)p, result.Stride, 0, 0))
-                    throw new InvalidOperationException("Lecture des pixels impossible");
+                    throw new InvalidOperationException(Loc.T("Errors.ImageFailed"));
             }
         }
         return result;

@@ -1031,5 +1031,21 @@
   "Canvas.ModeCanvas": "Ampliar el lienzo",
   "Canvas.ModeStretch": "Estirar la imagen",
   "Canvas.Note": "La imagen no se estira: se añade espacio a su alrededor para escribir o dibujar (o se quita si el lienzo es más pequeño). Las anotaciones se quedan en su sitio.",
-  "Canvas.Resized": "Lienzo: {0} × {1} px"
+  "Canvas.Resized": "Lienzo: {0} × {1} px",
+  "Errors.RefusedFileName": "Nombre de archivo rechazado: {0}",
+  "Errors.RefusedDownloadFolder": "Carpeta de descarga rechazada (un enlace, o modificable por otros usuarios): {0}",
+  "Errors.ChecksumListTooLong": "Lista de sumas de verificación demasiado larga",
+  "Errors.LargerThanAnnounced": "{0} supera el tamaño anunciado ({1} bytes)",
+  "Errors.IncompleteDownload": "Descarga incompleta de {0}: {1} de {2} bytes",
+  "Errors.RefusedAddress": "Dirección de descarga rechazada: {0}",
+  "Errors.RefusedRedirect": "Redirección a {0} rechazada",
+  "Errors.GitHubAnswer": "Respuesta inesperada de GitHub",
+  "Errors.RefusedEntry": "Entrada rechazada en {0}: {1}",
+  "Errors.MissingInArchive": "Falta {0} en {1}",
+  "Errors.ArchiveTooLarge": "{0}: contenido demasiado grande",
+  "Errors.UnreadableVideo": "Vídeo ilegible: {0}",
+  "Errors.ImageFailed": "No se pudo crear la imagen",
+  "Errors.ImageMemory": "Memoria insuficiente para una imagen de {0} × {1} píxeles",
+  "Errors.NoInstaller": "No hay instalador para este tipo de instalación ({0})",
+  "Errors.NotOnThisSystem": "No disponible en este sistema"
 }
