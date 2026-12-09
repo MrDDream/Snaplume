@@ -74,7 +74,7 @@
   "Capture.SavedAndCopied": "{0} — copiée dans le presse-papiers",
   "Capture.Failed": "Échec de la capture",
   "Selection.WindowTitle": "Snaplume — sélection",
-  "Selection.Help": "Glisser : zone   •   Clic : fenêtre / élément   •   Molette : élément parent   •   F : écran   •   A : tous les écrans   •   Flèches : ajuster   •   Échap : annuler",
+  "Selection.Help": "Glisser : zone   •   Clic : fenêtre / élément   •   Molette : élément parent   •   F : écran   •   A : tous les écrans   •   Flèches : ajuster   •   R : ratio   •   S : taille fixe   •   Échap : annuler",
   "Hotkey.None": "(aucun)",
   "Hotkey.Key.Ctrl": "Ctrl",
   "Hotkey.Key.Alt": "Alt",
@@ -1155,5 +1155,8 @@
   "Settings.ColorFormat": "Copiée en",
   "Editor.ColorPicker.Recent": "Couleurs récentes",
   "Editor.ColorPicker.Eyedropper": "Prendre une couleur dans l'image",
-  "Editor.EyedropperHint": "Cliquez sur un pixel de l'image   •   Échap : annuler"
+  "Editor.EyedropperHint": "Cliquez sur un pixel de l'image   •   Échap : annuler",
+  "Selection.Ratio": "Ratio {0}",
+  "Selection.FixedSize": "Taille fixe {0}",
+  "Selection.TypeSize": "Taille fixe : {0}   (ex. 800x600, Entrée : valider, Échap : annuler)"
 }

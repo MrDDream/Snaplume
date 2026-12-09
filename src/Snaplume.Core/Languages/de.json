@@ -74,7 +74,7 @@
   "Capture.SavedAndCopied": "{0} — in die Zwischenablage kopiert",
   "Capture.Failed": "Aufnahme fehlgeschlagen",
   "Selection.WindowTitle": "Snaplume — Auswahl",
-  "Selection.Help": "Ziehen: Bereich   •   Klick: Fenster / Element   •   Mausrad: übergeordnetes Element   •   F: Bildschirm   •   A: alle Bildschirme   •   Pfeiltasten: anpassen   •   Esc: abbrechen",
+  "Selection.Help": "Ziehen: Bereich   •   Klick: Fenster / Element   •   Mausrad: übergeordnetes Element   •   F: Bildschirm   •   A: alle Bildschirme   •   Pfeiltasten: anpassen   •   R: Seitenverhältnis   •   S: feste Größe   •   Esc: abbrechen",
   "Hotkey.None": "(keine)",
   "Hotkey.Key.Ctrl": "Strg",
   "Hotkey.Key.Alt": "Alt",
@@ -1155,5 +1155,8 @@
   "Settings.ColorFormat": "Kopiert als",
   "Editor.ColorPicker.Recent": "Zuletzt verwendete Farben",
   "Editor.ColorPicker.Eyedropper": "Farbe im Bild aufnehmen",
-  "Editor.EyedropperHint": "Klicken Sie auf ein Pixel des Bildes   •   Esc: abbrechen"
+  "Editor.EyedropperHint": "Klicken Sie auf ein Pixel des Bildes   •   Esc: abbrechen",
+  "Selection.Ratio": "Seitenverhältnis {0}",
+  "Selection.FixedSize": "Feste Größe {0}",
+  "Selection.TypeSize": "Feste Größe: {0}   (z. B. 800x600, Eingabe: bestätigen, Esc: abbrechen)"
 }

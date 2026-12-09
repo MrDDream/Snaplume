@@ -76,7 +76,7 @@
   "Capture.SavedAndCopied": "{0} — تم النسخ إلى الحافظة",
   "Capture.Failed": "فشل الالتقاط",
   "Selection.WindowTitle": "Snaplume — تحديد",
-  "Selection.Help": "اسحب: منطقة   •   انقر: نافذة / عنصر   •   عجلة الماوس: العنصر الأصل   •   F: الشاشة   •   A: كل الشاشات   •   الأسهم: ضبط   •   Esc: إلغاء",
+  "Selection.Help": "اسحب: منطقة   •   انقر: نافذة / عنصر   •   عجلة الماوس: العنصر الأصل   •   F: الشاشة   •   A: كل الشاشات   •   الأسهم: ضبط   •   R: النسبة   •   S: حجم ثابت   •   Esc: إلغاء",
   "Hotkey.None": "(لا شيء)",
   "Hotkey.Key.Ctrl": "Ctrl",
   "Hotkey.Key.Alt": "Alt",
@@ -1173,5 +1173,8 @@
   "Settings.ColorFormat": "يُنسخ بصيغة",
   "Editor.ColorPicker.Recent": "الألوان الأخيرة",
   "Editor.ColorPicker.Eyedropper": "أخذ لون من الصورة",
-  "Editor.EyedropperHint": "انقر على بكسل من الصورة   •   Esc: إلغاء"
+  "Editor.EyedropperHint": "انقر على بكسل من الصورة   •   Esc: إلغاء",
+  "Selection.Ratio": "النسبة {0}",
+  "Selection.FixedSize": "حجم ثابت {0}",
+  "Selection.TypeSize": "حجم ثابت: {0}   (مثال 800x600، Enter: تأكيد، Esc: إلغاء)"
 }

@@ -371,7 +371,7 @@ public sealed class VideoService
         _selecting = true;
         try
         {
-            return await RegionSelectorWindow.PickAsync(desktop, Loc.T("Video.SelectTitle")) is PixelRect relative
+            return await RegionSelectorWindow.PickAsync(desktop, Loc.T("Video.SelectTitle"), remember: true) is PixelRect relative
                 ? CaptureGeometry.ToScreen(relative, desktop.Bounds)
                 : null;
         }

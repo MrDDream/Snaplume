@@ -74,7 +74,7 @@
   "Capture.SavedAndCopied": "{0} — copiata negli Appunti",
   "Capture.Failed": "Acquisizione non riuscita",
   "Selection.WindowTitle": "Snaplume — selezione",
-  "Selection.Help": "Trascina: area   •   Clic: finestra / elemento   •   Rotellina: elemento padre   •   F: schermo   •   A: tutti gli schermi   •   Frecce: regola   •   Esc: annulla",
+  "Selection.Help": "Trascina: area   •   Clic: finestra / elemento   •   Rotellina: elemento padre   •   F: schermo   •   A: tutti gli schermi   •   Frecce: regola   •   R: proporzioni   •   S: dimensione fissa   •   Esc: annulla",
   "Hotkey.None": "(nessuna)",
   "Hotkey.Key.Ctrl": "Ctrl",
   "Hotkey.Key.Alt": "Alt",
@@ -1155,5 +1155,8 @@
   "Settings.ColorFormat": "Copiato come",
   "Editor.ColorPicker.Recent": "Colori recenti",
   "Editor.ColorPicker.Eyedropper": "Preleva un colore dall'immagine",
-  "Editor.EyedropperHint": "Fai clic su un pixel dell'immagine   •   Esc: annulla"
+  "Editor.EyedropperHint": "Fai clic su un pixel dell'immagine   •   Esc: annulla",
+  "Selection.Ratio": "Proporzioni {0}",
+  "Selection.FixedSize": "Dimensione fissa {0}",
+  "Selection.TypeSize": "Dimensione fissa: {0}   (es. 800x600, Invio: conferma, Esc: annulla)"
 }

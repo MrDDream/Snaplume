@@ -74,7 +74,7 @@
   "Capture.SavedAndCopied": "{0} — copiada al portapapeles",
   "Capture.Failed": "Error en la captura",
   "Selection.WindowTitle": "Snaplume — selección",
-  "Selection.Help": "Arrastrar: área   •   Clic: ventana / elemento   •   Rueda: elemento primario   •   F: pantalla   •   A: todas las pantallas   •   Flechas: ajustar   •   Esc: cancelar",
+  "Selection.Help": "Arrastrar: área   •   Clic: ventana / elemento   •   Rueda: elemento primario   •   F: pantalla   •   A: todas las pantallas   •   Flechas: ajustar   •   R: proporción   •   S: tamaño fijo   •   Esc: cancelar",
   "Hotkey.None": "(ninguno)",
   "Hotkey.Key.Ctrl": "Ctrl",
   "Hotkey.Key.Alt": "Alt",
@@ -1155,5 +1155,8 @@
   "Settings.ColorFormat": "Copiado como",
   "Editor.ColorPicker.Recent": "Colores recientes",
   "Editor.ColorPicker.Eyedropper": "Tomar un color de la imagen",
-  "Editor.EyedropperHint": "Haga clic en un píxel de la imagen   •   Esc: cancelar"
+  "Editor.EyedropperHint": "Haga clic en un píxel de la imagen   •   Esc: cancelar",
+  "Selection.Ratio": "Proporción {0}",
+  "Selection.FixedSize": "Tamaño fijo {0}",
+  "Selection.TypeSize": "Tamaño fijo: {0}   (p. ej. 800x600, Intro: confirmar, Esc: cancelar)"
 }

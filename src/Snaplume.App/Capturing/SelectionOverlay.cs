@@ -130,7 +130,7 @@ internal sealed class SelectionOverlay : Control
 
         if (focus is PixelRect f)
         {
-            var pen = Model.IsDragging ? _selectionPen : _hoverPen;
+            var pen = Model.IsDragging || Model.FixedSize != null ? _selectionPen : _hoverPen;
             double t = pen.Thickness;
             var r = f.ToRect();
             if (r.Width > t && r.Height > t) r = r.Deflate(t / 2);
@@ -141,6 +141,25 @@ internal sealed class SelectionOverlay : Control
         if (!underCursor) return;
         DrawMagnifier(context, u);
         DrawHelp(context, u);
+        DrawShapeTag(context, u);
+    }
+
+    /// <summary>The ratio or the fixed size in use, or the size being typed, up left of the crosshair.</summary>
+    private void DrawShapeTag(DrawingContext context, double u)
+    {
+        string? label = Model.IsTypingSize ? Loc.T("Selection.TypeSize", Model.TypedSize + "▏")
+            : Model.FixedSize is { } size ? Loc.T("Selection.FixedSize", FormattableString.Invariant($"{size.Width} × {size.Height}"))
+            : Model.RatioIndex > 0 ? Loc.T("Selection.Ratio", SelectionShape.Ratios[Model.RatioIndex].Name)
+            : null;
+        if (label == null) return;
+        var text = MakeText(label, 12 * u);
+        double pad = 6 * u, gap = 24 * u;
+        var box = new Size(text.Width + 2 * pad, text.Height + 2 * pad);
+        var mon = Model.MonitorAt(Model.X, Model.Y);
+        double x = Model.X - gap - box.Width, y = Model.Y - gap - box.Height;
+        if (x < mon.X) x = Math.Min(Model.X + gap, mon.Right - box.Width);
+        if (y < mon.Y) y = Model.Y + gap;
+        DrawTag(context, text, new Rect(new Point(x, y), box), pad, u);
     }
 
     private void UpdatePens(double u)

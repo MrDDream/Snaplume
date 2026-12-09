@@ -416,10 +416,10 @@ public sealed class CaptureService
 
             case CaptureKind.RepeatLast when _lastRegion is PixelRect last:
                 var relative = CaptureGeometry.ToDesktop(last, desktop.Bounds);
-                return relative.IsEmpty ? await RegionSelectorWindow.PickAsync(desktop, title) : relative;
+                return relative.IsEmpty ? await RegionSelectorWindow.PickAsync(desktop, title, remember: true) : relative;
 
             default:
-                return await RegionSelectorWindow.PickAsync(desktop, title);
+                return await RegionSelectorWindow.PickAsync(desktop, title, remember: true);
         }
     }
 

@@ -137,6 +137,12 @@ public sealed class AppSettings
     /// <summary>How the screen color picker copies a color: "hex", "rgb" or "hsl" (<see cref="Editor.ColorFormats"/>).</summary>
     public string ColorPickerFormat { get; set; } = "hex";
 
+    /// <summary>The ratio of the last area selected: "free", "16:9", "4:3" or "1:1" (R during the selection).</summary>
+    public string SelectionRatio { get; set; } = "free";
+
+    /// <summary>The fixed size of the last area selected, "800x600"; empty for a free area (S during the selection).</summary>
+    public string SelectionFixedSize { get; set; } = "";
+
     /// <summary>
     /// Asks GitHub at startup and once a day whether a newer version was published (see <see cref="UpdateChecker"/>). Off by
     /// default: Snaplume contacts nothing unless the user asks for it.
@@ -280,6 +286,8 @@ public sealed class AppSettings
         HotkeyColorPicker ??= defaults.HotkeyColorPicker;
         RecentColors = Editor.RecentColors.Read(RecentColors).Select(c => Editor.ColorFormats.Format(c, Editor.ColorFormat.Hex)).ToList();
         ColorPickerFormat = Editor.ColorFormats.Id(Editor.ColorFormats.FromId(ColorPickerFormat));
+        SelectionRatio = Capturing.SelectionShape.Ratios[Capturing.SelectionShape.RatioIndex(SelectionRatio)].Name;
+        SelectionFixedSize = Capturing.SelectionShape.ParseSize(SelectionFixedSize) is { } fixedSize ? Capturing.SelectionShape.FormatSize(fixedSize) : "";
         OcrLanguage ??= defaults.OcrLanguage;
         UpdateNotifiedVersion ??= defaults.UpdateNotifiedVersion;
         UpdateSkippedVersion ??= defaults.UpdateSkippedVersion;

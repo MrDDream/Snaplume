@@ -74,7 +74,7 @@
   "Capture.SavedAndCopied": "{0} — copied to clipboard",
   "Capture.Failed": "Screenshot failed",
   "Selection.WindowTitle": "Snaplume — selection",
-  "Selection.Help": "Drag: region   •   Click: window / element   •   Wheel: parent element   •   F: screen   •   A: all screens   •   Arrows: adjust   •   Esc: cancel",
+  "Selection.Help": "Drag: region   •   Click: window / element   •   Wheel: parent element   •   F: screen   •   A: all screens   •   Arrows: adjust   •   R: ratio   •   S: fixed size   •   Esc: cancel",
   "Hotkey.None": "(none)",
   "Hotkey.Key.Ctrl": "Ctrl",
   "Hotkey.Key.Alt": "Alt",
@@ -1155,5 +1155,8 @@
   "Settings.ColorFormat": "Copied as",
   "Editor.ColorPicker.Recent": "Recent colors",
   "Editor.ColorPicker.Eyedropper": "Pick a color in the image",
-  "Editor.EyedropperHint": "Click a pixel of the image   •   Esc: cancel"
+  "Editor.EyedropperHint": "Click a pixel of the image   •   Esc: cancel",
+  "Selection.Ratio": "Ratio {0}",
+  "Selection.FixedSize": "Fixed size {0}",
+  "Selection.TypeSize": "Fixed size: {0}   (e.g. 800x600, Enter: confirm, Esc: cancel)"
 }
