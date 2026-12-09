@@ -9,6 +9,7 @@ using static Snaplume.Tests.TestImages;
 namespace Snaplume.Tests;
 
 /// <summary>Space added around the image without stretching it, like "Canvas size" in Paint (see EditorDocument.ExtendCanvas).</summary>
+[Collection(ApplicationState.Name)]
 public class CanvasSizeTests
 {
     private static EditorDocument Load(TempFolder folder, PixelBuffer image)

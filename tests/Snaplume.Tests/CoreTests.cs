@@ -79,6 +79,29 @@ public class CoreTests
         }
     }
 
+    [Fact]
+    public void Project_links_point_to_the_project_over_https()
+    {
+        foreach (var link in new[] { ProjectLinks.Repository, ProjectLinks.Issues, ProjectLinks.License })
+        {
+            var uri = new Uri(link);
+            Assert.Equal("https", uri.Scheme);
+            Assert.StartsWith("https://github.com/MrDDream", link);
+        }
+        Assert.StartsWith(ProjectLinks.Repository + "/", UpdateChecker.ReleasesPage);
+    }
+
+    [Fact]
+    public void System_info_holds_what_a_bug_report_needs()
+    {
+        var text = ProjectLinks.SystemInfo("1.2.3", "wayland", "fr");
+        Assert.StartsWith("Snaplume 1.2.3", text);
+        Assert.Contains("Session: wayland", text);
+        Assert.Contains("Language: fr", text);
+        Assert.Contains("OS: ", text);
+        Assert.DoesNotContain("Session:", ProjectLinks.SystemInfo("1.2.3", "", "en"));
+    }
+
     // ---- Images ----
 
     private static PixelBuffer Gradient(int w, int h, byte alpha = 255)

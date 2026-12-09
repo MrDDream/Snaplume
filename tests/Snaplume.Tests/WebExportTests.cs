@@ -14,6 +14,7 @@ namespace Snaplume.Tests;
 /// check and retries, and the ffmpeg module (allowed addresses, checksum, extraction). No network, no ffmpeg: programs
 /// are faked (<see cref="FakeRunner"/>) and so is the HTTP handler.
 /// </summary>
+[Collection(ApplicationState.Name)]
 public class WebExportTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "SnaplumeWebExportTests_" + Guid.NewGuid().ToString("N"));

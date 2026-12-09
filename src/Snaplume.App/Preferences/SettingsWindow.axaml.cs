@@ -122,7 +122,9 @@ public partial class SettingsWindow : Window
         TextHotkey.Hotkey = Parse(settings.HotkeyText);
         SnippingCheck.IsChecked = settings.ReplaceSnippingShortcut;
 
-        VersionText.Text = Loc.T("Settings.About.Version", typeof(App).Assembly.GetName().Version?.ToString(3));
+        VersionText.Text = Loc.T("Settings.About.Version", AppVersion);
+        ToolTip.SetTip(RepositoryButton, Loc.T("Settings.About.ViewOnGitHub") + "\n" + ProjectLinks.Repository.Replace("https://", ""));
+        LicenseText.Text = Loc.T("Settings.About.License", ProjectLinks.CopyrightYear, ProjectLinks.AuthorName);
         AutoUpdateCheck.IsChecked = settings.CheckForUpdates;
         if (settings.LastUpdateCheckUtc != default)
             UpdateStatus.Text = Loc.T("Update.LastChecked", settings.LastUpdateCheckUtc.ToLocalTime().ToString("g", Loc.Culture));
@@ -376,6 +378,34 @@ public partial class SettingsWindow : Window
     }
 
     private void OnOpenKeyboardSettings(object? sender, RoutedEventArgs e) => OpenOrWarn("ms-settings:easeofaccess-keyboard");
+
+    private static string AppVersion => typeof(App).Assembly.GetName().Version?.ToString(3) ?? "";
+
+    private void OnOpenRepository(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Repository);
+    private void OnOpenReleaseNotes(object? sender, RoutedEventArgs e) => OpenOrWarn(UpdateChecker.ReleasesPage);
+    private void OnOpenIssues(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Issues);
+    private void OnOpenLicense(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.License);
+
+    /// <summary>Copies what a bug report needs (version, system, session, language), ready to paste into an issue.</summary>
+    private async void OnCopySystemInfo(object? sender, RoutedEventArgs e)
+    {
+        var platformId = AppServices.HasPlatform ? AppServices.Platform.Id : "";
+        var text = ProjectLinks.SystemInfo(AppVersion, platformId, Loc.Code);
+        bool copied;
+        try
+        {
+            copied = AppServices.HasPlatform && await AppServices.Platform.Clipboard.SetTextAsync(text);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Copie des infos système", ex);
+            copied = false;
+        }
+        // Said on the button itself for a moment, so that the card keeps its size.
+        CopySystemInfoLabel.Text = Loc.T(copied ? "Settings.About.Copied" : "Settings.About.CopyFailed");
+        Avalonia.Threading.DispatcherTimer.RunOnce(() => CopySystemInfoLabel.Text = Loc.T("Settings.About.CopySystemInfo"),
+            TimeSpan.FromSeconds(2));
+    }
 
     /// <summary>Opens a file or a URI with its default application; FileOps logs the reason of a failure.</summary>
     private void OpenOrWarn(string target)
