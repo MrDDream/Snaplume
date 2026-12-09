@@ -81,6 +81,27 @@ public class CoreTests
         Assert.Equal("no.such.key", Loc.TextIn("de", "no.such.key"));
     }
 
+    [Theory]
+    [InlineData("ar", 0, "zero")]
+    [InlineData("ar", 1, "one")]
+    [InlineData("ar", 2, "two")]
+    [InlineData("ar", 3, "few")]
+    [InlineData("ar", 10, "few")]
+    [InlineData("ar", 11, "many")]
+    [InlineData("ar", 99, "many")]
+    [InlineData("ar", 100, "other")]
+    [InlineData("ar", 102, "other")]
+    [InlineData("ar", 103, "few")]
+    [InlineData("ar", 111, "many")]
+    [InlineData("fr", 0, "one")]
+    [InlineData("fr", 1, "one")]
+    [InlineData("fr", 2, "other")]
+    [InlineData("en", 0, "other")]
+    [InlineData("en", 1, "one")]
+    [InlineData("de", 5, "other")]
+    public void Plural_categories_follow_each_language(string code, long count, string category) =>
+        Assert.Equal(category, Loc.PluralCategory(code, count));
+
     [Fact]
     public void Translations_have_the_same_keys_in_every_language()
     {
@@ -89,7 +110,14 @@ public class CoreTests
         {
             var keys = Keys(code);
             Assert.Empty(reference.Except(keys));
-            Assert.Empty(keys.Except(reference));
+            // Beyond French, only the extra plural forms of the language ("<key>#two"...), of a key French has.
+            Assert.Empty(keys.Except(reference).Where(key => !IsExtraPluralForm(code, key, reference)));
+        }
+
+        static bool IsExtraPluralForm(string code, string key, HashSet<string> reference)
+        {
+            var hash = key.IndexOf('#');
+            return hash > 0 && reference.Contains(key[..hash]) && Loc.ExtraPluralCategories(code).Contains(key[(hash + 1)..]);
         }
 
         static HashSet<string> Keys(string code)

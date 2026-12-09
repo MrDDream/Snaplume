@@ -94,7 +94,7 @@ public partial class App
         if (Platform.Has(PlatformFeatures.ScrollingCapture))
             items.Add(new(Loc.T("Tray.CaptureScrolling"), OnUi(() => Capture(CaptureKind.Scrolling))));
         items.Add(new(Loc.T("Tray.CaptureDelayed"), Children: new[] { 3, 5, 10 }
-            .Select(seconds => new TrayMenuItem(Loc.T("Common.Seconds", seconds), OnUi(() => Capture(CaptureKind.Region, seconds))))
+            .Select(seconds => new TrayMenuItem(Loc.Plural(seconds, "Common.Second", "Common.Seconds"), OnUi(() => Capture(CaptureKind.Region, seconds))))
             .ToList()));
         items.Add(new(Loc.T("Ocr.CaptureText"), OnUi(() => _ = Captures.CaptureTextAsync(settleMs: 200))));
         items.Add(new(Loc.T("Tray.ReadQr"), OnUi(() => _ = Captures.CaptureQrAsync(settleMs: 200))));

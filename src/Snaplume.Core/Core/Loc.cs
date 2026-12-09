@@ -99,10 +99,49 @@ public static class Loc
         }
     }
 
-    /// <summary>Count with the singular or plural text (French puts 0 in the singular, the other languages do not).</summary>
+    /// <summary>
+    /// Count with the singular or plural text. French puts 0 in the singular. A language with more forms (Arabic: two,
+    /// 3 to 10, 11 to 99) may give them as "&lt;manyKey&gt;#&lt;category&gt;" (see <see cref="PluralCategory"/>);
+    /// without one, <paramref name="manyKey"/> is used.
+    /// </summary>
     /// <param name="extra">Values of {1}, {2}... ({0} is the count).</param>
-    public static string Plural(long count, string oneKey, string manyKey, params object?[] extra) =>
-        T(count == 1 || (count == 0 && Code == "fr") ? oneKey : manyKey, [count, .. extra]);
+    public static string Plural(long count, string oneKey, string manyKey, params object?[] extra)
+    {
+        var category = PluralCategory(Code, count);
+        var key = category == "one" ? oneKey : manyKey;
+        // Only from the active language: another language's form would not match its words.
+        if (category is not ("one" or "other") && _strings.ContainsKey(manyKey + "#" + category)) key = manyKey + "#" + category;
+        return T(key, [count, .. extra]);
+    }
+
+    /// <summary>
+    /// CLDR plural category of a count, for the languages of Snaplume: "one" and "other", plus in Arabic "zero", "two",
+    /// "few" (3 to 10, modulo 100) and "many" (11 to 99, modulo 100).
+    /// </summary>
+    public static string PluralCategory(string code, long count)
+    {
+        var n = Math.Abs(count);
+        if (code == "ar")
+        {
+            return n switch
+            {
+                0 => "zero",
+                1 => "one",
+                2 => "two",
+                _ when n % 100 is >= 3 and <= 10 => "few",
+                _ when n % 100 is >= 11 and <= 99 => "many",
+                _ => "other",
+            };
+        }
+        return n == 1 || (n == 0 && code == "fr") ? "one" : "other";
+    }
+
+    /// <summary>The plural categories a language may give beyond "one" and "other" (as "&lt;key&gt;#&lt;category&gt;").</summary>
+    public static IReadOnlySet<string> ExtraPluralCategories(string code) =>
+        code == "ar" ? ArabicCategories : NoCategories;
+
+    private static readonly HashSet<string> ArabicCategories = new() { "zero", "two", "few", "many" };
+    private static readonly HashSet<string> NoCategories = new();
 
     private static Dictionary<string, string> Read(string code)
     {

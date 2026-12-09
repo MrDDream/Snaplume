@@ -84,7 +84,7 @@ public partial class SettingsWindow : Window
         WorkspaceCheck.IsChecked = settings.ShowPanelAfterCapture;
         StartupCheck.IsChecked = settings.StartWithSession;
         CursorCheck.IsChecked = settings.IncludeCursor;
-        var delays = Delays.Select(d => new ChoiceItem(d, Loc.T(d == 1 ? "Common.Second" : "Common.Seconds", d))).ToList();
+        var delays = Delays.Select(d => new ChoiceItem(d, Loc.Plural(d, "Common.Second", "Common.Seconds"))).ToList();
         DelayBox.ItemsSource = delays;
         DelayBox.SelectedItem = delays.FirstOrDefault(d => Equals(d.Value, settings.DelaySeconds)) ?? delays.First(d => Equals(d.Value, 3));
 
