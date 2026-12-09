@@ -56,7 +56,7 @@
   "Tray.Quit": "Quitter",
   "Cli.Usage": "Utilisation : {0}",
   "Cli.Capture": "Capture une zone, l'écran, tous les écrans, la fenêtre active ou la dernière zone",
-  "Cli.CaptureMore": "Capture défilante, lit du texte (OCR) ou un QR code",
+  "Cli.CaptureMore": "Capture défilante, lit du texte (OCR) ou un QR code, prend une couleur de l'écran",
   "Cli.Delay": "Attend N secondes avant la capture",
   "Cli.Record": "Enregistre une vidéo d'une zone ou de l'écran",
   "Cli.Duration": "Arrête la vidéo après N secondes",
@@ -1146,5 +1146,14 @@
   "Editor.Outline.None": "Sans contour",
   "Editor.Outline.Black": "Contour noir",
   "Editor.Outline.White": "Contour blanc",
-  "Editor.Outline.Custom": "Autre contour…"
+  "Editor.Outline.Custom": "Autre contour…",
+  "Tray.PickColor": "Prendre une couleur à l'écran",
+  "Selection.ColorHelp": "Cliquez sur un pixel pour copier sa couleur   •   Flèches : 1 pixel   •   Échap : annuler",
+  "Color.Copied": "Couleur copiée",
+  "Color.CopyFailed": "La couleur {0} n'a pas pu être copiée dans le presse-papiers.",
+  "Color.Failed": "Échec de la pipette",
+  "Settings.ColorFormat": "Copiée en",
+  "Editor.ColorPicker.Recent": "Couleurs récentes",
+  "Editor.ColorPicker.Eyedropper": "Prendre une couleur dans l'image",
+  "Editor.EyedropperHint": "Cliquez sur un pixel de l'image   •   Échap : annuler"
 }

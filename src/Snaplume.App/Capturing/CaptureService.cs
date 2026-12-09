@@ -259,6 +259,37 @@ public sealed class CaptureService
             image => _app.ShowQr(image))).Result;
 
     /// <summary>
+    /// Picks the color of a pixel of the screen, copies it as text in the format of the settings and adds it to the
+    /// recent colors (color dialog). A notification tells the color copied.
+    /// </summary>
+    /// <returns>The text copied, or null if cancelled or failed.</returns>
+    public async Task<string?> PickColorAsync(Window? hide = null, int settleMs = 0)
+    {
+        var format = Editor.ColorFormats.FromId(Settings.ColorPickerFormat);
+        var picked = (await PickAreaAsync(null, includeCursor: false, hide, settleMs, activateHidden: false, "Pipette", "Color.Failed",
+            image => new PickedColor(Avalonia.Media.Color.FromRgb(image.Pixels[2], image.Pixels[1], image.Pixels[0])), pointOnly: true)).Result;
+        if (picked == null) return null;
+        var text = Editor.ColorFormats.Format(picked.Color, format);
+        Settings.RecentColors = Editor.RecentColors.Add(Settings.RecentColors, picked.Color);
+        Settings.TrySave();
+        bool copied;
+        try
+        {
+            copied = await Platform.Clipboard.SetTextAsync(text);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Pipette", ex);
+            copied = false;
+        }
+        if (copied) _app.Tray?.ShowInfo(Loc.T("Color.Copied"), text);
+        else _app.Tray?.ShowWarning(Loc.T("Color.Failed"), Loc.T("Color.CopyFailed", text));
+        return copied ? text : null;
+    }
+
+    private sealed record PickedColor(Avalonia.Media.Color Color);
+
+    /// <summary>
     /// Select an area of the screen and return its image, e.g. to insert it into a capture being edited;
     /// nothing is saved or copied. <paramref name="hide"/> is hidden meanwhile, then brought back.
     /// </summary>
@@ -281,15 +312,16 @@ public sealed class CaptureService
     /// What <paramref name="use"/> returned (null if cancelled or failed); Busy when another operation was running
     /// (here, or a video choosing its area), nothing being done.
     /// </returns>
+    /// <param name="pointOnly">One pixel is picked (screen color picker).</param>
     private async Task<(T? Result, bool Busy)> PickAreaAsync<T>(string? title, bool includeCursor, Window? hide, int settleMs,
-        bool activateHidden, string logContext, string failedKey, Func<PixelBuffer, T?> use) where T : class
+        bool activateHidden, string logContext, string failedKey, Func<PixelBuffer, T?> use, bool pointOnly = false) where T : class
     {
         if (!Begin(hide, out var stop)) return (null, true);
         try
         {
             await _operation.SettleAsync(settleMs);
             if (stop.IsCancellationRequested) return (null, false);
-            var image = await PickImageOfAreaAsync(title, includeCursor, stop);
+            var image = await PickImageOfAreaAsync(title, includeCursor, stop, pointOnly);
             return (image != null ? use(image) : null, false);
         }
         catch (OperationCanceledException)
@@ -310,10 +342,10 @@ public sealed class CaptureService
     }
 
     /// <summary>The image of the area the user selects; the desktop image is released once the area is cropped.</summary>
-    private async Task<PixelBuffer?> PickImageOfAreaAsync(string? title, bool includeCursor, CancellationToken stop)
+    private async Task<PixelBuffer?> PickImageOfAreaAsync(string? title, bool includeCursor, CancellationToken stop, bool pointOnly = false)
     {
         var desktop = await Platform.Screen.CaptureDesktopAsync(includeCursor, stop);
-        if (await RegionSelectorWindow.PickAsync(desktop, title) is not PixelRect rect || rect.IsEmpty || stop.IsCancellationRequested) return null;
+        if (await RegionSelectorWindow.PickAsync(desktop, title, pointOnly) is not PixelRect rect || rect.IsEmpty || stop.IsCancellationRequested) return null;
         return desktop.Image.Crop(rect.X, rect.Y, rect.Width, rect.Height);
     }
 

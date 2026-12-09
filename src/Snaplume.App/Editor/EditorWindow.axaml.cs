@@ -278,7 +278,7 @@ public partial class EditorWindow : Window
         DeleteButton.Click += (_, _) => DeleteSelected();
         CustomColorButton.Click += async (_, _) =>
         {
-            if (await ColorPickerDialog.PickAsync(this, AnnotCanvas.CurrentStyle.Color) is Color color) SetCurrentColor(color, applyToSelection: true);
+            if (await ColorPickerDialog.PickAsync(this, AnnotCanvas.CurrentStyle.Color, PickColorFromImageAsync) is Color color) SetCurrentColor(color, applyToSelection: true);
         };
         ThicknessBox.SelectionChanged += (_, _) => OnThicknessChanged();
         FontSizeBox.SelectionChanged += (_, _) => OnFontSizeChanged();
@@ -598,6 +598,26 @@ public partial class EditorWindow : Window
         AnnotCanvas.Focus();
     }
 
+    /// <summary>
+    /// The eyedropper of the color dialog: the next click on the image gives the color seen there. The hint says how;
+    /// the dialog comes back once done.
+    /// </summary>
+    private async Task<Color?> PickColorFromImageAsync()
+    {
+        var hint = ToolHint.Text;
+        ToolHint.Text = Loc.T("Editor.EyedropperHint");
+        AnnotCanvas.Focus();
+        try
+        {
+            if (await AnnotCanvas.PickPointAsync() is not Point p) return null;
+            return _document.ColorAt((int)Math.Floor(p.X), (int)Math.Floor(p.Y));
+        }
+        finally
+        {
+            ToolHint.Text = hint;
+        }
+    }
+
     /// <summary>Outlines offered for texts: automatic, none, black, white (the order of <see cref="OutlineBox"/>), then any other color.</summary>
     private static readonly Color?[] Outlines = { null, Colors.Transparent, Colors.Black, Colors.White };
 
@@ -618,7 +638,7 @@ public partial class EditorWindow : Window
             return;
         }
         var current = AnnotCanvas.CurrentStyle.Outline is { A: > 0 } chosen ? chosen : Colors.Black;
-        if (await ColorPickerDialog.PickAsync(this, current) is Color color) ChangeTextStyle(s => s with { Outline = color });
+        if (await ColorPickerDialog.PickAsync(this, current, PickColorFromImageAsync) is Color color) ChangeTextStyle(s => s with { Outline = color });
         // Cancelled: the list shows the outline again.
         ShowStyle();
     }
@@ -1044,7 +1064,7 @@ public partial class EditorWindow : Window
         {
             var current = isBorder ? _document.Effects.BorderColor : _document.Effects.Background;
             // The dialog closes the panel: it is shown again with the new color.
-            if (await ColorPickerDialog.PickAsync(this, current) is Color color)
+            if (await ColorPickerDialog.PickAsync(this, current, PickColorFromImageAsync) is Color color)
                 ChangeEffects(null, e => isBorder ? e with { Border = true, BorderColor = color } : e with { Background = color });
             EffectsButton.IsChecked = true;
         };
@@ -2000,6 +2020,13 @@ public partial class EditorWindow : Window
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled) return;
+        // Taking a color from the image: Escape cancels, the other keys wait.
+        if (AnnotCanvas.IsPickingPoint)
+        {
+            e.Handled = true;
+            if (e.Key == Key.Escape) AnnotCanvas.CancelPointPick();
+            return;
+        }
         var key = e.Key;
         var modifiers = e.KeyModifiers & ~KeyModifiers.Meta;
 

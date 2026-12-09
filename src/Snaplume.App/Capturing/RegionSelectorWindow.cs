@@ -35,16 +35,17 @@ public sealed class RegionSelectorWindow : Window
     /// them, see <see cref="PlatformFeatures.WindowDetection"/>).
     /// </summary>
     /// <param name="title">Optional prefix of the help line, e.g. "Video recording".</param>
+    /// <param name="pointOnly">Picks one pixel (screen color picker): a 1 × 1 area, the screen not dimmed.</param>
     /// <returns>The area relative to the desktop image, or null if cancelled or if a selection is already open.</returns>
-    public static async Task<PixelRect?> PickAsync(DesktopImage desktop, string? title = null)
+    public static async Task<PixelRect?> PickAsync(DesktopImage desktop, string? title = null, bool pointOnly = false)
     {
         if (_current != null) return null;
         var monitors = desktop.Monitors.Count > 0
             ? desktop.Monitors.Select(m => m.Bounds.Offset(-desktop.Bounds.X, -desktop.Bounds.Y)).ToList()
             : new List<PixelRect> { new(0, 0, desktop.Bounds.Width, desktop.Bounds.Height) };
         // List the windows under the mouse now: once shown, the selection would cover them all.
-        var windows = ListWindows(desktop, monitors);
-        var model = new SelectionModel(desktop.Image.Width, desktop.Image.Height, monitors, windows);
+        var windows = pointOnly ? EmptyWindowSnapshot.Instance : ListWindows(desktop, monitors);
+        var model = new SelectionModel(desktop.Image.Width, desktop.Image.Height, monitors, windows, pointOnly);
         var session = new Session(desktop, model, title);
         _current = session;
         Bitmap? bitmap = null;

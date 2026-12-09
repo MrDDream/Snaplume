@@ -80,6 +80,8 @@ public sealed class AppSettings
     public string HotkeyPauseRecording { get; set; } = "";
     /// <summary>Shows or hides the quick panel ("My captures"); none by default.</summary>
     public string HotkeyQuickPanel { get; set; } = "";
+    /// <summary>Picks the color of a pixel of the screen and copies it (no key by default).</summary>
+    public string HotkeyColorPicker { get; set; } = "";
     /// <summary>Win+Shift+S captures an area with Snaplume instead of opening the Snipping Tool (Windows).</summary>
     public bool ReplaceSnippingShortcut { get; set; }
     /// <summary>OCR language tag ("fr-FR"...), empty for the system language.</summary>
@@ -128,6 +130,12 @@ public sealed class AppSettings
     /// of the user's), last chosen in the "Canvas size" dialog. Absent from older settings files: white.
     /// </summary>
     public string EditorCanvasBackground { get; set; } = "#FFFFFFFF";
+
+    /// <summary>The colors chosen last, "#RRGGBB", the most recent first (<see cref="Editor.RecentColors"/>).</summary>
+    public List<string> RecentColors { get; set; } = new();
+
+    /// <summary>How the screen color picker copies a color: "hex", "rgb" or "hsl" (<see cref="Editor.ColorFormats"/>).</summary>
+    public string ColorPickerFormat { get; set; } = "hex";
 
     /// <summary>
     /// Asks GitHub at startup and once a day whether a newer version was published (see <see cref="UpdateChecker"/>). Off by
@@ -269,6 +277,9 @@ public sealed class AppSettings
         HotkeyScrolling ??= defaults.HotkeyScrolling;
         HotkeyPauseRecording ??= defaults.HotkeyPauseRecording;
         HotkeyQuickPanel ??= defaults.HotkeyQuickPanel;
+        HotkeyColorPicker ??= defaults.HotkeyColorPicker;
+        RecentColors = Editor.RecentColors.Read(RecentColors).Select(c => Editor.ColorFormats.Format(c, Editor.ColorFormat.Hex)).ToList();
+        ColorPickerFormat = Editor.ColorFormats.Id(Editor.ColorFormats.FromId(ColorPickerFormat));
         OcrLanguage ??= defaults.OcrLanguage;
         UpdateNotifiedVersion ??= defaults.UpdateNotifiedVersion;
         UpdateSkippedVersion ??= defaults.UpdateSkippedVersion;
@@ -506,6 +517,7 @@ public sealed class AppSettings
     {
         var copy = (AppSettings)MemberwiseClone();
         copy.WorkspaceFolders = new Dictionary<string, string>(WorkspaceFolders, StringComparer.OrdinalIgnoreCase);
+        copy.RecentColors = new List<string>(RecentColors);
         return copy;
     }
 

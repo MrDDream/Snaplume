@@ -56,7 +56,7 @@
   "Tray.Quit": "Esci",
   "Cli.Usage": "Uso: {0}",
   "Cli.Capture": "Cattura un'area, lo schermo, tutti gli schermi, la finestra attiva o l'ultima area",
-  "Cli.CaptureMore": "Cattura a scorrimento, legge testo (OCR) o un codice QR",
+  "Cli.CaptureMore": "Cattura a scorrimento, legge testo (OCR) o un codice QR, preleva un colore dallo schermo",
   "Cli.Delay": "Attende N secondi prima della cattura",
   "Cli.Record": "Registra un video di un'area o dello schermo",
   "Cli.Duration": "Ferma il video dopo N secondi",
@@ -1146,5 +1146,14 @@
   "Editor.Outline.None": "Senza contorno",
   "Editor.Outline.Black": "Contorno nero",
   "Editor.Outline.White": "Contorno bianco",
-  "Editor.Outline.Custom": "Altro contorno…"
+  "Editor.Outline.Custom": "Altro contorno…",
+  "Tray.PickColor": "Preleva un colore dallo schermo",
+  "Selection.ColorHelp": "Fai clic su un pixel per copiarne il colore   •   Frecce: 1 pixel   •   Esc: annulla",
+  "Color.Copied": "Colore copiato",
+  "Color.CopyFailed": "Non è stato possibile copiare il colore {0} negli appunti.",
+  "Color.Failed": "Errore del contagocce",
+  "Settings.ColorFormat": "Copiato come",
+  "Editor.ColorPicker.Recent": "Colori recenti",
+  "Editor.ColorPicker.Eyedropper": "Preleva un colore dall'immagine",
+  "Editor.EyedropperHint": "Fai clic su un pixel dell'immagine   •   Esc: annulla"
 }

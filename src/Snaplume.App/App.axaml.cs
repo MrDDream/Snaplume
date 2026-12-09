@@ -352,6 +352,10 @@ public partial class App : Application
         {
             _ = RunCommandLineWindowAsync(Captures.CaptureQrAsync(settleMs: 100), exit);
         }
+        else if (args.Color)
+        {
+            _ = RunCommandLineColorAsync(exit);
+        }
         else if (args.Record != null)
         {
             _ = RunCommandLineRecordingAsync(args, exit);
@@ -420,6 +424,20 @@ public partial class App : Application
         else window.Closed += (_, _) => ExitApp();
     }
 
+    /// <summary>"--capture color": the color is copied; with "--exit", Snaplume then quits, as after "--capture region --exit".</summary>
+    private async Task RunCommandLineColorAsync(bool exit)
+    {
+        try
+        {
+            await Captures.PickColorAsync(settleMs: 100);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Ligne de commande : pipette", ex);
+        }
+        if (exit) ExitApp();
+    }
+
     /// <summary>"--record screen --duration 10 --exit" records a video without interaction.</summary>
     private async Task RunCommandLineRecordingAsync(CommandLine args, bool exit)
     {
@@ -485,6 +503,7 @@ public partial class App : Application
         Register("video", "Settings.Hotkeys.Video", Settings.HotkeyVideo, () => _ = Videos.ToggleAsync());
         Register("text", "Ocr.CaptureText", Settings.HotkeyText, () => _ = Captures.CaptureTextAsync());
         Register("qr", "Tray.ReadQr", Settings.HotkeyQr, () => _ = Captures.CaptureQrAsync());
+        Register("color", "Tray.PickColor", Settings.HotkeyColorPicker, () => _ = Captures.PickColorAsync());
         if (Platform.Has(PlatformFeatures.ScrollingCapture))
             Register("scrolling", "Settings.Hotkeys.Scrolling", Settings.HotkeyScrolling, () => _ = Captures.CaptureAsync(CaptureKind.Scrolling));
         Register("pause", "Settings.Hotkeys.PauseRecording", Settings.HotkeyPauseRecording, Videos.TogglePause);

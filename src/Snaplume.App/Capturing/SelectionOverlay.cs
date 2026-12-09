@@ -122,7 +122,8 @@ internal sealed class SelectionOverlay : Control
         if (!Model.HasPosition) return;
 
         var focus = Model.Focus;
-        DrawDim(context, monitorRect, focus);
+        // Picking a color: the pixels are shown as they are, not dimmed.
+        if (!Model.PointOnly) DrawDim(context, monitorRect, focus);
         // The crosshair, the magnifier and the help follow the mouse: drawn by the window of its monitor only.
         bool underCursor = Model.MonitorAt(Model.X, Model.Y) == _monitor;
         if (underCursor && !Model.IsDragging) DrawCrosshair(context);
@@ -203,7 +204,10 @@ internal sealed class SelectionOverlay : Control
         int half = MagnifierCells / 2;
         int center = (half * MagnifierCells + half) * 4;
         var color = Color.FromRgb(cells[center + 2], cells[center + 1], cells[center]);
-        var hex = CaptureGeometry.HexColor(image, Model.X, Model.Y);
+        // The color as the picker will copy it (the code of the pixel otherwise).
+        var hex = Model.PointOnly
+            ? Editor.ColorFormats.Format(color, Editor.ColorFormats.FromId(AppServices.Settings.ColorPickerFormat))
+            : CaptureGeometry.HexColor(image, Model.X, Model.Y);
         var infoText = MakeText(
             FormattableString.Invariant($"{_session.Desktop.Bounds.X + Model.X}, {_session.Desktop.Bounds.Y + Model.Y}\n{hex}"), 11 * u);
         double infoHeight = infoText.Height + 8 * u;
@@ -232,7 +236,7 @@ internal sealed class SelectionOverlay : Control
         context.DrawRectangle(null, _cellPen, new Rect(x + half * cell, y + half * cell, cell, cell));
         context.DrawRectangle(null, _boxPen, box);
 
-        var info = new Rect(x, y + size + 2 * u, size, infoHeight);
+        var info = new Rect(x, y + size + 2 * u, Math.Max(size, infoText.Width + 12 * u + 20 * u), infoHeight);
         context.FillRectangle(LabelBrush, info);
         double swatch = 12 * u;
         context.DrawRectangle(new ImmutableSolidColorBrush(color), _cellPen,
@@ -245,7 +249,7 @@ internal sealed class SelectionOverlay : Control
         // The same text at each mouse move: laid out again only when the scaling changes.
         if (_helpText == null || _helpUnit != u)
         {
-            _helpText = MakeText((_session.Title != null ? _session.Title + "   •   " : "") + Loc.T("Selection.Help"), 12 * u);
+            _helpText = MakeText((_session.Title != null ? _session.Title + "   •   " : "") + Loc.T(Model.PointOnly ? "Selection.ColorHelp" : "Selection.Help"), 12 * u);
             _helpUnit = u;
         }
         var text = _helpText;

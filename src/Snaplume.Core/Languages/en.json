@@ -56,7 +56,7 @@
   "Tray.Quit": "Quit",
   "Cli.Usage": "Usage: {0}",
   "Cli.Capture": "Captures an area, the screen, all screens, the active window or the last area",
-  "Cli.CaptureMore": "Scrolling capture, reads text (OCR) or a QR code",
+  "Cli.CaptureMore": "Scrolling capture, reads text (OCR) or a QR code, picks a color of the screen",
   "Cli.Delay": "Waits N seconds before capturing",
   "Cli.Record": "Records a video of an area or of the screen",
   "Cli.Duration": "Stops the video after N seconds",
@@ -1146,5 +1146,14 @@
   "Editor.Outline.None": "No outline",
   "Editor.Outline.Black": "Black outline",
   "Editor.Outline.White": "White outline",
-  "Editor.Outline.Custom": "Other outline…"
+  "Editor.Outline.Custom": "Other outline…",
+  "Tray.PickColor": "Pick a color from the screen",
+  "Selection.ColorHelp": "Click a pixel to copy its color   •   Arrows: move by 1 pixel   •   Esc: cancel",
+  "Color.Copied": "Color copied",
+  "Color.CopyFailed": "The color {0} could not be copied to the clipboard.",
+  "Color.Failed": "Color picker failed",
+  "Settings.ColorFormat": "Copied as",
+  "Editor.ColorPicker.Recent": "Recent colors",
+  "Editor.ColorPicker.Eyedropper": "Pick a color in the image",
+  "Editor.EyedropperHint": "Click a pixel of the image   •   Esc: cancel"
 }

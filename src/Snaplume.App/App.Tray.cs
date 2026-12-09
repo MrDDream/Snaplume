@@ -104,6 +104,7 @@ public partial class App
             .ToList()));
         items.Add(new(Loc.T("Ocr.CaptureText"), OnUi(() => _ = Captures.CaptureTextAsync(settleMs: 200))));
         items.Add(new(Loc.T("Tray.ReadQr"), OnUi(() => _ = Captures.CaptureQrAsync(settleMs: 200))));
+        items.Add(new(Loc.T("Tray.PickColor"), OnUi(() => _ = Captures.PickColorAsync(settleMs: 200))));
 
         items.Add(TrayMenuItem.Separator);
         // During a recording the first entry stops it.

@@ -58,7 +58,7 @@
   "Tray.Quit": "إنهاء",
   "Cli.Usage": "الاستخدام: {0}",
   "Cli.Capture": "يلتقط منطقة أو الشاشة أو كل الشاشات أو النافذة النشطة أو آخر منطقة",
-  "Cli.CaptureMore": "التقاط مع التمرير، أو قراءة نص (OCR) أو رمز QR",
+  "Cli.CaptureMore": "التقاط مع التمرير، أو قراءة نص (OCR) أو رمز QR، أو أخذ لون من الشاشة",
   "Cli.Delay": "ينتظر N ثانية قبل الالتقاط",
   "Cli.Record": "يسجّل فيديو لمنطقة أو للشاشة",
   "Cli.Duration": "يوقف الفيديو بعد N ثانية",
@@ -1164,5 +1164,14 @@
   "Editor.Outline.None": "بدون حد",
   "Editor.Outline.Black": "حد أسود",
   "Editor.Outline.White": "حد أبيض",
-  "Editor.Outline.Custom": "حد آخر…"
+  "Editor.Outline.Custom": "حد آخر…",
+  "Tray.PickColor": "أخذ لون من الشاشة",
+  "Selection.ColorHelp": "انقر على بكسل لنسخ لونه   •   الأسهم: بكسل واحد   •   Esc: إلغاء",
+  "Color.Copied": "تم نسخ اللون",
+  "Color.CopyFailed": "تعذّر نسخ اللون {0} إلى الحافظة.",
+  "Color.Failed": "فشل أخذ اللون",
+  "Settings.ColorFormat": "يُنسخ بصيغة",
+  "Editor.ColorPicker.Recent": "الألوان الأخيرة",
+  "Editor.ColorPicker.Eyedropper": "أخذ لون من الصورة",
+  "Editor.EyedropperHint": "انقر على بكسل من الصورة   •   Esc: إلغاء"
 }

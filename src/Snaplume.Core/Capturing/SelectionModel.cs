@@ -37,14 +37,20 @@ public sealed class SelectionModel
     /// <param name="width">Size of the desktop image (physical pixels).</param>
     /// <param name="monitors">Monitor bounds, relative to the desktop image.</param>
     /// <param name="windows">Windows and controls under a point (relative coordinates); <see cref="EmptyWindowSnapshot"/> to drag only.</param>
-    public SelectionModel(int width, int height, IReadOnlyList<PixelRect> monitors, IWindowSnapshot windows)
+    /// <param name="pointOnly">A click picks one pixel (screen color picker): no drag, no window.</param>
+    public SelectionModel(int width, int height, IReadOnlyList<PixelRect> monitors, IWindowSnapshot windows, bool pointOnly = false)
     {
+        PointOnly = pointOnly;
+        if (pointOnly) windows = EmptyWindowSnapshot.Instance;
         if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width));
         Width = width;
         Height = height;
         Monitors = monitors.Count > 0 ? monitors : new[] { new PixelRect(0, 0, width, height) };
         _windows = windows;
     }
+
+    /// <summary>A click, or Enter, picks the pixel under the crosshair (a 1 × 1 area).</summary>
+    public bool PointOnly { get; }
 
     public int Width { get; }
     public int Height { get; }
@@ -77,7 +83,7 @@ public sealed class SelectionModel
         if (x == X && y == Y) return;
         X = x;
         Y = y;
-        if (_down && !IsDragging && (Math.Abs(X - _sx) >= DragThreshold || Math.Abs(Y - _sy) >= DragThreshold)) IsDragging = true;
+        if (_down && !PointOnly && !IsDragging && (Math.Abs(X - _sx) >= DragThreshold || Math.Abs(Y - _sy) >= DragThreshold)) IsDragging = true;
         if (!_down) SetCandidates(_windows.FindAt(X, Y));
         Changed?.Invoke();
     }
@@ -94,7 +100,12 @@ public sealed class SelectionModel
     {
         if (!_down) return;
         _down = false;
-        if (IsDragging)
+        if (PointOnly)
+        {
+            // The pixel under the mouse when released: it may have moved a little to aim.
+            Complete(new PixelRect(X, Y, 1, 1));
+        }
+        else if (IsDragging)
         {
             IsDragging = false;
             var rect = PixelRect.FromCorners(_sx, _sy, X, Y);
@@ -130,7 +141,7 @@ public sealed class SelectionModel
     /// <returns>True if handled.</returns>
     public bool Wheel(int direction)
     {
-        if (_down || _candidates.Count == 0 || direction == 0) return false;
+        if (_down || PointOnly || _candidates.Count == 0 || direction == 0) return false;
         _level = Math.Clamp(Math.Clamp(_level, 0, _candidates.Count - 1) + (direction > 0 ? 1 : -1), 0, _candidates.Count - 1);
         Changed?.Invoke();
         return true;
@@ -144,6 +155,8 @@ public sealed class SelectionModel
         switch (key)
         {
             case SelectionKey.Escape: Cancel(); return true;
+            case SelectionKey.Enter when PointOnly && HasPosition: Complete(new PixelRect(X, Y, 1, 1)); return true;
+            case SelectionKey.F or SelectionKey.A when PointOnly: return false;
             case SelectionKey.Enter when Hover is PixelRect hover: Complete(hover); return true;
             case SelectionKey.F: Complete(MonitorAt(Math.Max(0, X), Math.Max(0, Y))); return true;
             case SelectionKey.A: Complete(new PixelRect(0, 0, Width, Height)); return true;

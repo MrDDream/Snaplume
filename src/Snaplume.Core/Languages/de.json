@@ -56,7 +56,7 @@
   "Tray.Quit": "Beenden",
   "Cli.Usage": "Verwendung: {0}",
   "Cli.Capture": "Nimmt einen Bereich, den Bildschirm, alle Bildschirme, das aktive Fenster oder den letzten Bereich auf",
-  "Cli.CaptureMore": "Scrollende Aufnahme, liest Text (OCR) oder einen QR-Code",
+  "Cli.CaptureMore": "Scrollende Aufnahme, liest Text (OCR) oder einen QR-Code, nimmt eine Farbe vom Bildschirm",
   "Cli.Delay": "Wartet N Sekunden vor der Aufnahme",
   "Cli.Record": "Nimmt ein Video eines Bereichs oder des Bildschirms auf",
   "Cli.Duration": "Beendet das Video nach N Sekunden",
@@ -1146,5 +1146,14 @@
   "Editor.Outline.None": "Ohne Kontur",
   "Editor.Outline.Black": "Schwarze Kontur",
   "Editor.Outline.White": "Weiße Kontur",
-  "Editor.Outline.Custom": "Andere Kontur…"
+  "Editor.Outline.Custom": "Andere Kontur…",
+  "Tray.PickColor": "Farbe vom Bildschirm aufnehmen",
+  "Selection.ColorHelp": "Klicken Sie auf ein Pixel, um seine Farbe zu kopieren   •   Pfeiltasten: 1 Pixel   •   Esc: abbrechen",
+  "Color.Copied": "Farbe kopiert",
+  "Color.CopyFailed": "Die Farbe {0} konnte nicht in die Zwischenablage kopiert werden.",
+  "Color.Failed": "Farbaufnahme fehlgeschlagen",
+  "Settings.ColorFormat": "Kopiert als",
+  "Editor.ColorPicker.Recent": "Zuletzt verwendete Farben",
+  "Editor.ColorPicker.Eyedropper": "Farbe im Bild aufnehmen",
+  "Editor.EyedropperHint": "Klicken Sie auf ein Pixel des Bildes   •   Esc: abbrechen"
 }

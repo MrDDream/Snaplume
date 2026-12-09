@@ -635,6 +635,14 @@
                                     <TextBlock Classes="row-title" Text="{l:T Tray.ReadQr}" VerticalAlignment="Center" />
                                 </DockPanel>
                             </Border>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="ColorHotkey" DockPanel.Dock="Right" />
+                                    <ComboBox Name="ColorFormatBox" DockPanel.Dock="Right" Margin="0,0,10,0" MinWidth="150" VerticalAlignment="Center"
+                                              ToolTip.Tip="{l:T Settings.ColorFormat}" AutomationProperties.Name="{l:T Settings.ColorFormat}" />
+                                    <TextBlock Classes="row-title" Text="{l:T Tray.PickColor}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </Border>
                             <Border Name="ScrollingHotkeyRow" Classes="row">
                                 <DockPanel>
                                     <local:HotkeyBox Name="ScrollingHotkey" DockPanel.Dock="Right" />

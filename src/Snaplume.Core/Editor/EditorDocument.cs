@@ -578,6 +578,15 @@ public sealed class EditorDocument
     /// <summary>Base image with all annotations burnt in, and the image effects around it (Avalonia rendering).</summary>
     public PixelBuffer Flatten() => RenderImage(Annotations, Effects);
 
+    /// <summary>The color seen at a pixel of the image (annotations included, effects left out), opaque; null outside.</summary>
+    public Color? ColorAt(int x, int y)
+    {
+        if (x < 0 || y < 0 || x >= BaseImage.Width || y >= BaseImage.Height) return null;
+        var pixels = RenderImage(Annotations, ImageEffects.None).Pixels;
+        int i = (y * BaseImage.Width + x) * 4;
+        return Color.FromRgb(pixels[i + 2], pixels[i + 1], pixels[i]);
+    }
+
     /// <summary>
     /// Base image with its annotations, without the effects, reduced to fit in <paramref name="maxWidth"/> ×
     /// <paramref name="maxHeight"/> (never enlarged): the sample of the border presets.

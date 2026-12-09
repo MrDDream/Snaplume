@@ -1,8 +1,10 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Snaplume.Core;
+using Snaplume.Editor;
 using Snaplume.Platform;
 using Snaplume.Ui;
 
@@ -121,6 +123,12 @@ public partial class SettingsWindow : Window
         VideoHotkey.Hotkey = Parse(settings.HotkeyVideo);
         TextHotkey.Hotkey = Parse(settings.HotkeyText);
         QrHotkey.Hotkey = Parse(settings.HotkeyQr);
+        ColorHotkey.Hotkey = Parse(settings.HotkeyColorPicker);
+        // The notation itself, the same in every language: what is copied.
+        var colorFormats = Enum.GetValues<ColorFormat>()
+            .Select(f => new ChoiceItem(ColorFormats.Id(f), ColorFormats.Format(Color.FromRgb(0x29, 0xB6, 0xF6), f))).ToList();
+        ColorFormatBox.ItemsSource = colorFormats;
+        ColorFormatBox.SelectedItem = colorFormats.First(c => Equals(c.Value, ColorFormats.Id(ColorFormats.FromId(settings.ColorPickerFormat))));
         ScrollingHotkey.Hotkey = Parse(settings.HotkeyScrolling);
         PauseHotkey.Hotkey = Parse(settings.HotkeyPauseRecording);
         QuickPanelHotkey.Hotkey = Parse(settings.HotkeyQuickPanel);
@@ -204,7 +212,7 @@ public partial class SettingsWindow : Window
     private HotkeyBox[] HotkeyBoxes() =>
     [
         RegionHotkey, ScreenHotkey, WindowHotkey, RepeatHotkey, DelayedHotkey, VideoHotkey, TextHotkey,
-        QrHotkey, ScrollingHotkey, PauseHotkey, QuickPanelHotkey,
+        QrHotkey, ColorHotkey, ScrollingHotkey, PauseHotkey, QuickPanelHotkey,
     ];
 
     /// <summary>The action of a shortcut box: the title of its row.</summary>
@@ -602,6 +610,8 @@ public partial class SettingsWindow : Window
         Take(s => s.HotkeyVideo, (s, v) => s.HotkeyVideo = v);
         Take(s => s.HotkeyText, (s, v) => s.HotkeyText = v);
         Take(s => s.HotkeyQr, (s, v) => s.HotkeyQr = v);
+        Take(s => s.HotkeyColorPicker, (s, v) => s.HotkeyColorPicker = v);
+        Take(s => s.ColorPickerFormat, (s, v) => s.ColorPickerFormat = v);
         Take(s => s.HotkeyScrolling, (s, v) => s.HotkeyScrolling = v);
         Take(s => s.HotkeyPauseRecording, (s, v) => s.HotkeyPauseRecording = v);
         Take(s => s.HotkeyQuickPanel, (s, v) => s.HotkeyQuickPanel = v);
@@ -739,6 +749,8 @@ public partial class SettingsWindow : Window
         Result.HotkeyVideo = VideoHotkey.Hotkey.ToString();
         Result.HotkeyText = TextHotkey.Hotkey.ToString();
         Result.HotkeyQr = QrHotkey.Hotkey.ToString();
+        Result.HotkeyColorPicker = ColorHotkey.Hotkey.ToString();
+        Result.ColorPickerFormat = (ColorFormatBox.SelectedItem as ChoiceItem)?.Value as string ?? "hex";
         Result.HotkeyScrolling = ScrollingHotkey.Hotkey.ToString();
         Result.HotkeyPauseRecording = PauseHotkey.Hotkey.ToString();
         Result.HotkeyQuickPanel = QuickPanelHotkey.Hotkey.ToString();
