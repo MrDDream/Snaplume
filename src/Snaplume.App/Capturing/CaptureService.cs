@@ -166,7 +166,7 @@ public sealed class CaptureService
         if (tooLargeToCopy) ErrorLog.Write("Copie de la capture", $"{image.Width} x {image.Height} px : trop grande, non copiée");
         if (nothingScrolled) ErrorLog.Write("Capture défilante", "Rien n'a défilé");
 
-        if (!quiet && !stop.IsCancellationRequested) ShowResult(path, copied, tooLargeToCopy, nothingScrolled);
+        if (!quiet && !stop.IsCancellationRequested) ShowResult(path, image, copied, tooLargeToCopy, nothingScrolled);
         WarnIfWorkspaceUnavailable();
     }
 
@@ -205,7 +205,7 @@ public sealed class CaptureService
     }
 
     /// <summary>Hidden window back, editor or quick panel, and a notification when nothing else shows the result.</summary>
-    private void ShowResult(string path, bool copied, bool tooLargeToCopy, bool nothingScrolled)
+    private void ShowResult(string path, PixelBuffer image, bool copied, bool tooLargeToCopy, bool nothingScrolled)
     {
         var panelShown = true;
         if (_operation.HasHiddenWindow)
@@ -228,8 +228,50 @@ public sealed class CaptureService
             _app.Tray?.ShowWarning(Loc.T("Scroll.NothingScrolledTitle"), Loc.T("Scroll.NothingScrolled", name), Open);
         else if (tooLargeToCopy)
             _app.Tray?.ShowInfo(Loc.T("Capture.Saved"), Loc.T("Capture.TooLargeToCopy", name), Open);
-        else if (!panelShown && !Settings.OpenEditorAfterCapture)
-            _app.Tray?.ShowInfo(Loc.T("Capture.Saved"), copied ? Loc.T("Capture.SavedAndCopied", name) : name, Open);
+        else if (Settings.CaptureNotification switch { "always" => true, "never" => false, _ => !panelShown && !Settings.OpenEditorAfterCapture })
+            _ = NotifyCaptureAsync(path, image, copied ? Loc.T("Capture.SavedAndCopied", name) : name);
+    }
+
+    /// <summary>
+    /// "Capture saved" with buttons: edit, copy, pin, open the folder. A notification of the system where it shows
+    /// buttons, else a small one of Snaplume in the corner of the screen.
+    /// </summary>
+    private async Task NotifyCaptureAsync(string path, PixelBuffer image, string text)
+    {
+        void Open() => _app.OpenEditor(path);
+        var others = new List<NotificationAction>
+        {
+            new(Loc.T("Notify.Copy"), () => _ = CopyFileAsync(path)),
+            new(Loc.T("Notify.Pin"), () => Pin.PinWindow.Open(path)),
+            new(Loc.T("Notify.Folder"), () => FileOps.Reveal(path)),
+        };
+        var title = Loc.T("Capture.Saved");
+        try
+        {
+            // The body of the system notification opens the editor: its buttons are the other actions.
+            if (_app.Tray != null && await _app.Tray.ShowActionsAsync(title, text, others, Open)) return;
+            Ui.CaptureToast.Show(title, text, image, others.Prepend(new NotificationAction(Loc.T("Notify.Edit"), Open)).ToList(), Open);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Notification de la capture", ex);
+            _app.Tray?.ShowInfo(title, text, Open);
+        }
+    }
+
+    /// <summary>Copies a capture again (from a notification): read from its file, it may have changed since.</summary>
+    private async Task CopyFileAsync(string path)
+    {
+        try
+        {
+            var image = await Task.Run(() => ImageIO.Load(path));
+            if (!await ClipboardCopy.CopyAsync(Platform.Clipboard, image)) _app.Tray?.ShowWarning("Snaplume", Loc.T("Pin.CopyFailed"));
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Copie depuis la notification", ex);
+            _app.Tray?.ShowError(Loc.T("Pin.CopyFailed"), ex.Message);
+        }
     }
 
     /// <summary>The capture is saved even if the clipboard is unavailable (held by another application).</summary>
@@ -257,6 +299,17 @@ public sealed class CaptureService
     public async Task<Window?> CaptureQrAsync(Window? hide = null, int settleMs = 0) =>
         (await PickAreaAsync(Loc.T("Qr.SelectTitle"), includeCursor: false, hide, settleMs, activateHidden: false, "QR code", "Qr.Failed",
             image => _app.ShowQr(image))).Result;
+
+    /// <summary>
+    /// Captures an area and pins it where it was taken, above the other windows (saved and copied as usual, without
+    /// the quick panel, the editor or a notification).
+    /// </summary>
+    /// <returns>The pinned window, or null if cancelled or failed.</returns>
+    public async Task<Window?> PinCaptureAsync(Window? hide = null, int settleMs = 0)
+    {
+        if (await CaptureAsync(CaptureKind.Region, 0, hide, settleMs, quiet: true) is not { } path) return null;
+        return Pin.PinWindow.Open(path, _lastRegion);
+    }
 
     /// <summary>
     /// Picks the color of a pixel of the screen, copies it as text in the format of the settings and adds it to the

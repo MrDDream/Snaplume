@@ -491,4 +491,14 @@ public interface ITray : IDisposable
     void ShowInfo(string title, string text, Action? onClick = null);
     void ShowWarning(string title, string text, Action? onClick = null);
     void ShowError(string title, string text);
+
+    /// <summary>
+    /// A notification with buttons (e.g. Edit, Copy, Pin, Open the folder), a click on its body running
+    /// <paramref name="onClick"/>. False when the system cannot show buttons: the caller shows them another way.
+    /// </summary>
+    Task<bool> ShowActionsAsync(string title, string text, IReadOnlyList<NotificationAction> actions, Action? onClick = null) =>
+        Task.FromResult(false);
 }
+
+/// <summary>A button of a notification.</summary>
+public sealed record NotificationAction(string Label, Action Run);

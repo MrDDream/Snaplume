@@ -356,6 +356,11 @@ public partial class App : Application
         {
             _ = RunCommandLineColorAsync(exit);
         }
+        else if (args.Pin)
+        {
+            // With "--exit", Snaplume quits once the pin is closed.
+            _ = RunCommandLineWindowAsync(Captures.PinCaptureAsync(settleMs: 100), exit);
+        }
         else if (args.Record != null)
         {
             _ = RunCommandLineRecordingAsync(args, exit);
@@ -504,6 +509,7 @@ public partial class App : Application
         Register("text", "Ocr.CaptureText", Settings.HotkeyText, () => _ = Captures.CaptureTextAsync());
         Register("qr", "Tray.ReadQr", Settings.HotkeyQr, () => _ = Captures.CaptureQrAsync());
         Register("color", "Tray.PickColor", Settings.HotkeyColorPicker, () => _ = Captures.PickColorAsync());
+        Register("pin", "Tray.PinCapture", Settings.HotkeyPin, () => _ = Captures.PinCaptureAsync());
         if (Platform.Has(PlatformFeatures.ScrollingCapture))
             Register("scrolling", "Settings.Hotkeys.Scrolling", Settings.HotkeyScrolling, () => _ = Captures.CaptureAsync(CaptureKind.Scrolling));
         Register("pause", "Settings.Hotkeys.PauseRecording", Settings.HotkeyPauseRecording, Videos.TogglePause);

@@ -89,6 +89,10 @@ public partial class SettingsWindow : Window
         var delays = AppSettings.DelayChoices.Select(d => new ChoiceItem(d, Loc.Plural(d, "Common.Second", "Common.Seconds"))).ToList();
         DelayBox.ItemsSource = delays;
         DelayBox.SelectedItem = delays.FirstOrDefault(d => Equals(d.Value, settings.DelaySeconds)) ?? delays.First(d => Equals(d.Value, 3));
+        var notifications = AppSettings.CaptureNotifications
+            .Select(n => new ChoiceItem(n, Loc.T("Settings.Capture.Notification." + char.ToUpperInvariant(n[0]) + n[1..]))).ToList();
+        NotificationBox.ItemsSource = notifications;
+        NotificationBox.SelectedItem = notifications.First(n => Equals(n.Value, settings.CaptureNotification));
 
         SystemAudioCheck.IsChecked = settings.VideoSystemAudio;
         MicrophoneCheck.IsChecked = settings.VideoMicrophone;
@@ -124,6 +128,7 @@ public partial class SettingsWindow : Window
         TextHotkey.Hotkey = Parse(settings.HotkeyText);
         QrHotkey.Hotkey = Parse(settings.HotkeyQr);
         ColorHotkey.Hotkey = Parse(settings.HotkeyColorPicker);
+        PinHotkey.Hotkey = Parse(settings.HotkeyPin);
         // The notation itself, the same in every language: what is copied.
         var colorFormats = Enum.GetValues<ColorFormat>()
             .Select(f => new ChoiceItem(ColorFormats.Id(f), ColorFormats.Format(Color.FromRgb(0x29, 0xB6, 0xF6), f))).ToList();
@@ -212,7 +217,7 @@ public partial class SettingsWindow : Window
     private HotkeyBox[] HotkeyBoxes() =>
     [
         RegionHotkey, ScreenHotkey, WindowHotkey, RepeatHotkey, DelayedHotkey, VideoHotkey, TextHotkey,
-        QrHotkey, ColorHotkey, ScrollingHotkey, PauseHotkey, QuickPanelHotkey,
+        QrHotkey, ColorHotkey, PinHotkey, ScrollingHotkey, PauseHotkey, QuickPanelHotkey,
     ];
 
     /// <summary>The action of a shortcut box: the title of its row.</summary>
@@ -588,6 +593,7 @@ public partial class SettingsWindow : Window
         Take(s => s.StartWithSession, (s, v) => s.StartWithSession = v);
         Take(s => s.IncludeCursor, (s, v) => s.IncludeCursor = v);
         Take(s => s.DelaySeconds, (s, v) => s.DelaySeconds = v);
+        Take(s => s.CaptureNotification, (s, v) => s.CaptureNotification = v);
         Take(s => s.VideoSystemAudio, (s, v) => s.VideoSystemAudio = v);
         Take(s => s.VideoMicrophone, (s, v) => s.VideoMicrophone = v);
         Take(s => s.VideoMicrophoneDevice, (s, v) => s.VideoMicrophoneDevice = v);
@@ -611,6 +617,7 @@ public partial class SettingsWindow : Window
         Take(s => s.HotkeyText, (s, v) => s.HotkeyText = v);
         Take(s => s.HotkeyQr, (s, v) => s.HotkeyQr = v);
         Take(s => s.HotkeyColorPicker, (s, v) => s.HotkeyColorPicker = v);
+        Take(s => s.HotkeyPin, (s, v) => s.HotkeyPin = v);
         Take(s => s.ColorPickerFormat, (s, v) => s.ColorPickerFormat = v);
         Take(s => s.HotkeyScrolling, (s, v) => s.HotkeyScrolling = v);
         Take(s => s.HotkeyPauseRecording, (s, v) => s.HotkeyPauseRecording = v);
@@ -730,6 +737,7 @@ public partial class SettingsWindow : Window
         Result.StartWithSession = StartupCheck.IsChecked == true;
         Result.IncludeCursor = CursorCheck.IsChecked == true;
         Result.DelaySeconds = (DelayBox.SelectedItem as ChoiceItem)?.Value as int? ?? 3;
+        Result.CaptureNotification = (NotificationBox.SelectedItem as ChoiceItem)?.Value as string ?? "auto";
         Result.VideoSystemAudio = SystemAudioCheck.IsChecked == true;
         Result.VideoMicrophone = MicrophoneCheck.IsChecked == true;
         if (_microphonesLoaded) Result.VideoMicrophoneDevice = (MicrophoneDeviceBox.SelectedItem as ChoiceItem)?.Value as string ?? "";
@@ -750,6 +758,7 @@ public partial class SettingsWindow : Window
         Result.HotkeyText = TextHotkey.Hotkey.ToString();
         Result.HotkeyQr = QrHotkey.Hotkey.ToString();
         Result.HotkeyColorPicker = ColorHotkey.Hotkey.ToString();
+        Result.HotkeyPin = PinHotkey.Hotkey.ToString();
         Result.ColorPickerFormat = (ColorFormatBox.SelectedItem as ChoiceItem)?.Value as string ?? "hex";
         Result.HotkeyScrolling = ScrollingHotkey.Hotkey.ToString();
         Result.HotkeyPauseRecording = PauseHotkey.Hotkey.ToString();

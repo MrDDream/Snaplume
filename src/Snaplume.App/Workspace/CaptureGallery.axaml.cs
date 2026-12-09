@@ -645,6 +645,14 @@ public partial class CaptureGallery : UserControl
 
     private void OnReadQr(object? sender, RoutedEventArgs e) => ReadQrOfSelection();
 
+    /// <summary>Pins the selected images above the other windows (a few at most: each is a window).</summary>
+    private void OnPin(object? sender, RoutedEventArgs e)
+    {
+        foreach (var path in SelectedPaths.Where(ImageIO.IsImage).Take(MaxPinnedAtOnce)) Pin.PinWindow.Open(path);
+    }
+
+    private const int MaxPinnedAtOnce = 8;
+
     /// <summary>"Create a document" dialog with the selected images.</summary>
     public void CreateDocumentFromSelection()
     {
@@ -908,7 +916,7 @@ public partial class CaptureGallery : UserControl
         MoveToMenu.IsEnabled = SelectedCount > 0;
 
         bool hasImage = SelectedPaths.Any(ImageIO.IsImage);
-        ReadTextMenu.IsEnabled = ReadQrMenu.IsEnabled = CreateDocumentMenu.IsEnabled = PrintMenu.IsEnabled = hasImage;
+        ReadTextMenu.IsEnabled = ReadQrMenu.IsEnabled = PinMenu.IsEnabled = CreateDocumentMenu.IsEnabled = PrintMenu.IsEnabled = hasImage;
         EmailMenu.IsEnabled = SelectedCount > 0;
     }
 

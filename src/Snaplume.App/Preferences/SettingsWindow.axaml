@@ -320,13 +320,23 @@
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <Border Classes="row last">
+                            <Border Classes="row">
                                 <DockPanel>
                                     <ComboBox Name="DelayBox" DockPanel.Dock="Right"
                                               DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}" />
                                     <StackPanel>
                                         <TextBlock Classes="row-title" Text="{l:T Settings.Capture.Delay}" />
                                         <TextBlock Classes="row-description" Text="{l:T Settings.Capture.DelayDescription}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row last">
+                                <DockPanel>
+                                    <ComboBox Name="NotificationBox" DockPanel.Dock="Right"
+                                              DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}" />
+                                    <StackPanel>
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Capture.Notification}" />
+                                        <TextBlock Classes="row-description" Text="{l:T Settings.Capture.NotificationDescription}" />
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
@@ -641,6 +651,12 @@
                                     <ComboBox Name="ColorFormatBox" DockPanel.Dock="Right" Margin="0,0,10,0" MinWidth="150" VerticalAlignment="Center"
                                               ToolTip.Tip="{l:T Settings.ColorFormat}" AutomationProperties.Name="{l:T Settings.ColorFormat}" />
                                     <TextBlock Classes="row-title" Text="{l:T Tray.PickColor}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="PinHotkey" DockPanel.Dock="Right" />
+                                    <TextBlock Classes="row-title" Text="{l:T Tray.PinCapture}" VerticalAlignment="Center" />
                                 </DockPanel>
                             </Border>
                             <Border Name="ScrollingHotkeyRow" Classes="row">

@@ -167,6 +167,9 @@
                         <Button x:Name="EmailButton" Classes="flat" ToolTip.Tip="{l:T Editor.EmailTip}" AutomationProperties.Name="{l:T Editor.Email}">
                             <Path Classes="icon" Data="{DynamicResource IconEnvelope}" />
                         </Button>
+                        <Button x:Name="PinButton" Classes="flat" ToolTip.Tip="{l:T Editor.PinTip}" AutomationProperties.Name="{l:T Editor.PinTip}">
+                            <Path Classes="icon" Data="{DynamicResource IconPin}" />
+                        </Button>
                         <Rectangle Classes="toolbar-separator" />
                         <Button x:Name="UndoButton" Classes="flat" ToolTip.Tip="{l:T Editor.UndoTip}" AutomationProperties.Name="{l:T Editor.UndoTip}">
                             <Path Classes="icon" Data="{DynamicResource IconUndo}" />

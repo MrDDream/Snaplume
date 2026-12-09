@@ -19,12 +19,12 @@ public enum CaptureKind
 }
 
 /// <summary>
-/// Command line: [--tray] [--capture region|screen|all|window|repeat|scrolling|text|qr|color] [--delay N]
+/// Command line: [--tray] [--capture region|screen|all|window|repeat|scrolling|text|qr|color|pin] [--delay N]
 /// [--record region|screen] [--duration N] [--workspace name] [--exit] [--settings] [--window] [image to edit or video to play]
 /// </summary>
 /// <remarks>When Snaplume is already running, the command line is run by that instance ("--exit" is then ignored).</remarks>
 public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySeconds, bool Exit, string? EditPath,
-    string? Record, int DurationSeconds, bool Settings, bool Text, string? Workspace, bool Window = false, bool Qr = false, bool Color = false)
+    string? Record, int DurationSeconds, bool Settings, bool Text, string? Workspace, bool Window = false, bool Qr = false, bool Color = false, bool Pin = false)
 {
     /// <summary>
     /// The option at <paramref name="i"/> takes the next argument as its value: always for --capture, --record and
@@ -41,7 +41,7 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
 
     public static CommandLine Parse(string[] args)
     {
-        bool tray = false, exit = false, settings = false, text = false, window = false, qr = false, color = false;
+        bool tray = false, exit = false, settings = false, text = false, window = false, qr = false, color = false, pin = false;
         CaptureKind? capture = null;
         int delay = 0, duration = 0;
         string? editPath = null, record = null, workspace = null;
@@ -62,6 +62,7 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
                         case "text": text = true; break;
                         case "qr": qr = true; break;
                         case "color" or "colour": color = true; break;
+                        case "pin": pin = true; break;
                         case "scrolling" or "scroll": capture = CaptureKind.Scrolling; break;
                         case "region": capture = CaptureKind.Region; break;
                         case "screen": capture = CaptureKind.Screen; break;
@@ -94,7 +95,7 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
                     break;
             }
         }
-        return new CommandLine(tray, capture, delay, exit, editPath, record, duration, settings, text, workspace, window, qr, color);
+        return new CommandLine(tray, capture, delay, exit, editPath, record, duration, settings, text, workspace, window, qr, color, pin);
     }
 
     /// <summary>Asks for the list of options (-h, --help, /?, -?).</summary>
@@ -111,7 +112,7 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
         (string Option, string Key)[] options =
         [
             ("--capture region|screen|all|window|repeat", "Cli.Capture"),
-            ("--capture scrolling|text|qr|color", "Cli.CaptureMore"),
+            ("--capture scrolling|text|qr|color|pin", "Cli.CaptureMore"),
             ("--delay N", "Cli.Delay"),
             ("--record region|screen", "Cli.Record"),
             ("--duration N", "Cli.Duration"),

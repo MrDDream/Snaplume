@@ -262,6 +262,7 @@ public partial class EditorWindow : Window
         ExportButton.Click += (_, _) => _ = ExportAsync();
         PrintButton.Click += (_, _) => _ = PrintAsync();
         EmailButton.Click += (_, _) => _ = EmailAsync();
+        PinButton.Click += (_, _) => PinImage();
         UndoButton.Click += (_, _) => Undo();
         RedoButton.Click += (_, _) => Redo();
         ReadTextButton.Click += (_, _) => ReadText();
@@ -596,6 +597,21 @@ public partial class EditorWindow : Window
         double thickness = Thicknesses[ThicknessBox.SelectedIndex];
         ChangeStyle(s => s with { Thickness = thickness });
         AnnotCanvas.Focus();
+    }
+
+    /// <summary>Pins the image as it is now (with its annotations and effects) above the other windows.</summary>
+    private void PinImage()
+    {
+        EndTextEdit();
+        try
+        {
+            Pin.PinWindow.Open(_document.FilePath, _document.Flatten());
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Épingler depuis l'éditeur", ex);
+            App.Instance.Tray?.ShowError(Loc.T("Pin.Failed"), ex.Message);
+        }
     }
 
     /// <summary>

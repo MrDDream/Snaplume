@@ -17,7 +17,9 @@ internal sealed class Notifications : IDisposable
     private const string Service = "org.freedesktop.Notifications";
     private const string ObjectPath = "/org/freedesktop/Notifications";
 
-    private readonly ConcurrentDictionary<uint, Action> _clicks = new();
+    /// <summary>The actions of each notification shown, by key ("default" for a click on its body).</summary>
+    private readonly ConcurrentDictionary<uint, Dictionary<string, Action>> _clicks = new();
+    private Task<bool>? _hasButtons;
     private readonly SemaphoreSlim _watchGate = new(1, 1);
     private IDisposable? _actionWatch;
     private IDisposable? _closedWatch;
@@ -38,11 +40,66 @@ internal sealed class Notifications : IDisposable
             var id = await DBusCalls.CallAsync(connection, (m, _) => m.GetBodyReader().ReadUInt32(), Service, ObjectPath, Service, "Notify",
                 new DString("Snaplume"), new DUInt(0), new DString(Xdg.AppId), new DString(title), new DString(EscapeBody(text)),
                 new DStrings(actions), new DOptions(hints), new DInt(urgency == Urgency.Critical ? 0 : -1)).ConfigureAwait(false);
-            if (onClick != null) _clicks[id] = onClick;
+            if (onClick != null) _clicks[id] = new Dictionary<string, Action> { ["default"] = onClick };
         }
         catch (Exception ex)
         {
             ErrorLog.Write($"Notification « {title} »", ex);
+        }
+    }
+
+    /// <summary>A notification with buttons; false when the server shows no buttons ("actions" capability) or fails.</summary>
+    public async Task<bool> ShowActionsAsync(string title, string text, IReadOnlyList<NotificationAction> buttons, Action? onClick)
+    {
+        try
+        {
+            if (!await (_hasButtons ??= HasButtonsAsync()).ConfigureAwait(false)) return false;
+            var connection = await DBusCalls.SessionAsync().ConfigureAwait(false);
+            await EnsureWatchesAsync(connection).ConfigureAwait(false);
+            var hints = new Dictionary<string, VariantValue>
+            {
+                ["urgency"] = VariantValue.Byte((byte)Urgency.Normal),
+                ["desktop-entry"] = VariantValue.String(Xdg.AppId),
+            };
+            var keys = new Dictionary<string, Action>();
+            var actions = new List<string>();
+            if (onClick != null)
+            {
+                keys["default"] = onClick;
+                actions.AddRange(["default", Loc.T("Linux.NotificationOpen")]);
+            }
+            for (int i = 0; i < buttons.Count; i++)
+            {
+                keys["action" + i] = buttons[i].Run;
+                actions.AddRange(["action" + i, buttons[i].Label]);
+            }
+            var id = await DBusCalls.CallAsync(connection, (m, _) => m.GetBodyReader().ReadUInt32(), Service, ObjectPath, Service, "Notify",
+                new DString("Snaplume"), new DUInt(0), new DString(Xdg.AppId), new DString(title), new DString(EscapeBody(text)),
+                new DStrings(actions.ToArray()), new DOptions(hints), new DInt(-1)).ConfigureAwait(false);
+            _clicks[id] = keys;
+            return true;
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write($"Notification « {title} »", ex);
+            return false;
+        }
+    }
+
+    /// <summary>The server shows the buttons of a notification (asked once).</summary>
+    private static async Task<bool> HasButtonsAsync()
+    {
+        try
+        {
+            var connection = await DBusCalls.SessionAsync().ConfigureAwait(false);
+            var capabilities = await DBusCalls.CallAsync(connection, (m, _) => m.GetBodyReader().ReadArrayOfString(), Service, ObjectPath, Service,
+                "GetCapabilities").ConfigureAwait(false);
+            return capabilities.Contains("actions");
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Capacités des notifications", ex);
+            return false;
         }
     }
 
@@ -66,13 +123,13 @@ internal sealed class Notifications : IDisposable
                 },
                 invoked =>
                 {
-                    if (invoked.Action != "default") return;
-                    if (_clicks.TryRemove(invoked.Id, out var action)) UiActions.Post(action, "Clic sur une notification");
+                    if (_clicks.TryRemove(invoked.Id, out var keys) && keys.TryGetValue(invoked.Action, out var action))
+                        UiActions.Post(action, "Clic sur une notification");
                 }).ConfigureAwait(false);
             _closedWatch = await DBusCalls.WatchAsync(connection, Service, ObjectPath, Service, "NotificationClosed",
                 (message, _) => message.GetBodyReader().ReadUInt32(),
                 // Some servers send ActionInvoked after NotificationClosed: the action is forgotten a little later.
-                id => _ = Task.Delay(2000).ContinueWith(_ => _clicks.TryRemove(id, out Action? _), TaskScheduler.Default)).ConfigureAwait(false);
+                id => _ = Task.Delay(2000).ContinueWith(_ => _clicks.TryRemove(id, out Dictionary<string, Action>? _), TaskScheduler.Default)).ConfigureAwait(false);
             if (_disposed) DisposeWatches();
         }
         finally

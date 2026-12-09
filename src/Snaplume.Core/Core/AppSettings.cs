@@ -82,6 +82,8 @@ public sealed class AppSettings
     public string HotkeyQuickPanel { get; set; } = "";
     /// <summary>Picks the color of a pixel of the screen and copies it (no key by default).</summary>
     public string HotkeyColorPicker { get; set; } = "";
+    /// <summary>Captures an area and pins it on the screen (no key by default).</summary>
+    public string HotkeyPin { get; set; } = "";
     /// <summary>Win+Shift+S captures an area with Snaplume instead of opening the Snipping Tool (Windows).</summary>
     public bool ReplaceSnippingShortcut { get; set; }
     /// <summary>OCR language tag ("fr-FR"...), empty for the system language.</summary>
@@ -142,6 +144,14 @@ public sealed class AppSettings
 
     /// <summary>The fixed size of the last area selected, "800x600"; empty for a free area (S during the selection).</summary>
     public string SelectionFixedSize { get; set; } = "";
+
+    /// <summary>
+    /// When a capture is announced by a notification with buttons: "auto" when neither the quick panel nor the editor
+    /// shows it, "always" or "never". Problems (nothing scrolled, too large to copy) are always told.
+    /// </summary>
+    public string CaptureNotification { get; set; } = "auto";
+
+    public static readonly string[] CaptureNotifications = ["auto", "always", "never"];
 
     /// <summary>
     /// Asks GitHub at startup and once a day whether a newer version was published (see <see cref="UpdateChecker"/>). Off by
@@ -284,8 +294,11 @@ public sealed class AppSettings
         HotkeyPauseRecording ??= defaults.HotkeyPauseRecording;
         HotkeyQuickPanel ??= defaults.HotkeyQuickPanel;
         HotkeyColorPicker ??= defaults.HotkeyColorPicker;
+        HotkeyPin ??= defaults.HotkeyPin;
         RecentColors = Editor.RecentColors.Read(RecentColors).Select(c => Editor.ColorFormats.Format(c, Editor.ColorFormat.Hex)).ToList();
         ColorPickerFormat = Editor.ColorFormats.Id(Editor.ColorFormats.FromId(ColorPickerFormat));
+        CaptureNotification = CaptureNotifications.FirstOrDefault(n => string.Equals(n, CaptureNotification?.Trim(), StringComparison.OrdinalIgnoreCase))
+                              ?? defaults.CaptureNotification;
         SelectionRatio = Capturing.SelectionShape.Ratios[Capturing.SelectionShape.RatioIndex(SelectionRatio)].Name;
         SelectionFixedSize = Capturing.SelectionShape.ParseSize(SelectionFixedSize) is { } fixedSize ? Capturing.SelectionShape.FormatSize(fixedSize) : "";
         OcrLanguage ??= defaults.OcrLanguage;
