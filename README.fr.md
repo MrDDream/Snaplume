@@ -35,30 +35,37 @@
 - **Sélection intelligente** : le curseur devient un viseur, les fenêtres et éléments (boutons, panneaux, menus…) survolés sont détectés. Glissez pour une zone libre, cliquez pour l'élément survolé, tournez la molette pour passer à l'élément parent.
 - **Loupe** avec coordonnées et couleur du pixel (`#RRGGBB`) ; les flèches du clavier déplacent le viseur au pixel près pour une sélection exacte.
 - **Écran entier, tous les écrans, fenêtre active** et **répétition de la dernière zone** d'une seule touche.
-- **Retardateur** (3, 5 ou 10 s depuis les menus ; le délai du raccourci se règle dans les Paramètres) pour capturer menus contextuels et info-bulles.
+- **Retardateur** (de 1 à 15 s depuis les menus, plus le délai du raccourci, réglé dans les Paramètres) pour capturer menus contextuels et info-bulles.
+- **Ratio et taille fixe** : pendant la sélection, <kbd>R</kbd> passe de libre à 16:9, 4:3 et 1:1 ; <kbd>S</kbd> puis une taille comme `800x600` donne un cadre de cette taille qui suit la souris. Le dernier choix est mémorisé.
 - **Capture défilante** : Snaplume fait défiler la fenêtre et assemble une seule grande image.
 - **Capture de texte (OCR)** : sélectionnez une zone, son texte part dans le presse-papiers, grâce au moteur OCR de Windows (Tesseract sous Linux), hors ligne.
 - **Lecture de QR codes et de codes-barres**, hors ligne, depuis l'écran ou une capture.
+- **Pipette d'écran** : cliquez sur un pixel pour copier sa couleur en HEX, RVB ou TSL.
+- **Épingler à l'écran** : une capture reste au-dessus de toutes les fenêtres, sans cadre. Glissez-la pour la déplacer, molette pour zoomer (de 10 à 400 %), <kbd>Ctrl</kbd>+molette pour changer son opacité, double-clic pour la modifier.
+- **Notification après une capture** avec des boutons pour copier, épingler ou ouvrir le dossier (sous Linux si le serveur de notifications accepte les boutons, sinon une petite fenêtre Snaplume) : quand rien d'autre ne montre la capture, toujours ou jamais.
 - **Win+Maj+S pour Snaplume** (option) : le raccourci de Windows ouvre la capture de zone de Snaplume au lieu de l'Outil Capture.
 - Multi-écrans et hauts DPI (Per-Monitor v2) : des captures exactes au pixel sur chaque écran.
 
 ### Éditeur
 
 - **Formes** : flèches (simple, double ou sans pointe), lignes, rectangles, ellipses, crayon à main levée. <kbd>Maj</kbd> pour les angles à 45°, les carrés et les cercles.
-- **Texte** avec halo de lisibilité ou fond plein.
+- **Texte** dans n'importe quelle police installée, en gras ou en italique, aligné au début, au centre ou à la fin (texte de droite à gauche compris), avec halo de lisibilité, contour de la couleur de votre choix ou fond plein.
 - **Numéros d'étapes** : chaque clic ajoute le numéro ou la lettre suivante, en cinq styles (rond, rond avec repère, bulle, épingle, rond sombre).
 - **54 tampons vectoriels** : symboles (validé, refusé, attention, bug…), tampons de texte (APPROUVÉ, CONFIDENTIEL, BROUILLON…) et curseurs de souris.
-- **Surligneur, pixelisation, projecteur, loupe** pour guider le regard et masquer ce qui doit rester privé.
+- **Surligneur, projecteur, loupe** pour guider le regard, et **pixelisation, flou ou boîte pleine** pour masquer ce qui doit rester privé ; la zone masquée est brûlée dans l'image enregistrée.
+- **Masquer les données sensibles** : un clic lit l'image et masque adresses e-mail, numéros de carte, IBAN et numéros de téléphone (un seul <kbd>Ctrl</kbd>+<kbd>Z</kbd> les retire tous). Dates, montants et numéros de commande sont ignorés ; c'est une suggestion, vérifiez le résultat.
+- **Opacité** des formes, flèches, lignes, dessins, textes, surlignages et étapes, de 10 à 100 %, et une boîte de couleurs avec les **10 dernières couleurs** et une **pipette** pour prendre une couleur dans l'image.
 - **Insertion d'images, comme dans Paint** : collez (<kbd>Ctrl</kbd>+<kbd>V</kbd>), ouvrez un fichier, glissez-déposez ou faites une nouvelle capture d'une zone, puis déplacez et redimensionnez l'image avant de la fixer. Posée à côté de la capture, elle l'agrandit pour contenir les deux.
 - **Recadrage, redimensionnement** (pixels ou pourcentage), **rotation et miroir** (toute la capture, annotations comprises), **bordures** en un clic (contour noir, cadre blanc, ombre, coins arrondis, bords déchirés, avec un aperçu de votre capture) et **effets** plus fins. Coins arrondis, bords déchirés et ombres restent **transparents** en PNG et WebP.
 - **Styles prédéfinis par outil** : un clic sur un outil propose ses styles ; ajoutez les vôtres.
 - Annuler / rétablir (jusqu'à 100 étapes), et des annotations **toujours modifiables** après enregistrement : dupliquez-les, copiez-collez-les, mettez-les au premier plan ou à l'arrière-plan (clic droit ou clavier).
-- Export en **PNG, JPEG, WebP ou BMP**, **impression** et **envoi par e-mail** avec votre messagerie locale.
+- Export en **PNG, JPEG, WebP, BMP ou GIF**, **impression**, **envoi par e-mail** avec votre messagerie locale, ou **épinglage** de l'image à l'écran.
+- Les photos de téléphones et d'appareils photo s'affichent **à l'endroit** (orientation EXIF), ici comme partout dans Snaplume.
 
 ### Vidéo
 
-- **Enregistrement** d'une zone (ou de l'emplacement d'une fenêtre) ou d'un écran entier. Avant de démarrer, une barre permet de choisir le **micro**, le **son de l'ordinateur**, la **webcam** (caméra, coin, taille), le **zoom sur les clics** (la vidéo s'approche un instant de l'endroit cliqué) et la **taille de la zone** (1280 × 720, 1920 × 1080…) avec un cadre déplaçable ; puis compte à rebours de 3 secondes, pause et reprise.
-- **Clics mis en évidence** et **webcam en incrustation** ; les barres flottantes et le cadre rouge restent hors de la vidéo.
+- **Enregistrement** d'une zone (ou de l'emplacement d'une fenêtre) ou d'un écran entier. Avant de démarrer, une barre permet de choisir le **micro**, le **son de l'ordinateur**, la **webcam** (caméra, coin, taille), le **zoom sur les clics** (la vidéo s'approche un instant de l'endroit cliqué) et la **taille de la zone** (1280 × 720, 1920 × 1080…) avec un cadre déplaçable ; puis compte à rebours de 3 secondes, pause et reprise, et un **vu-mètre du micro** pendant l'enregistrement.
+- **Clics mis en évidence**, **webcam en incrustation**, et **pointeur de la souris** affiché ou masqué (Paramètres › Vidéo) ; les barres flottantes et le cadre rouge restent hors de la vidéo.
 - **Format et compression des enregistrements** (Paramètres › Vidéo) : MP4 H.264, ou H.265 enregistré directement si le PC a un encodeur ; AV1 et WebM sont convertis juste après l'enregistrement ; une qualité ou une **taille maximale** (Discord 10 Mo, e-mail 20 Mo, votre taille).
 - **Lecteur intégré** façon mpv : fenêtre noire épurée, messages à l'écran, tout au clavier.
 - **Découpe** (points d'entrée / de sortie) et export de l'extrait en MP4, conversion d'une vidéo ou d'un extrait en **GIF** animé (images par seconde, taille, vitesse, boucle), ou enregistrement de l'**image affichée** comme capture.
@@ -72,7 +79,7 @@
 - Glissez les captures dans un mail, une messagerie ou un document ; déposez des images pour les importer.
 - **Générateur de documents** : transformez une sélection de captures en document **PDF, Word (DOCX) ou HTML**, dans l'ordre de votre choix.
 - **Impression** d'une sélection (une capture par page, chaque page dans l'orientation de son image) ou **envoi par e-mail** avec votre messagerie.
-- **Recherche et tri** dans la galerie : filtrez les captures par nom, triez par date, nom ou taille.
+- **Recherche, filtre et tri** dans la galerie : cherchez par nom, affichez toutes les captures, les images, les vidéos ou les **favoris** (<kbd>Ctrl</kbd>+<kbd>D</kbd> ajoute une étoile), triez par date, nom ou taille, et choisissez des vignettes petites, moyennes ou grandes.
 - **Noms de fichiers selon un modèle** (Paramètres › Général) : `{date}`, `{time}`, `{year}`, `{month}`, `{day}`, `{counter}`, `{workspace}` ; PNG, JPEG ou WebP, dossier configurable (par défaut : `Images\Snaplume`).
 - **Mises à jour** : Snaplume peut vérifier s'il existe une nouvelle version, puis la télécharger et l'installer (installeur, MSI, copie portable, .deb ou .rpm), le fichier étant vérifié avant usage.
 
@@ -81,6 +88,7 @@
 - **6 langues** : anglais, français, allemand, espagnol, italien et arabe (interface de droite à gauche).
 - Thème **clair, sombre ou automatique**, qui suit le système même pendant l'utilisation.
 - **Mode portable**, **installeur** (lancement au démarrage de Windows coché par défaut), **paquets Linux**, icône de notification (capture de la fenêtre active, pause d'un enregistrement, retardateur), raccourcis globaux configurables, navigation au clavier et **ligne de commande** scriptable.
+- **Sauvegarde des paramètres** : exportez-les, importez-les ou réinitialisez-les dans Paramètres › Général (un fichier importé est vérifié et ne s'applique qu'à l'enregistrement ; la réinitialisation garde le dossier des captures et les espaces de travail).
 
 ## Aperçus
 
@@ -150,14 +158,14 @@ Tous sont autonomes : **aucune installation de .NET n'est nécessaire**. Chaque 
 | Zone avec retardateur | <kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>Impr. écran</kbd> |
 | Démarrer / arrêter une vidéo | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Impr. écran</kbd> |
 | Capturer du texte (OCR) | aucun par défaut, à définir dans les paramètres |
-| QR code, capture défilante, pause / reprise de l'enregistrement, panneau Mes captures | aucun par défaut, à définir dans les paramètres |
+| QR code, capture défilante, pipette, capture épinglée, pause / reprise de l'enregistrement, panneau Mes captures | aucun par défaut, à définir dans les paramètres |
 
 > [!TIP]
 > Un raccourci ne peut appartenir qu'à une seule application. Si un autre outil (Outil Capture de Windows, OneDrive, Dropbox…) utilise déjà <kbd>Impr. écran</kbd>, Snaplume vous prévient. Sous Windows 11, désactivez aussi *Paramètres › Accessibilité › Clavier › Utiliser la touche Impr. écran pour ouvrir la capture d'écran*. Pour utiliser <kbd>Win</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd> avec Snaplume, activez l'option dans Paramètres › Raccourcis clavier.
 
 ### Pendant la sélection d'une zone
 
-<kbd>Glisser</kbd> zone libre · <kbd>Clic</kbd> ou <kbd>Entrée</kbd> fenêtre ou élément survolé · <kbd>Molette</kbd> élément parent / enfant · <kbd>F</kbd> écran entier · <kbd>A</kbd> tous les écrans · <kbd>Flèches</kbd> déplacer le viseur de 1 px (<kbd>Maj</kbd> 10 px) · <kbd>Échap</kbd> ou clic droit annuler
+<kbd>Glisser</kbd> zone libre · <kbd>Clic</kbd> ou <kbd>Entrée</kbd> fenêtre ou élément survolé · <kbd>Molette</kbd> élément parent / enfant · <kbd>F</kbd> écran entier · <kbd>A</kbd> tous les écrans · <kbd>R</kbd> ratio (libre, 16:9, 4:3, 1:1) · <kbd>S</kbd> taille fixe (tapez `800x600`, puis <kbd>Entrée</kbd>) · <kbd>Flèches</kbd> déplacer le viseur de 1 px (<kbd>Maj</kbd> 10 px) · <kbd>Échap</kbd> ou clic droit annuler
 
 ### Éditeur
 
@@ -178,6 +186,14 @@ Tous sont autonomes : **aucune installation de .NET n'est nécessaire**. Chaque 
 <kbd>I</kbd> / <kbd>O</kbd> début / fin de l'extrait (<kbd>Maj</kbd>+<kbd>I</kbd> / <kbd>Maj</kbd>+<kbd>O</kbd> effacer) · <kbd>E</kbd> exporter l'extrait (MP4) · <kbd>C</kbd> exporter / compresser (H.264, H.265, AV1, WebM, WebP, taille maximale) · <kbd>G</kbd> créer un GIF · <kbd>S</kbd> enregistrer l'image · <kbd>Ctrl</kbd>+<kbd>O</kbd> ouvrir dans le lecteur par défaut · <kbd>F1</kbd> aide · <kbd>Q</kbd> fermer
 
 Souris : clic lecture / pause · double-clic plein écran · <kbd>Molette</kbd> ±10 s · <kbd>Ctrl</kbd>+<kbd>Molette</kbd> volume
+
+### Capture épinglée
+
+<kbd>Glisser</kbd> déplacer · <kbd>Molette</kbd> ou <kbd>+</kbd> / <kbd>-</kbd> zoom (de 10 à 400 %) · <kbd>Ctrl</kbd>+<kbd>Molette</kbd> opacité · <kbd>0</kbd> 100 % · double-clic modifier · <kbd>Ctrl</kbd>+<kbd>C</kbd> copier · <kbd>Échap</kbd> fermer · clic droit pour le reste
+
+### Galerie
+
+<kbd>Ctrl</kbd>+<kbd>D</kbd> ajouter aux / retirer des favoris · <kbd>Suppr</kbd> mettre à la corbeille
 
 ## Ligne de commande
 
@@ -283,7 +299,7 @@ tools/          générateur d'icône
 
 ## Feuille de route
 
-La version 1.3 apporte tout ce qui est décrit ci-dessus. Pistes pour la suite, contributions bienvenues :
+La version 1.4 apporte tout ce qui est décrit ci-dessus (voir [les nouveautés](https://github.com/MrDDream/Snaplume/releases/tag/v1.4.0)). Pistes pour la suite, contributions bienvenues :
 
 - [x] Version Linux (.deb et .rpm, x64 et ARM64)
 - [ ] Paquet winget (manifestes prêts dans `packaging/winget`) et Scoop
