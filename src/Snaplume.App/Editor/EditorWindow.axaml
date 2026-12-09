@@ -181,9 +181,10 @@
             <!-- Contextual properties of the current tool or selection -->
             <Border DockPanel.Dock="Top" Background="{DynamicResource WindowBrush}" BorderBrush="{DynamicResource LineBrush}"
                     BorderThickness="0,0,0,1" Padding="12,0" Height="46">
+                <!-- The properties come first: the hint gets the room left (none when the text options fill the bar), and the
+                     properties scroll rather than spill over when the window is narrow. -->
                 <DockPanel>
-                    <TextBlock x:Name="ToolHint" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0" Classes="muted"
-                               FontSize="11.5" TextTrimming="CharacterEllipsis" MaxWidth="360" />
+                    <ScrollViewer x:Name="PropertiesScroller" DockPanel.Dock="Left" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock x:Name="ToolName" FontWeight="SemiBold" FontSize="13.5" VerticalAlignment="Center" MinWidth="96" />
 
@@ -204,8 +205,23 @@
 
                         <StackPanel x:Name="FontSection" Orientation="Horizontal">
                             <Rectangle Classes="toolbar-separator" />
-                            <TextBlock Classes="property-label" Text="{l:T Editor.FontSize}" />
-                            <ComboBox x:Name="FontSizeBox" MinWidth="80" VerticalAlignment="Center" />
+                            <!-- "24 pt" says what it is: no label, the text options are many. -->
+                            <ComboBox x:Name="FontSizeBox" MinWidth="80" Margin="4,0,0,0" VerticalAlignment="Center"
+                                      ToolTip.Tip="{l:T Editor.FontSize}" AutomationProperties.Name="{l:T Editor.FontSize}" />
+                            <ComboBox x:Name="FontNameBox" Width="150" Margin="6,0,0,0" VerticalAlignment="Center"
+                                      ToolTip.Tip="{l:T Editor.Font}" AutomationProperties.Name="{l:T Editor.Font}" />
+                            <ToggleButton x:Name="BoldToggle" Classes="tool" Width="30" Height="30" Padding="0" Margin="6,0,0,0" Focusable="False"
+                                          ToolTip.Tip="{l:T Editor.Bold}" AutomationProperties.Name="{l:T Editor.Bold}">
+                                <TextBlock Text="B" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </ToggleButton>
+                            <ToggleButton x:Name="ItalicToggle" Classes="tool" Width="30" Height="30" Padding="0" Margin="2,0,0,0" Focusable="False"
+                                          ToolTip.Tip="{l:T Editor.Italic}" AutomationProperties.Name="{l:T Editor.Italic}">
+                                <TextBlock Text="I" FontStyle="Italic" FontFamily="serif" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </ToggleButton>
+                            <ComboBox x:Name="TextAlignBox" MinWidth="90" Margin="6,0,0,0" VerticalAlignment="Center"
+                                      ToolTip.Tip="{l:T Editor.Align}" AutomationProperties.Name="{l:T Editor.Align}" />
+                            <ComboBox x:Name="OutlineBox" MinWidth="120" Margin="6,0,0,0" VerticalAlignment="Center"
+                                      ToolTip.Tip="{l:T Editor.Outline}" AutomationProperties.Name="{l:T Editor.Outline}" />
                         </StackPanel>
 
                         <StackPanel x:Name="VariantSection" Orientation="Horizontal">
@@ -258,6 +274,9 @@
                             </Button>
                         </StackPanel>
                     </StackPanel>
+                    </ScrollViewer>
+                    <TextBlock x:Name="ToolHint" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="12,0,0,0" Classes="muted"
+                               FontSize="11.5" TextTrimming="CharacterEllipsis" MaxWidth="360" />
                 </DockPanel>
             </Border>
 

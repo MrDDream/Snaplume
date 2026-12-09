@@ -467,6 +467,8 @@ public sealed class SpotlightAnnotation : BoxAnnotation
 
 public sealed class TextAnnotation : Annotation
 {
+    /// <summary>Longest font name accepted (from the system list, or a sidecar file).</summary>
+    public const int MaxFontNameLength = 128;
     public const double Pad = 6;
     public const double MinFontSize = 6;
     public const double MaxFontSize = 2000;
@@ -477,13 +479,15 @@ public sealed class TextAnnotation : Annotation
     public const double MinValidFontSize = 1;
     public static FontFamily Font => EditorFonts.Family;
 
-    // Layout cache, rebuilt when the text, its size or its color change.
+    // Layout cache, rebuilt when the text, its size, its color or its font change.
     private FormattedText? _format;
     private string? _formatText;
     private double _formatSize;
     private Color _formatColor;
+    private (string Name, bool Bold, bool Italic, TextAlign Align) _formatFont;
     private Geometry? _geometry;
     private IPen? _halo;
+    private Color? _haloFor;
 
     public Point Position { get; set; }
     public string Text { get; set; } = "";
@@ -491,21 +495,72 @@ public sealed class TextAnnotation : Annotation
     /// <summary>White box with a colored border behind the text.</summary>
     public bool HasBackground { get; set; }
 
+    // Added after 1.3, written only when set (see AnnotationJson): older versions draw the text in the default style.
+
+    /// <summary>A font of the system; empty for the default one. A font missing on this computer falls back to the default.</summary>
+    public string FontName { get; set; } = "";
+    /// <summary>Bold instead of semi-bold.</summary>
+    public bool Bold { get; set; }
+    public bool Italic { get; set; }
+    /// <summary>Alignment of the lines of a text of several lines, following its direction (start is the right for Arabic).</summary>
+    public TextAlign Align { get; set; }
+    /// <summary>
+    /// Color of the outline around the letters (without background): null for the automatic one (black or white, whichever
+    /// stands out), a transparent color for none.
+    /// </summary>
+    public Color? OutlineColor { get; set; }
+
     public override EditorTool Kind => EditorTool.Text;
 
     public override bool IsValid() =>
         base.IsValid() && Text != null && Text.Length <= 100_000 && IsValidPoint(Position)
-        && double.IsFinite(FontSize) && FontSize >= MinValidFontSize && FontSize <= MaxFontSize;
+        && double.IsFinite(FontSize) && FontSize >= MinValidFontSize && FontSize <= MaxFontSize
+        && IsValidFontName(FontName) && Enum.IsDefined(Align);
+
+    /// <summary>
+    /// A plain family name: no path or address (a font name such as "avares://…#Name" or "file:…" would load a font file),
+    /// no control character.
+    /// </summary>
+    public static bool IsValidFontName(string? name) =>
+        name != null && name.Length <= MaxFontNameLength && !name.Any(c => char.IsControl(c) || c is '#' or '/' or '\\' or ':' or ',');
+
+    private static readonly Dictionary<string, FontFamily> Families = new(StringComparer.Ordinal);
+
+    /// <summary>The family of a font name, the default fonts behind it for the letters it lacks (or when it is missing).</summary>
+    public static FontFamily FamilyOf(string name)
+    {
+        if (name.Length == 0 || !IsValidFontName(name)) return Font;
+        lock (Families)
+        {
+            if (!Families.TryGetValue(name, out var family))
+            {
+                if (Families.Count > 64) Families.Clear();
+                family = new FontFamily(name + ", " + string.Join(", ", TextOutline.FontFamilies));
+                Families[name] = family;
+            }
+            return family;
+        }
+    }
 
     private FormattedText Format()
     {
-        if (_format == null || _formatText != Text || _formatSize != FontSize || _formatColor != Color)
+        var font = (FontName, Bold, Italic, Align);
+        if (_format == null || _formatText != Text || _formatSize != FontSize || _formatColor != Color || _formatFont != font)
         {
             _format = new FormattedText(Text.Length == 0 ? " " : Text, CultureInfo.CurrentUICulture, DirectionOf(Text),
-                new Typeface(Font, FontStyle.Normal, FontWeight.SemiBold), FontSize, MakeBrush());
+                new Typeface(FamilyOf(FontName), Italic ? FontStyle.Italic : FontStyle.Normal, Bold ? FontWeight.Bold : FontWeight.SemiBold),
+                FontSize, MakeBrush());
+            if (Align != TextAlign.Start || _format.FlowDirection == FlowDirection.RightToLeft)
+            {
+                // Lines are aligned within the widest one (without a width, there would be nothing to align with, and the
+                // lines of a right-to-left text would start on the left).
+                _format.MaxTextWidth = Math.Ceiling(_format.WidthIncludingTrailingWhitespace) + 1;
+                _format.TextAlignment = Align switch { TextAlign.Center => TextAlignment.Center, TextAlign.End => TextAlignment.End, _ => TextAlignment.Start };
+            }
             _formatText = Text;
             _formatSize = FontSize;
             _formatColor = Color;
+            _formatFont = font;
             _geometry = null;
             _halo = null;
         }
@@ -551,14 +606,23 @@ public sealed class TextAnnotation : Annotation
         }
         else
         {
-            // Contrasting halo keeps the text readable on any screenshot.
+            // Contrasting halo keeps the text readable on any screenshot (or the outline color chosen, or none).
             _geometry ??= text.BuildGeometry(TextOrigin);
-            _halo ??= new ImmutablePen(IsLight(Color) ? Brushes.Black.ToImmutable() : Brushes.White.ToImmutable(),
-                Math.Max(2, FontSize / 7), null, PenLineCap.Round, PenLineJoin.Round);
+            if (_halo == null || _haloFor != OutlineColor)
+            {
+                IImmutableBrush? outline = OutlineColor switch
+                {
+                    null => IsLight(Color) ? Brushes.Black.ToImmutable() : Brushes.White.ToImmutable(),
+                    { A: 0 } => null,
+                    { } chosen => new ImmutableSolidColorBrush(chosen),
+                };
+                _halo = outline == null ? null : new ImmutablePen(outline, Math.Max(2, FontSize / 7), null, PenLineCap.Round, PenLineJoin.Round);
+                _haloFor = OutlineColor;
+            }
             if (_geometry == null) return;
             using (dc.PushTransform(Matrix.CreateTranslation(Position.X, Position.Y)))
             {
-                dc.DrawGeometry(null, _halo, _geometry);
+                if (_halo != null) dc.DrawGeometry(null, _halo, _geometry);
                 dc.DrawGeometry(MakeBrush(), null, _geometry);
             }
         }

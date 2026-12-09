@@ -1150,5 +1150,19 @@
   "Editor.Redact.Pixelate": "البكسلة",
   "Editor.Redact.Blur": "التمويه",
   "Editor.Redact.Solid": "مربع مصمت",
-  "Editor.BlurStrength": "الشدة"
+  "Editor.BlurStrength": "الشدة",
+  "Editor.Font": "الخط",
+  "Editor.Font.Default": "الافتراضي",
+  "Editor.Bold": "عريض",
+  "Editor.Italic": "مائل",
+  "Editor.Align": "محاذاة الأسطر",
+  "Editor.Align.Start": "البداية",
+  "Editor.Align.Center": "الوسط",
+  "Editor.Align.End": "النهاية",
+  "Editor.Outline": "حد الحروف",
+  "Editor.Outline.Auto": "حد تلقائي",
+  "Editor.Outline.None": "بدون حد",
+  "Editor.Outline.Black": "حد أسود",
+  "Editor.Outline.White": "حد أبيض",
+  "Editor.Outline.Custom": "حد آخر…"
 }

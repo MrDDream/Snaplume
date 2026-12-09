@@ -147,6 +147,11 @@ public static class ToolPresets
         public MagnifierShape Lens { get; set; }
         public double Opacity { get; set; } = 1;
         public RedactMode Redact { get; set; }
+        public string FontName { get; set; } = "";
+        public bool Bold { get; set; }
+        public bool Italic { get; set; }
+        public TextAlign Align { get; set; }
+        public Color? Outline { get; set; }
     }
 
     private static List<ToolPreset>? _all;
@@ -221,10 +226,11 @@ public static class ToolPresets
             || !Enum.IsDefined(s.Heads) || !Enum.IsDefined(s.Shape) || !Enum.IsDefined(s.Lens)
             || !(s.Thickness >= 1 && s.Thickness <= 100) || !(s.FontSize >= 6 && s.FontSize <= 400)
             || !(s.Zoom >= MagnifierAnnotation.MinZoom && s.Zoom <= MagnifierAnnotation.MaxZoom)
-            || !(s.Opacity >= Annotation.MinOpacity && s.Opacity <= 1) || !Enum.IsDefined(s.Redact))
+            || !(s.Opacity >= Annotation.MinOpacity && s.Opacity <= 1) || !Enum.IsDefined(s.Redact)
+            || !TextAnnotation.IsValidFontName(s.FontName) || !Enum.IsDefined(s.Align))
             return null;
         return new ToolPreset(s.Tool, new DrawingStyle(s.Color, s.Thickness, s.Filled, s.FontSize, s.Heads, s.Shape, s.Letters, s.Zoom, s.Lens,
-            s.Opacity, s.Redact));
+            s.Opacity, s.Redact, s.FontName, s.Bold, s.Italic, s.Align, s.Outline));
     }
 
     private static StoredPreset ToStored(ToolPreset p) => new()
@@ -241,6 +247,11 @@ public static class ToolPresets
         Lens = p.Style.Lens,
         Opacity = p.Style.Opacity,
         Redact = p.Style.Redact,
+        FontName = p.Style.FontName,
+        Bold = p.Style.Bold,
+        Italic = p.Style.Italic,
+        Align = p.Style.Align,
+        Outline = p.Style.Outline,
     };
 
     private static void Save()

@@ -1132,5 +1132,19 @@
   "Editor.Redact.Pixelate": "Pixelatura",
   "Editor.Redact.Blur": "Sfocatura",
   "Editor.Redact.Solid": "Riquadro pieno",
-  "Editor.BlurStrength": "Intensità"
+  "Editor.BlurStrength": "Intensità",
+  "Editor.Font": "Carattere",
+  "Editor.Font.Default": "Predefinito",
+  "Editor.Bold": "Grassetto",
+  "Editor.Italic": "Corsivo",
+  "Editor.Align": "Allineamento delle righe",
+  "Editor.Align.Start": "Inizio",
+  "Editor.Align.Center": "Centro",
+  "Editor.Align.End": "Fine",
+  "Editor.Outline": "Contorno delle lettere",
+  "Editor.Outline.Auto": "Contorno auto",
+  "Editor.Outline.None": "Senza contorno",
+  "Editor.Outline.Black": "Contorno nero",
+  "Editor.Outline.White": "Contorno bianco",
+  "Editor.Outline.Custom": "Altro contorno…"
 }

@@ -158,7 +158,7 @@ public partial class EditorWindow : Window
     private TextAnnotation? _editingText;
     /// <summary>Document before the text edit, recorded as one undo step if the text or its style changed.</summary>
     private EditorDocument.Snapshot? _textCheckpoint;
-    private (string Text, Color Color, double FontSize, bool HasBackground) _textBefore;
+    private (string Text, DrawingStyle? Style) _textBefore;
 
     // Arrow-key moves of the same annotation, with nothing else in between, make one undo step.
     private Annotation? _nudged;
@@ -287,6 +287,30 @@ public partial class EditorWindow : Window
         OpacityBox.ItemsSource = Opacities.Select(o => o.ToString("P0", Loc.Culture)).ToList();
         OpacityBox.SelectionChanged += (_, _) => OnOpacityChanged();
         FillBox.IsCheckedChanged += (_, _) => OnFillChanged();
+        TextAlignBox.ItemsSource = new[] { Loc.T("Editor.Align.Start"), Loc.T("Editor.Align.Center"), Loc.T("Editor.Align.End") };
+        TextAlignBox.SelectionChanged += (_, _) =>
+        {
+            if (_ready && !_syncingUi && TextAlignBox.SelectedIndex >= 0) ChangeTextStyle(s => s with { Align = (TextAlign)TextAlignBox.SelectedIndex });
+        };
+        OutlineBox.ItemsSource = new[]
+        {
+            Loc.T("Editor.Outline.Auto"), Loc.T("Editor.Outline.None"), Loc.T("Editor.Outline.Black"), Loc.T("Editor.Outline.White"),
+            Loc.T("Editor.Outline.Custom"),
+        };
+        OutlineBox.SelectionChanged += (_, _) => _ = OnOutlineChangedAsync();
+        BoldToggle.IsCheckedChanged += (_, _) =>
+        {
+            if (_ready && !_syncingUi) ChangeTextStyle(s => s with { Bold = BoldToggle.IsChecked == true });
+        };
+        ItalicToggle.IsCheckedChanged += (_, _) =>
+        {
+            if (_ready && !_syncingUi) ChangeTextStyle(s => s with { Italic = ItalicToggle.IsChecked == true });
+        };
+        FontNameBox.SelectionChanged += (_, _) =>
+        {
+            if (_ready && !_syncingUi && FontNameBox.SelectedIndex >= 0)
+                ChangeTextStyle(s => s with { FontName = FontNameBox.SelectedIndex == 0 ? "" : (string)FontNameBox.SelectedItem! });
+        };
         StampSizeSlider.ValueChanged += (_, e) =>
         {
             if (!_ready) return;
@@ -510,6 +534,16 @@ public partial class EditorWindow : Window
             else if (_contextKind == EditorTool.Pixelate) VariantBox.SelectedIndex = (int)style.Redact;
             LensZoomBox.SelectedIndex = Array.IndexOf(LensZooms, style.Zoom);
             OpacityBox.SelectedIndex = NearestIndex(Opacities, style.Opacity);
+            if (_contextKind == EditorTool.Text)
+            {
+                ShowFontNames(style.FontName);
+                BoldToggle.IsChecked = style.Bold;
+                ItalicToggle.IsChecked = style.Italic;
+                TextAlignBox.SelectedIndex = (int)style.Align;
+                OutlineBox.SelectedIndex = OutlineIndex(style.Outline);
+                // The outline is around the letters, not around the white box.
+                OutlineBox.IsEnabled = !style.Fill;
+            }
         }
         finally
         {
@@ -540,8 +574,7 @@ public partial class EditorWindow : Window
         {
             // Recorded with the text itself when the edit ends.
             updated.ApplyTo(_editingText);
-            _textEditor.Foreground = new ImmutableSolidColorBrush(_editingText.Color);
-            _textEditor.FontSize = _editingText.FontSize;
+            StyleTextEditor(_textEditor, _editingText);
         }
         else
         {
@@ -563,6 +596,69 @@ public partial class EditorWindow : Window
         double thickness = Thicknesses[ThicknessBox.SelectedIndex];
         ChangeStyle(s => s with { Thickness = thickness });
         AnnotCanvas.Focus();
+    }
+
+    /// <summary>Outlines offered for texts: automatic, none, black, white (the order of <see cref="OutlineBox"/>), then any other color.</summary>
+    private static readonly Color?[] Outlines = { null, Colors.Transparent, Colors.Black, Colors.White };
+
+    private static int OutlineIndex(Color? outline) => outline switch
+    {
+        { A: 0 } => 1,
+        _ when Array.IndexOf(Outlines, outline) is var index and >= 0 => index,
+        _ => Outlines.Length,
+    };
+
+    private async Task OnOutlineChangedAsync()
+    {
+        if (!_ready || _syncingUi || OutlineBox.SelectedIndex < 0) return;
+        int index = OutlineBox.SelectedIndex;
+        if (index < Outlines.Length)
+        {
+            ChangeTextStyle(s => s with { Outline = Outlines[index] });
+            return;
+        }
+        var current = AnnotCanvas.CurrentStyle.Outline is { A: > 0 } chosen ? chosen : Colors.Black;
+        if (await ColorPickerDialog.PickAsync(this, current) is Color color) ChangeTextStyle(s => s with { Outline = color });
+        // Cancelled: the list shows the outline again.
+        ShowStyle();
+    }
+
+    private void ChangeTextStyle(Func<DrawingStyle, DrawingStyle> change)
+    {
+        ChangeStyle(change);
+        if (_textEditor != null) _textEditor.Focus();
+        else AnnotCanvas.Focus();
+    }
+
+    /// <summary>
+    /// Fonts of the system, read the first time the text options are shown (there can be hundreds). The first entry is
+    /// the default font; a font missing here but used by a text is added, so that the text still shows its name.
+    /// </summary>
+    private void ShowFontNames(string current)
+    {
+        _fontNames ??= SystemFontNames();
+        var names = _fontNames;
+        if (current.Length > 0 && !names.Contains(current, StringComparer.Ordinal)) names = names.Append(current).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+        var items = new List<string> { Loc.T("Editor.Font.Default") };
+        items.AddRange(names);
+        if (FontNameBox.ItemsSource is not List<string> shown || !shown.SequenceEqual(items)) FontNameBox.ItemsSource = items;
+        FontNameBox.SelectedIndex = current.Length == 0 ? 0 : items.IndexOf(current, 1);
+    }
+
+    private List<string>? _fontNames;
+
+    private static List<string> SystemFontNames()
+    {
+        try
+        {
+            return FontManager.Current.SystemFonts.Select(f => f.Name).Where(TextAnnotation.IsValidFontName)
+                .Where(n => n.Length > 0).Distinct(StringComparer.Ordinal).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Liste des polices", ex);
+            return new List<string>();
+        }
     }
 
     private void OnFontSizeChanged()
@@ -624,6 +720,7 @@ public partial class EditorWindow : Window
         // Letters for the bullets; fill for the shapes, white background for the texts (also the one being typed).
         if (_contextKind == EditorTool.Step) ChangeStyle(s => s with { Letters = fill });
         else ChangeStyle(s => s with { Fill = fill });
+        if (_contextKind == EditorTool.Text) OutlineBox.IsEnabled = !fill;
     }
 
     // ---- Stamps ----
@@ -830,22 +927,19 @@ public partial class EditorWindow : Window
         EndTextEdit();
         _editingText = text;
         _textCheckpoint = _document.BeginChange();
-        _textBefore = (text.Text, text.Color, text.FontSize, text.HasBackground);
+        _textBefore = (text.Text, DrawingStyle.From(text));
         AnnotCanvas.SetEditingText(text);
 
         var box = new TextBox
         {
             Text = text.Text,
-            FontFamily = TextAnnotation.Font,
-            FontWeight = FontWeight.SemiBold,
-            FontSize = text.FontSize,
-            Foreground = new ImmutableSolidColorBrush(text.Color),
             AcceptsReturn = true,
             TextWrapping = TextWrapping.NoWrap,
             // Arabic or Hebrew text is typed right to left, as it will be drawn (see TextAnnotation.DirectionOf).
             FlowDirection = TextAnnotation.DirectionOf(text.Text),
         };
         box.Classes.Add("annotation-text");
+        StyleTextEditor(box, text);
         box.TextChanged += (_, _) =>
         {
             var direction = TextAnnotation.DirectionOf(box.Text);
@@ -872,6 +966,22 @@ public partial class EditorWindow : Window
             box.Focus();
             box.CaretIndex = box.Text?.Length ?? 0;
         }, DispatcherPriority.Input);
+    }
+
+    /// <summary>Gives the box where a text is typed the look the text will have.</summary>
+    private static void StyleTextEditor(TextBox box, TextAnnotation text)
+    {
+        box.FontFamily = TextAnnotation.FamilyOf(text.FontName);
+        box.FontWeight = text.Bold ? FontWeight.Bold : FontWeight.SemiBold;
+        box.FontStyle = text.Italic ? FontStyle.Italic : FontStyle.Normal;
+        box.TextAlignment = text.Align switch
+        {
+            TextAlign.Center => TextAlignment.Center,
+            TextAlign.End => TextAlignment.End,
+            _ => TextAlignment.Start,
+        };
+        box.FontSize = text.FontSize;
+        box.Foreground = new ImmutableSolidColorBrush(text.Color);
     }
 
     private void EndTextEdit()
@@ -901,8 +1011,8 @@ public partial class EditorWindow : Window
         else
         {
             text.Text = value;
-            // The color, size or background may have been changed while typing.
-            changed = (text.Text, text.Color, text.FontSize, text.HasBackground) != _textBefore;
+            // The color, size, font or background may have been changed while typing.
+            changed = (text.Text, DrawingStyle.From(text)) != _textBefore;
         }
         if (changed) _document.CommitChange(checkpoint);
         else _document.NotifyChanged();

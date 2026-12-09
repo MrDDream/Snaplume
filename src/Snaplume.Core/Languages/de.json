@@ -1132,5 +1132,19 @@
   "Editor.Redact.Pixelate": "Verpixelung",
   "Editor.Redact.Blur": "Unschärfe",
   "Editor.Redact.Solid": "Gefülltes Feld",
-  "Editor.BlurStrength": "Stärke"
+  "Editor.BlurStrength": "Stärke",
+  "Editor.Font": "Schriftart",
+  "Editor.Font.Default": "Standard",
+  "Editor.Bold": "Fett",
+  "Editor.Italic": "Kursiv",
+  "Editor.Align": "Ausrichtung der Zeilen",
+  "Editor.Align.Start": "Anfang",
+  "Editor.Align.Center": "Mitte",
+  "Editor.Align.End": "Ende",
+  "Editor.Outline": "Kontur der Buchstaben",
+  "Editor.Outline.Auto": "Kontur auto",
+  "Editor.Outline.None": "Ohne Kontur",
+  "Editor.Outline.Black": "Schwarze Kontur",
+  "Editor.Outline.White": "Weiße Kontur",
+  "Editor.Outline.Custom": "Andere Kontur…"
 }

@@ -1132,5 +1132,19 @@
   "Editor.Redact.Pixelate": "Pixelation",
   "Editor.Redact.Blur": "Blur",
   "Editor.Redact.Solid": "Solid box",
-  "Editor.BlurStrength": "Strength"
+  "Editor.BlurStrength": "Strength",
+  "Editor.Font": "Font",
+  "Editor.Font.Default": "Default",
+  "Editor.Bold": "Bold",
+  "Editor.Italic": "Italic",
+  "Editor.Align": "Alignment of the lines",
+  "Editor.Align.Start": "Start",
+  "Editor.Align.Center": "Center",
+  "Editor.Align.End": "End",
+  "Editor.Outline": "Outline of the letters",
+  "Editor.Outline.Auto": "Auto outline",
+  "Editor.Outline.None": "No outline",
+  "Editor.Outline.Black": "Black outline",
+  "Editor.Outline.White": "White outline",
+  "Editor.Outline.Custom": "Other outline…"
 }

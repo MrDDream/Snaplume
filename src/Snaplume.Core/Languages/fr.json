@@ -1132,5 +1132,19 @@
   "Editor.Redact.Pixelate": "Pixelisation",
   "Editor.Redact.Blur": "Flou",
   "Editor.Redact.Solid": "Boîte pleine",
-  "Editor.BlurStrength": "Intensité"
+  "Editor.BlurStrength": "Intensité",
+  "Editor.Font": "Police",
+  "Editor.Font.Default": "Par défaut",
+  "Editor.Bold": "Gras",
+  "Editor.Italic": "Italique",
+  "Editor.Align": "Alignement des lignes",
+  "Editor.Align.Start": "Début",
+  "Editor.Align.Center": "Centre",
+  "Editor.Align.End": "Fin",
+  "Editor.Outline": "Contour des lettres",
+  "Editor.Outline.Auto": "Contour auto",
+  "Editor.Outline.None": "Sans contour",
+  "Editor.Outline.Black": "Contour noir",
+  "Editor.Outline.White": "Contour blanc",
+  "Editor.Outline.Custom": "Autre contour…"
 }
