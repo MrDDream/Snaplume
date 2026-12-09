@@ -166,7 +166,7 @@ public sealed class CaptureService
         if (tooLargeToCopy) ErrorLog.Write("Copie de la capture", $"{image.Width} x {image.Height} px : trop grande, non copiée");
         if (nothingScrolled) ErrorLog.Write("Capture défilante", "Rien n'a défilé");
 
-        if (!quiet && !stop.IsCancellationRequested) ShowResult(path, copied, tooLargeToCopy, nothingScrolled);
+        if (!quiet && !stop.IsCancellationRequested) ShowResult(path, image, copied, tooLargeToCopy, nothingScrolled);
         WarnIfWorkspaceUnavailable();
     }
 
@@ -205,7 +205,7 @@ public sealed class CaptureService
     }
 
     /// <summary>Hidden window back, editor or quick panel, and a notification when nothing else shows the result.</summary>
-    private void ShowResult(string path, bool copied, bool tooLargeToCopy, bool nothingScrolled)
+    private void ShowResult(string path, PixelBuffer image, bool copied, bool tooLargeToCopy, bool nothingScrolled)
     {
         var panelShown = true;
         if (_operation.HasHiddenWindow)
@@ -228,8 +228,50 @@ public sealed class CaptureService
             _app.Tray?.ShowWarning(Loc.T("Scroll.NothingScrolledTitle"), Loc.T("Scroll.NothingScrolled", name), Open);
         else if (tooLargeToCopy)
             _app.Tray?.ShowInfo(Loc.T("Capture.Saved"), Loc.T("Capture.TooLargeToCopy", name), Open);
-        else if (!panelShown && !Settings.OpenEditorAfterCapture)
-            _app.Tray?.ShowInfo(Loc.T("Capture.Saved"), copied ? Loc.T("Capture.SavedAndCopied", name) : name, Open);
+        else if (Settings.CaptureNotification switch { "always" => true, "never" => false, _ => !panelShown && !Settings.OpenEditorAfterCapture })
+            _ = NotifyCaptureAsync(path, image, copied ? Loc.T("Capture.SavedAndCopied", name) : name);
+    }
+
+    /// <summary>
+    /// "Capture saved" with buttons: edit, copy, pin, open the folder. A notification of the system where it shows
+    /// buttons, else a small one of Snaplume in the corner of the screen.
+    /// </summary>
+    private async Task NotifyCaptureAsync(string path, PixelBuffer image, string text)
+    {
+        void Open() => _app.OpenEditor(path);
+        var others = new List<NotificationAction>
+        {
+            new(Loc.T("Notify.Copy"), () => _ = CopyFileAsync(path)),
+            new(Loc.T("Notify.Pin"), () => Pin.PinWindow.Open(path)),
+            new(Loc.T("Notify.Folder"), () => FileOps.Reveal(path)),
+        };
+        var title = Loc.T("Capture.Saved");
+        try
+        {
+            // The body of the system notification opens the editor: its buttons are the other actions.
+            if (_app.Tray != null && await _app.Tray.ShowActionsAsync(title, text, others, Open)) return;
+            Ui.CaptureToast.Show(title, text, image, others.Prepend(new NotificationAction(Loc.T("Notify.Edit"), Open)).ToList(), Open);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Notification de la capture", ex);
+            _app.Tray?.ShowInfo(title, text, Open);
+        }
+    }
+
+    /// <summary>Copies a capture again (from a notification): read from its file, it may have changed since.</summary>
+    private async Task CopyFileAsync(string path)
+    {
+        try
+        {
+            var image = await Task.Run(() => ImageIO.Load(path));
+            if (!await ClipboardCopy.CopyAsync(Platform.Clipboard, image)) _app.Tray?.ShowWarning("Snaplume", Loc.T("Pin.CopyFailed"));
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Copie depuis la notification", ex);
+            _app.Tray?.ShowError(Loc.T("Pin.CopyFailed"), ex.Message);
+        }
     }
 
     /// <summary>The capture is saved even if the clipboard is unavailable (held by another application).</summary>
@@ -259,6 +301,48 @@ public sealed class CaptureService
             image => _app.ShowQr(image))).Result;
 
     /// <summary>
+    /// Captures an area and pins it where it was taken, above the other windows (saved and copied as usual, without
+    /// the quick panel, the editor or a notification).
+    /// </summary>
+    /// <returns>The pinned window, or null if cancelled or failed.</returns>
+    public async Task<Window?> PinCaptureAsync(Window? hide = null, int settleMs = 0)
+    {
+        if (await CaptureAsync(CaptureKind.Region, 0, hide, settleMs, quiet: true) is not { } path) return null;
+        return Pin.PinWindow.Open(path, _lastRegion);
+    }
+
+    /// <summary>
+    /// Picks the color of a pixel of the screen, copies it as text in the format of the settings and adds it to the
+    /// recent colors (color dialog). A notification tells the color copied.
+    /// </summary>
+    /// <returns>The text copied, or null if cancelled or failed.</returns>
+    public async Task<string?> PickColorAsync(Window? hide = null, int settleMs = 0)
+    {
+        var format = Editor.ColorFormats.FromId(Settings.ColorPickerFormat);
+        var picked = (await PickAreaAsync(null, includeCursor: false, hide, settleMs, activateHidden: false, "Pipette", "Color.Failed",
+            image => new PickedColor(Avalonia.Media.Color.FromRgb(image.Pixels[2], image.Pixels[1], image.Pixels[0])), pointOnly: true)).Result;
+        if (picked == null) return null;
+        var text = Editor.ColorFormats.Format(picked.Color, format);
+        Settings.RecentColors = Editor.RecentColors.Add(Settings.RecentColors, picked.Color);
+        Settings.TrySave();
+        bool copied;
+        try
+        {
+            copied = await Platform.Clipboard.SetTextAsync(text);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Pipette", ex);
+            copied = false;
+        }
+        if (copied) _app.Tray?.ShowInfo(Loc.T("Color.Copied"), text);
+        else _app.Tray?.ShowWarning(Loc.T("Color.Failed"), Loc.T("Color.CopyFailed", text));
+        return copied ? text : null;
+    }
+
+    private sealed record PickedColor(Avalonia.Media.Color Color);
+
+    /// <summary>
     /// Select an area of the screen and return its image, e.g. to insert it into a capture being edited;
     /// nothing is saved or copied. <paramref name="hide"/> is hidden meanwhile, then brought back.
     /// </summary>
@@ -281,15 +365,16 @@ public sealed class CaptureService
     /// What <paramref name="use"/> returned (null if cancelled or failed); Busy when another operation was running
     /// (here, or a video choosing its area), nothing being done.
     /// </returns>
+    /// <param name="pointOnly">One pixel is picked (screen color picker).</param>
     private async Task<(T? Result, bool Busy)> PickAreaAsync<T>(string? title, bool includeCursor, Window? hide, int settleMs,
-        bool activateHidden, string logContext, string failedKey, Func<PixelBuffer, T?> use) where T : class
+        bool activateHidden, string logContext, string failedKey, Func<PixelBuffer, T?> use, bool pointOnly = false) where T : class
     {
         if (!Begin(hide, out var stop)) return (null, true);
         try
         {
             await _operation.SettleAsync(settleMs);
             if (stop.IsCancellationRequested) return (null, false);
-            var image = await PickImageOfAreaAsync(title, includeCursor, stop);
+            var image = await PickImageOfAreaAsync(title, includeCursor, stop, pointOnly);
             return (image != null ? use(image) : null, false);
         }
         catch (OperationCanceledException)
@@ -310,10 +395,10 @@ public sealed class CaptureService
     }
 
     /// <summary>The image of the area the user selects; the desktop image is released once the area is cropped.</summary>
-    private async Task<PixelBuffer?> PickImageOfAreaAsync(string? title, bool includeCursor, CancellationToken stop)
+    private async Task<PixelBuffer?> PickImageOfAreaAsync(string? title, bool includeCursor, CancellationToken stop, bool pointOnly = false)
     {
         var desktop = await Platform.Screen.CaptureDesktopAsync(includeCursor, stop);
-        if (await RegionSelectorWindow.PickAsync(desktop, title) is not PixelRect rect || rect.IsEmpty || stop.IsCancellationRequested) return null;
+        if (await RegionSelectorWindow.PickAsync(desktop, title, pointOnly) is not PixelRect rect || rect.IsEmpty || stop.IsCancellationRequested) return null;
         return desktop.Image.Crop(rect.X, rect.Y, rect.Width, rect.Height);
     }
 
@@ -384,10 +469,10 @@ public sealed class CaptureService
 
             case CaptureKind.RepeatLast when _lastRegion is PixelRect last:
                 var relative = CaptureGeometry.ToDesktop(last, desktop.Bounds);
-                return relative.IsEmpty ? await RegionSelectorWindow.PickAsync(desktop, title) : relative;
+                return relative.IsEmpty ? await RegionSelectorWindow.PickAsync(desktop, title, remember: true) : relative;
 
             default:
-                return await RegionSelectorWindow.PickAsync(desktop, title);
+                return await RegionSelectorWindow.PickAsync(desktop, title, remember: true);
         }
     }
 

@@ -13,7 +13,7 @@
                 <TextBlock Text="{l:T Scroll.Running}" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
                 <TextBlock x:Name="DetailText" Text="{l:T Scroll.StopHintZone}" FontSize="11.5" Foreground="{DynamicResource MutedTextBrush}" />
             </StackPanel>
-            <Button Classes="accent" Click="OnStop" ToolTip.Tip="{l:T Scroll.StopTip}" VerticalAlignment="Center" Focusable="False">
+            <Button Classes="accent" Click="OnStop" ToolTip.Tip="{l:T Scroll.StopTip}" AutomationProperties.Name="{l:T Scroll.StopTip}" VerticalAlignment="Center" Focusable="False">
                 <StackPanel Orientation="Horizontal">
                     <Path Classes="icon" Data="{StaticResource IconStop}" Stroke="{DynamicResource OnAccentBrush}" />
                     <TextBlock Classes="button-label" Text="{l:T Scroll.Stop}" FontWeight="SemiBold" VerticalAlignment="Center" />

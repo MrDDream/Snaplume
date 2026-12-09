@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -145,6 +146,23 @@ public partial class RecordingControlBar : Window
         RecordDot.Opacity = _paused || elapsed.Milliseconds < 500 ? 1 : 0.25;
     }
 
+    /// <summary>Shown level: falls back slowly, as a meter needle, so short peaks stay readable.</summary>
+    private double _shownLevel;
+
+    private static readonly IBrush MeterNormal = new SolidColorBrush(Color.Parse("#43A047"));
+    private static readonly IBrush MeterLoud = new SolidColorBrush(Color.Parse("#FDD835"));
+    private static readonly IBrush MeterClipping = new SolidColorBrush(Color.Parse("#E53935"));
+
+    /// <summary>Level of the microphone, 0 to 1; null hides the meter (no microphone, or the recorder cannot measure it).</summary>
+    public void SetMicrophoneLevel(double? level)
+    {
+        MicMeter.IsVisible = level != null;
+        if (level is not { } value) return;
+        _shownLevel = Math.Max(Math.Clamp(value, 0, 1), _shownLevel - 0.06);
+        MicMeterFill.Width = Math.Round(MicMeter.Width * _shownLevel);
+        MicMeterFill.Background = _shownLevel >= 0.95 ? MeterClipping : _shownLevel >= 0.8 ? MeterLoud : MeterNormal;
+    }
+
     public void SetPaused(bool paused)
     {
         _paused = paused;
@@ -152,6 +170,7 @@ public partial class RecordingControlBar : Window
         var text = Loc.T(paused ? "Recording.Resume" : "Recording.Pause");
         PauseLabel.Text = text;
         ToolTip.SetTip(PauseButton, text);
+        AutomationProperties.SetName(PauseButton, text);
         RecordDot.Opacity = 1;
     }
 
@@ -159,6 +178,7 @@ public partial class RecordingControlBar : Window
     {
         ShowRecordingButtons();
         TitleText.Text = Loc.T("Recording.Finishing");
+        MicMeter.IsVisible = false;
         PauseButton.IsEnabled = StopButton.IsEnabled = CloseButton.IsEnabled = false;
     }
 
@@ -182,6 +202,7 @@ public partial class RecordingControlBar : Window
             RecordButton.IsVisible = OptionsPanel.IsVisible = false;
             RecordingButtons.IsVisible = true;
             ToolTip.SetTip(CloseButton, Loc.T("Recording.CancelTip"));
+            AutomationProperties.SetName(CloseButton, Loc.T("Recording.CancelTip"));
         }
     }
 
@@ -221,15 +242,8 @@ public partial class RecordingControlBar : Window
 
     private static void Save(AppSettings settings)
     {
-        try
-        {
-            settings.Save();
-        }
-        catch (Exception ex)
-        {
-            // The choice still applies to this recording.
-            ErrorLog.Write("Enregistrement des paramètres", ex);
-        }
+        // The choice still applies to this recording.
+        settings.TrySave();
     }
 
     private async void OnMicrophoneMenu(object? sender, RoutedEventArgs e)

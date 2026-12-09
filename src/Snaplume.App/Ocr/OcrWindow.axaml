@@ -34,7 +34,7 @@
         <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource LineBrush}" BorderThickness="0,1,0,0" Padding="12,10">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Classes="accent" Click="OnCopy" ToolTip.Tip="{l:T Ocr.CopyTip}">
+                    <Button Classes="accent" Click="OnCopy" ToolTip.Tip="{l:T Ocr.CopyTip}" AutomationProperties.Name="{l:T Ocr.CopyTip}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconCopy}" Stroke="{DynamicResource OnAccentBrush}" />
                             <TextBlock Classes="button-label" Text="{l:T Ocr.Copy}" FontWeight="SemiBold" />

@@ -122,15 +122,8 @@ public partial class OcrWindow : Window
         if (!_ready || LanguageBox.SelectedItem is not OcrLanguage language) return;
         var settings = AppServices.Settings;
         settings.OcrLanguage = language.Tag;
-        try
-        {
-            settings.Save();
-        }
-        catch (Exception ex)
-        {
-            // Only the remembered language is lost.
-            ErrorLog.Write("Enregistrement des paramètres", ex);
-        }
+        // Only the remembered language is lost.
+        settings.TrySave();
         _ = RecognizeAsync();
     }
 

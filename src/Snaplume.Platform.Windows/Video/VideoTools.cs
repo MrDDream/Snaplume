@@ -67,7 +67,7 @@ public sealed class VideoTools : IVideoTools
         var duration = clip.OriginalDuration;
         if (end <= TimeSpan.Zero || end > duration) end = duration;
         if (start < TimeSpan.Zero) start = TimeSpan.Zero;
-        if (end - start < TimeSpan.FromMilliseconds(100)) throw new ArgumentException("The extract is too short.");
+        if (end - start < TimeSpan.FromMilliseconds(100)) throw new ArgumentException(Loc.T("Errors.ExtractTooShort"));
         clip.TrimTimeFromStart = start;
         clip.TrimTimeFromEnd = duration - end;
         var composition = new MediaComposition();
@@ -217,8 +217,8 @@ public sealed class VideoTools : IVideoTools
     private static void CheckDestination(string source, string destination)
     {
         if (string.Equals(Path.GetFullPath(source), Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("The destination is the source file.", nameof(destination));
-        if (File.Exists(destination)) throw new IOException($"{destination} already exists.");
+            throw new ArgumentException(Loc.T("Errors.SameAsSource"), nameof(destination));
+        if (File.Exists(destination)) throw new IOException(Loc.T("Errors.AlreadyExists", destination));
     }
 
     /// <summary>Removes an unfinished output (the engine may still hold it for a moment).</summary>

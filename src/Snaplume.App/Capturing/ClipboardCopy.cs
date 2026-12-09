@@ -1,3 +1,4 @@
+using Snaplume.Core;
 using Snaplume.Imaging;
 using Snaplume.Platform;
 
@@ -19,7 +20,7 @@ internal static class ClipboardCopy
     /// <exception cref="ArgumentException">The image is larger than <see cref="MaxPixels"/>.</exception>
     public static async Task<bool> CopyAsync(IImageClipboard clipboard, PixelBuffer image)
     {
-        if (IsTooLarge(image)) throw new ArgumentException($"{image.Width} x {image.Height} px : trop grande pour le presse-papiers", nameof(image));
+        if (IsTooLarge(image)) throw new ArgumentException(Loc.T("Errors.TooLargeForClipboard", image.Width, image.Height), nameof(image));
         var png = await Task.Run(() => ImageIO.EncodePng(image));
         return await clipboard.SetImageAsync(image, png);
     }

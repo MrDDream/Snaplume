@@ -1,8 +1,10 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Snaplume.Core;
+using Snaplume.Editor;
 using Snaplume.Platform;
 using Snaplume.Ui;
 
@@ -87,12 +89,17 @@ public partial class SettingsWindow : Window
         var delays = AppSettings.DelayChoices.Select(d => new ChoiceItem(d, Loc.Plural(d, "Common.Second", "Common.Seconds"))).ToList();
         DelayBox.ItemsSource = delays;
         DelayBox.SelectedItem = delays.FirstOrDefault(d => Equals(d.Value, settings.DelaySeconds)) ?? delays.First(d => Equals(d.Value, 3));
+        var notifications = AppSettings.CaptureNotifications
+            .Select(n => new ChoiceItem(n, Loc.T("Settings.Capture.Notification." + char.ToUpperInvariant(n[0]) + n[1..]))).ToList();
+        NotificationBox.ItemsSource = notifications;
+        NotificationBox.SelectedItem = notifications.First(n => Equals(n.Value, settings.CaptureNotification));
 
         SystemAudioCheck.IsChecked = settings.VideoSystemAudio;
         MicrophoneCheck.IsChecked = settings.VideoMicrophone;
         MicrophoneCheck.IsCheckedChanged += (_, _) => MicrophoneOptions.IsEnabled = MicrophoneCheck.IsChecked == true;
         MicrophoneOptions.IsEnabled = settings.VideoMicrophone;
         _ = LoadMicrophonesAsync(settings.VideoMicrophoneDevice);
+        CursorVideoCheck.IsChecked = settings.VideoShowCursor;
         ClicksCheck.IsChecked = settings.VideoShowClicks;
         ZoomCheck.IsChecked = settings.VideoClickZoom;
         var framerates = Framerates.Select(f => new ChoiceItem(f, Loc.T("Settings.Video.FramerateValue", f))).ToList();
@@ -121,6 +128,13 @@ public partial class SettingsWindow : Window
         VideoHotkey.Hotkey = Parse(settings.HotkeyVideo);
         TextHotkey.Hotkey = Parse(settings.HotkeyText);
         QrHotkey.Hotkey = Parse(settings.HotkeyQr);
+        ColorHotkey.Hotkey = Parse(settings.HotkeyColorPicker);
+        PinHotkey.Hotkey = Parse(settings.HotkeyPin);
+        // The notation itself, the same in every language: what is copied.
+        var colorFormats = Enum.GetValues<ColorFormat>()
+            .Select(f => new ChoiceItem(ColorFormats.Id(f), ColorFormats.Format(Color.FromRgb(0x29, 0xB6, 0xF6), f))).ToList();
+        ColorFormatBox.ItemsSource = colorFormats;
+        ColorFormatBox.SelectedItem = colorFormats.First(c => Equals(c.Value, ColorFormats.Id(ColorFormats.FromId(settings.ColorPickerFormat))));
         ScrollingHotkey.Hotkey = Parse(settings.HotkeyScrolling);
         PauseHotkey.Hotkey = Parse(settings.HotkeyPauseRecording);
         QuickPanelHotkey.Hotkey = Parse(settings.HotkeyQuickPanel);
@@ -204,7 +218,7 @@ public partial class SettingsWindow : Window
     private HotkeyBox[] HotkeyBoxes() =>
     [
         RegionHotkey, ScreenHotkey, WindowHotkey, RepeatHotkey, DelayedHotkey, VideoHotkey, TextHotkey,
-        QrHotkey, ScrollingHotkey, PauseHotkey, QuickPanelHotkey,
+        QrHotkey, ColorHotkey, PinHotkey, ScrollingHotkey, PauseHotkey, QuickPanelHotkey,
     ];
 
     /// <summary>The action of a shortcut box: the title of its row.</summary>
@@ -580,9 +594,11 @@ public partial class SettingsWindow : Window
         Take(s => s.StartWithSession, (s, v) => s.StartWithSession = v);
         Take(s => s.IncludeCursor, (s, v) => s.IncludeCursor = v);
         Take(s => s.DelaySeconds, (s, v) => s.DelaySeconds = v);
+        Take(s => s.CaptureNotification, (s, v) => s.CaptureNotification = v);
         Take(s => s.VideoSystemAudio, (s, v) => s.VideoSystemAudio = v);
         Take(s => s.VideoMicrophone, (s, v) => s.VideoMicrophone = v);
         Take(s => s.VideoMicrophoneDevice, (s, v) => s.VideoMicrophoneDevice = v);
+        Take(s => s.VideoShowCursor, (s, v) => s.VideoShowCursor = v);
         Take(s => s.VideoShowClicks, (s, v) => s.VideoShowClicks = v);
         Take(s => s.VideoClickZoom, (s, v) => s.VideoClickZoom = v);
         Take(s => s.VideoFramerate, (s, v) => s.VideoFramerate = v);
@@ -602,6 +618,9 @@ public partial class SettingsWindow : Window
         Take(s => s.HotkeyVideo, (s, v) => s.HotkeyVideo = v);
         Take(s => s.HotkeyText, (s, v) => s.HotkeyText = v);
         Take(s => s.HotkeyQr, (s, v) => s.HotkeyQr = v);
+        Take(s => s.HotkeyColorPicker, (s, v) => s.HotkeyColorPicker = v);
+        Take(s => s.HotkeyPin, (s, v) => s.HotkeyPin = v);
+        Take(s => s.ColorPickerFormat, (s, v) => s.ColorPickerFormat = v);
         Take(s => s.HotkeyScrolling, (s, v) => s.HotkeyScrolling = v);
         Take(s => s.HotkeyPauseRecording, (s, v) => s.HotkeyPauseRecording = v);
         Take(s => s.HotkeyQuickPanel, (s, v) => s.HotkeyQuickPanel = v);
@@ -612,6 +631,78 @@ public partial class SettingsWindow : Window
     }
 
     private void OnCancel(object? sender, RoutedEventArgs e) => Close();
+
+    /// <summary>
+    /// Settings that replace all the current ones (imported from a file, or the defaults) instead of the values of the
+    /// window; null when the window was saved normally.
+    /// </summary>
+    public AppSettings? Replacement { get; private set; }
+
+    /// <summary>Applies <paramref name="replacement"/> and closes the window, as if saved.</summary>
+    private void SaveReplacement(AppSettings replacement)
+    {
+        Replacement = replacement;
+        _saved = true;
+        Close();
+    }
+
+    private static readonly FilePickerFileType SettingsFileType = new(Loc.T("Settings.Backup.FileType")) { Patterns = ["*.json"] };
+
+    private async void OnExportSettings(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+            {
+                Title = Loc.T("Settings.Backup.Export"),
+                SuggestedFileName = "Snaplume-settings.json",
+                DefaultExtension = "json",
+                FileTypeChoices = [SettingsFileType],
+                ShowOverwritePrompt = true,
+            });
+            if (file?.TryGetLocalPath() is not { } path) return;
+            // The saved settings (what this window changes is not saved yet).
+            await File.WriteAllTextAsync(path, AppServices.Settings.ToJson());
+            await Dialogs.ShowAsync(this, Loc.T("Settings.Backup.Exported", path), Loc.T("Settings.Title"), DialogButtons.Ok, DialogIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Export des paramètres", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Settings.Backup.Failed", ex.Message), Loc.T("Settings.Title"), DialogButtons.Ok, DialogIcon.Warning);
+        }
+    }
+
+    private async void OnImportSettings(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = Loc.T("Settings.Backup.Import"),
+                FileTypeFilter = [SettingsFileType, FilePickerFileTypes.All],
+            });
+            if (files.Count == 0 || files[0].TryGetLocalPath() is not { } path) return;
+            if (new FileInfo(path).Length > AppSettings.MaxImportBytes) throw new InvalidDataException(Loc.T("Settings.Backup.Invalid"));
+            var imported = AppSettings.Imported(await File.ReadAllTextAsync(path), AppServices.Settings);
+            if (await Dialogs.ShowAsync(this, Loc.T("Settings.Backup.ImportConfirm", path), Loc.T("Settings.Title"),
+                    DialogButtons.YesNo, DialogIcon.Question, DialogResult.No) != DialogResult.Yes)
+                return;
+            SaveReplacement(imported);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Import des paramètres", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Settings.Backup.Failed", ex.Message), Loc.T("Settings.Title"), DialogButtons.Ok, DialogIcon.Warning);
+        }
+    }
+
+    private async void OnResetSettings(object? sender, RoutedEventArgs e)
+    {
+        if (await Dialogs.ShowAsync(this, Loc.T("Settings.Backup.ResetConfirm"), Loc.T("Settings.Title"),
+                DialogButtons.YesNo, DialogIcon.Warning, DialogResult.No) != DialogResult.Yes)
+            return;
+        SaveReplacement(AppSettings.Reset(AppServices.Settings));
+    }
 
     private async void OnOk(object? sender, RoutedEventArgs e)
     {
@@ -648,9 +739,11 @@ public partial class SettingsWindow : Window
         Result.StartWithSession = StartupCheck.IsChecked == true;
         Result.IncludeCursor = CursorCheck.IsChecked == true;
         Result.DelaySeconds = (DelayBox.SelectedItem as ChoiceItem)?.Value as int? ?? 3;
+        Result.CaptureNotification = (NotificationBox.SelectedItem as ChoiceItem)?.Value as string ?? "auto";
         Result.VideoSystemAudio = SystemAudioCheck.IsChecked == true;
         Result.VideoMicrophone = MicrophoneCheck.IsChecked == true;
         if (_microphonesLoaded) Result.VideoMicrophoneDevice = (MicrophoneDeviceBox.SelectedItem as ChoiceItem)?.Value as string ?? "";
+        Result.VideoShowCursor = CursorVideoCheck.IsChecked == true;
         Result.VideoShowClicks = ClicksCheck.IsChecked == true;
         // Kept as it was where the system cannot zoom (the row is disabled).
         if (ZoomRow.IsEnabled) Result.VideoClickZoom = ZoomCheck.IsChecked == true;
@@ -667,6 +760,9 @@ public partial class SettingsWindow : Window
         Result.HotkeyVideo = VideoHotkey.Hotkey.ToString();
         Result.HotkeyText = TextHotkey.Hotkey.ToString();
         Result.HotkeyQr = QrHotkey.Hotkey.ToString();
+        Result.HotkeyColorPicker = ColorHotkey.Hotkey.ToString();
+        Result.HotkeyPin = PinHotkey.Hotkey.ToString();
+        Result.ColorPickerFormat = (ColorFormatBox.SelectedItem as ChoiceItem)?.Value as string ?? "hex";
         Result.HotkeyScrolling = ScrollingHotkey.Hotkey.ToString();
         Result.HotkeyPauseRecording = PauseHotkey.Hotkey.ToString();
         Result.HotkeyQuickPanel = QuickPanelHotkey.Hotkey.ToString();

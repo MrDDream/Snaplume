@@ -100,6 +100,9 @@ internal sealed class ScreenRecording : IScreenRecording
     private VideoCodec _codec;
     private bool _stopping;
     private bool _disposed;
+    /// <summary>Opened on the first reading of <see cref="MicrophoneLevel"/> (the UI thread).</summary>
+    private MicrophoneMeter? _meter;
+    private bool _meterOpened;
 
     public ScreenRecording(RecordingOptions options, string outputPath)
     {
@@ -153,6 +156,24 @@ internal sealed class ScreenRecording : IScreenRecording
 
     public bool WebcamDropped { get; private set; }
     public bool CanPause => true;
+
+    public double? MicrophoneLevel
+    {
+        get
+        {
+            if (!_options.Microphone) return null;
+            lock (_lock)
+            {
+                if (_stopping || _disposed) return null;
+            }
+            if (!_meterOpened)
+            {
+                _meterOpened = true;
+                _meter = MicrophoneMeter.TryOpen(_options.MicrophoneDevice);
+            }
+            return _meter?.Level;
+        }
+    }
 
     public VideoCodec Codec
     {
@@ -287,6 +308,8 @@ internal sealed class ScreenRecording : IScreenRecording
         clicks?.Dispose();
         zoom?.Dispose();
         recorder?.Dispose();
+        _meter?.Dispose();
+        _meter = null;
     }
 
     /// <summary>Creates the recorder and starts writing the file. Called under the lock.</summary>
@@ -529,7 +552,7 @@ internal sealed class ScreenRecording : IScreenRecording
             },
             MouseOptions = new MouseOptions
             {
-                IsMousePointerEnabled = true,
+                IsMousePointerEnabled = settings.ShowCursor,
                 IsMouseClicksDetected = settings.ShowClicks,
             },
             VideoEncoderOptions = new VideoEncoderOptions

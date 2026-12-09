@@ -59,6 +59,9 @@ internal sealed class LinuxTray : ITray
     public void ShowError(string title, string text) =>
         _ = _notifications.ShowAsync(title, text, Notifications.Urgency.Critical, null);
 
+    public Task<bool> ShowActionsAsync(string title, string text, IReadOnlyList<NotificationAction> actions, Action? onClick = null) =>
+        _notifications.ShowActionsAsync(title, text, actions, onClick);
+
     private void Rebuild()
     {
         try

@@ -201,7 +201,7 @@ public sealed class ScrollStitcher
     /// </summary>
     private void EnsureCapacity(long needed, bool exact)
     {
-        if (needed > int.MaxValue) throw new InvalidOperationException("Stitched image too large");
+        if (needed > int.MaxValue) throw new InvalidOperationException(Core.Loc.T("Errors.StitchedTooLarge"));
         if (needed <= _body.Length) return;
         long capacity = exact ? needed : Math.Max(needed, Math.Min((long)MaxHeight * _stride, (long)_body.Length * 2));
         Array.Resize(ref _body, (int)Math.Min(int.MaxValue, capacity));

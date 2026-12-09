@@ -20,7 +20,7 @@ namespace Snaplume.Tests;
 public class AppUiTests
 {
     /// <summary>The application's colors, icons and styles, removed when disposed.</summary>
-    private sealed class Themes : IDisposable
+    internal sealed class Themes : IDisposable
     {
         private readonly ResourceInclude _colors = new(new Uri("avares://Snaplume/")) { Source = new Uri("avares://Snaplume/Themes/Colors.axaml") };
         private readonly ResourceInclude _icons = new(new Uri("avares://Snaplume/")) { Source = new Uri("avares://Snaplume/Themes/Icons.axaml") };

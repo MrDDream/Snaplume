@@ -35,16 +35,27 @@ public sealed class RegionSelectorWindow : Window
     /// them, see <see cref="PlatformFeatures.WindowDetection"/>).
     /// </summary>
     /// <param name="title">Optional prefix of the help line, e.g. "Video recording".</param>
+    /// <param name="pointOnly">Picks one pixel (screen color picker): a 1 × 1 area, the screen not dimmed.</param>
+    /// <param name="remember">
+    /// Starts with the ratio or the fixed size of the last screenshot or video area, and keeps the one chosen for the
+    /// next (an area to read or insert starts free and changes nothing).
+    /// </param>
     /// <returns>The area relative to the desktop image, or null if cancelled or if a selection is already open.</returns>
-    public static async Task<PixelRect?> PickAsync(DesktopImage desktop, string? title = null)
+    public static async Task<PixelRect?> PickAsync(DesktopImage desktop, string? title = null, bool pointOnly = false, bool remember = false)
     {
         if (_current != null) return null;
         var monitors = desktop.Monitors.Count > 0
             ? desktop.Monitors.Select(m => m.Bounds.Offset(-desktop.Bounds.X, -desktop.Bounds.Y)).ToList()
             : new List<PixelRect> { new(0, 0, desktop.Bounds.Width, desktop.Bounds.Height) };
         // List the windows under the mouse now: once shown, the selection would cover them all.
-        var windows = ListWindows(desktop, monitors);
-        var model = new SelectionModel(desktop.Image.Width, desktop.Image.Height, monitors, windows);
+        var windows = pointOnly ? EmptyWindowSnapshot.Instance : ListWindows(desktop, monitors);
+        var model = new SelectionModel(desktop.Image.Width, desktop.Image.Height, monitors, windows, pointOnly);
+        var settings = remember ? AppServices.Settings : null;
+        if (settings != null)
+        {
+            model.RatioIndex = SelectionShape.RatioIndex(settings.SelectionRatio);
+            model.FixedSize = SelectionShape.ParseSize(settings.SelectionFixedSize);
+        }
         var session = new Session(desktop, model, title);
         _current = session;
         Bitmap? bitmap = null;
@@ -74,6 +85,17 @@ public sealed class RegionSelectorWindow : Window
             session.FocusWindowUnderCursor();
 
             var picked = await result.Task;
+            if (settings != null && picked != null)
+            {
+                var ratio = SelectionShape.Ratios[model.RatioIndex].Name;
+                var size = model.FixedSize is { } fixedSize ? SelectionShape.FormatSize(fixedSize) : "";
+                if (ratio != settings.SelectionRatio || size != settings.SelectionFixedSize)
+                {
+                    settings.SelectionRatio = ratio;
+                    settings.SelectionFixedSize = size;
+                    settings.TrySave();
+                }
+            }
             return picked;
         }
         finally
@@ -154,10 +176,26 @@ public sealed class RegionSelectorWindow : Window
     {
         base.OnKeyDown(e);
         if (e.Handled) return;
+        // A fixed size being typed: the character of the key in the layout of the keyboard, else the keypad.
+        if (_session.Model.IsTypingSize)
+        {
+            var typed = e.KeySymbol is { Length: 1 } symbol ? symbol[0]
+                : e.Key is >= Key.NumPad0 and <= Key.NumPad9 ? (char)('0' + (e.Key - Key.NumPad0))
+                : e.Key == Key.Multiply ? 'x'
+                : '\0';
+            if (typed != '\0' && _session.Model.Type(typed))
+            {
+                e.Handled = true;
+                return;
+            }
+        }
         var key = e.Key switch
         {
             Key.Escape => SelectionKey.Escape,
             Key.Enter => SelectionKey.Enter,
+            Key.R => SelectionKey.R,
+            Key.S => SelectionKey.S,
+            Key.Back => SelectionKey.Backspace,
             Key.F => SelectionKey.F,
             Key.A => SelectionKey.A,
             Key.Left => SelectionKey.Left,

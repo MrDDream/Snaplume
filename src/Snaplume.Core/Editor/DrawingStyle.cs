@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Media;
+using Snaplume.Imaging;
 
 namespace Snaplume.Editor;
 
@@ -7,10 +8,13 @@ namespace Snaplume.Editor;
 /// Style settings of the drawing tools. Each annotation kind only uses some of them:
 /// <see cref="Fill"/> is the fill of rectangles and ellipses or the white background of texts,
 /// <see cref="Heads"/> is for arrows, <see cref="Shape"/> and <see cref="Letters"/> for numbered bullets,
-/// <see cref="Zoom"/> and <see cref="Lens"/> for magnifiers (whose connector line is <see cref="Fill"/>).
+/// <see cref="Zoom"/> and <see cref="Lens"/> for magnifiers (whose connector line is <see cref="Fill"/>),
+/// <see cref="Redact"/> for hidden areas, <see cref="Opacity"/> for the kinds that can fade (<see cref="Annotation.UsesOpacity"/>),
+/// <see cref="FontName"/>, <see cref="Bold"/>, <see cref="Italic"/>, <see cref="Align"/> and <see cref="Outline"/> for texts.
 /// </summary>
 public sealed record DrawingStyle(Color Color, double Thickness, bool Fill, double FontSize, ArrowHeads Heads, StepShape Shape, bool Letters,
-    double Zoom = 2, MagnifierShape Lens = MagnifierShape.Circle)
+    double Zoom = 2, MagnifierShape Lens = MagnifierShape.Circle, double Opacity = 1, RedactMode Redact = RedactMode.Pixelate,
+    string FontName = "", bool Bold = false, bool Italic = false, TextAlign Align = TextAlign.Start, Color? Outline = null)
 {
     public static readonly DrawingStyle Default = new(Colors.Red, 4, false, 24, ArrowHeads.End, StepShape.Circle, false);
 
@@ -20,8 +24,12 @@ public sealed record DrawingStyle(Color Color, double Thickness, bool Fill, doub
     {
         annotation.Color = Color;
         annotation.Thickness = Thickness;
+        annotation.Opacity = Annotation.UsesOpacity(annotation.Kind) ? Opacity : 1;
         switch (annotation)
         {
+            case PixelateAnnotation pixelate:
+                pixelate.Mode = Redact;
+                break;
             case ArrowAnnotation arrow:
                 arrow.Heads = Heads;
                 break;
@@ -34,6 +42,11 @@ public sealed record DrawingStyle(Color Color, double Thickness, bool Fill, doub
             case TextAnnotation text:
                 text.HasBackground = Fill;
                 text.FontSize = FontSize;
+                text.FontName = FontName;
+                text.Bold = Bold;
+                text.Italic = Italic;
+                text.Align = Align;
+                text.OutlineColor = Outline;
                 break;
             case StepAnnotation step:
                 step.Shape = Shape;
@@ -57,12 +70,18 @@ public sealed record DrawingStyle(Color Color, double Thickness, bool Fill, doub
     {
         if (annotation is StampAnnotation) return null;
         var style = (fallback ?? Default) with { Color = annotation.Color, Thickness = annotation.Thickness };
+        if (Annotation.UsesOpacity(annotation.Kind)) style = style with { Opacity = annotation.Opacity };
         return annotation switch
         {
+            PixelateAnnotation pixelate => style with { Redact = pixelate.Mode },
             ArrowAnnotation arrow => style with { Heads = arrow.Heads },
             RectangleAnnotation rectangle => style with { Fill = rectangle.Filled },
             EllipseAnnotation ellipse => style with { Fill = ellipse.Filled },
-            TextAnnotation text => style with { Fill = text.HasBackground, FontSize = text.FontSize },
+            TextAnnotation text => style with
+            {
+                Fill = text.HasBackground, FontSize = text.FontSize, FontName = text.FontName, Bold = text.Bold, Italic = text.Italic,
+                Align = text.Align, Outline = text.OutlineColor,
+            },
             StepAnnotation step => style with { Shape = step.Shape, Letters = step.Letters },
             MagnifierAnnotation magnifier => style with { Zoom = magnifier.Zoom, Lens = magnifier.LensShape, Fill = magnifier.Connector },
             _ => style,
@@ -73,11 +92,17 @@ public sealed record DrawingStyle(Color Color, double Thickness, bool Fill, doub
     public DrawingStyle Merge(EditorTool tool, DrawingStyle source)
     {
         var style = this with { Color = source.Color, Thickness = source.Thickness };
+        if (Annotation.UsesOpacity(tool)) style = style with { Opacity = source.Opacity };
         return tool switch
         {
+            EditorTool.Pixelate => style with { Redact = source.Redact },
             EditorTool.Arrow => style with { Heads = source.Heads },
             EditorTool.Rectangle or EditorTool.Ellipse => style with { Fill = source.Fill },
-            EditorTool.Text => style with { Fill = source.Fill, FontSize = source.FontSize },
+            EditorTool.Text => style with
+            {
+                Fill = source.Fill, FontSize = source.FontSize, FontName = source.FontName, Bold = source.Bold, Italic = source.Italic,
+                Align = source.Align, Outline = source.Outline,
+            },
             EditorTool.Step => style with { Shape = source.Shape, Letters = source.Letters },
             EditorTool.Magnifier => style with { Zoom = source.Zoom, Lens = source.Lens, Fill = source.Fill },
             _ => style,

@@ -40,6 +40,11 @@ internal static class RecordingPipeline
     public const string ZoomElement = "zoom";
     /// <summary>Name of the microphone source, whose device is set after parsing (the name comes from the sound server).</summary>
     public const string MicrophoneElement = "mic";
+    /// <summary>Name of the level element measuring the microphone (its messages feed the meter of the control bar).</summary>
+    public const string LevelElement = "miclevel";
+    /// <summary>The level of the microphone is measured every 100 ms.</summary>
+    private const string Level = "level name=" + LevelElement + " interval=100000000 post-messages=true";
+
     /// <summary>Name of the mp4mux element, whose faststart-file is set after parsing.</summary>
     public const string MuxElement = "mux";
 
@@ -65,7 +70,7 @@ internal static class RecordingPipeline
     /// </param>
     public static string Build(RecordingSource source, int framerate, string videoEncoder, string? audioEncoder,
         bool systemAudio, bool microphone, WebcamPlacement? webcam, int outputWidth, int outputHeight, bool clickZoom = false,
-        RecordingEncoding? encoding = null)
+        RecordingEncoding? encoding = null, bool meterMicrophone = false)
     {
         encoding ??= RecordingEncoding.Default;
         var f = CultureInfo.InvariantCulture;
@@ -118,15 +123,21 @@ internal static class RecordingPipeline
             // provide-clock=false: the pipeline keeps the system clock, which the screen source follows too.
             const string system = "pulsesrc device=@DEFAULT_MONITOR@ provide-clock=false do-timestamp=true";
             const string mic = "pulsesrc provide-clock=false do-timestamp=true name=" + MicrophoneElement;
+            // The meter measures the microphone alone, before it is mixed with the sound of the computer.
+            string micLevel = meterMicrophone ? $" ! {Level}" : "";
             if (systemAudio && microphone)
             {
                 d.Append(f, $"audiomixer name=mix ! audioconvert ! {audioEncoderChain} ! queue ! mux. ");
                 d.Append(f, $"{system} ! {normalize} ! queue ! mix. ");
-                d.Append(f, $"{mic} ! {normalize} ! queue ! mix. ");
+                d.Append(f, $"{mic} ! {normalize}{micLevel} ! queue ! mix. ");
+            }
+            else if (microphone)
+            {
+                d.Append(f, $"{mic} ! {normalize}{micLevel} ! {audioEncoderChain} ! queue ! mux. ");
             }
             else
             {
-                d.Append(f, $"{(systemAudio ? system : mic)} ! {normalize} ! {audioEncoderChain} ! queue ! mux. ");
+                d.Append(f, $"{system} ! {normalize} ! {audioEncoderChain} ! queue ! mux. ");
             }
         }
         return d.ToString().TrimEnd();

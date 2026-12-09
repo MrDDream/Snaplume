@@ -56,8 +56,9 @@ public sealed class CaptureItem : INotifyPropertyChanged
         get
         {
             var date = Created.ToString("g", Loc.Culture);
-            if (IsVideo) return $"{date}  •  {Loc.T("Gallery.VideoSize", Length / (1024.0 * 1024))}";
-            return string.IsNullOrEmpty(_dimensions) ? date : $"{date}  •  {_dimensions}";
+            var size = IsVideo ? Loc.T("Gallery.VideoSize", Length / (1024.0 * 1024)) : _dimensions;
+            // The size never splits: on small thumbnails it goes whole to a second line.
+            return string.IsNullOrEmpty(size) ? date : $"{date}  •  {size.Replace(' ', '\u00A0')}";
         }
     }
 
@@ -67,6 +68,20 @@ public sealed class CaptureItem : INotifyPropertyChanged
         set
         {
             _thumbnail = value;
+            OnPropertyChanged();
+        }
+    }
+
+    private bool _favorite;
+
+    /// <summary>Marked as a favorite (an empty file in the sidecar folder, see <see cref="Editor.SidecarFiles"/>).</summary>
+    public bool IsFavorite
+    {
+        get => _favorite;
+        set
+        {
+            if (value == _favorite) return;
+            _favorite = value;
             OnPropertyChanged();
         }
     }

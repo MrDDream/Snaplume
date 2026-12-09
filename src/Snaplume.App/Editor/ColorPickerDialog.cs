@@ -3,14 +3,16 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Automation;
 using Avalonia.Media.Immutable;
 using Snaplume.Core;
 
 namespace Snaplume.Editor;
 
 /// <summary>
-/// Choice of a color (opaque): basic colors, a saturation/brightness area with a hue bar, and the hexadecimal
-/// code. Replaces the Windows color dialog of older versions, the same on every system.
+/// Choice of a color (opaque): basic colors, the colors chosen last, a saturation/brightness area with a hue bar, the
+/// hexadecimal code and, in the editor, a color taken from the image. Replaces the Windows color dialog of older
+/// versions, the same on every system.
 /// </summary>
 public sealed class ColorPickerDialog : Window
 {
@@ -32,8 +34,12 @@ public sealed class ColorPickerDialog : Window
     private bool _syncing;
     private Color _color;
     private bool _accepted;
+    /// <summary>Closed to take a color from the image: <see cref="PickAsync"/> opens the dialog again with it.</summary>
+    private bool _eyedropper;
 
-    private ColorPickerDialog(Color current)
+    /// <param name="current">The color before the dialog (shown beside the new one).</param>
+    /// <param name="shown">The new color shown when it opens (a color taken from the image, else <paramref name="current"/>).</param>
+    private ColorPickerDialog(Color current, Color shown, bool canPickFromImage)
     {
         Title = Loc.T("Editor.ColorPicker.Title");
         SizeToContent = SizeToContent.WidthAndHeight;
@@ -43,25 +49,7 @@ public sealed class ColorPickerDialog : Window
         FlowDirection = Loc.IsRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
 
         var basic = new WrapPanel { Width = 8 * 26, Margin = new Thickness(0, 4, 0, 0) };
-        foreach (var hex in BasicColors)
-        {
-            var color = HexColor.Parse(hex);
-            var swatch = new Button
-            {
-                Width = 22,
-                Height = 22,
-                Margin = new Thickness(0, 0, 4, 4),
-                Padding = default,
-                Focusable = false,
-                Background = new ImmutableSolidColorBrush(color),
-                BorderBrush = new ImmutableSolidColorBrush(Color.FromArgb(0x40, 0, 0, 0)),
-                BorderThickness = new Thickness(1),
-            };
-            swatch.Classes.Add("swatch");
-            ToolTip.SetTip(swatch, hex);
-            swatch.Click += (_, _) => SetColor(color, fromSpectrum: false);
-            basic.Children.Add(swatch);
-        }
+        foreach (var hex in BasicColors) basic.Children.Add(Swatch(HexColor.Parse(hex)));
 
         _spectrum.Width = 220;
         _spectrum.Height = 160;
@@ -112,6 +100,14 @@ public sealed class ColorPickerDialog : Window
                 basic,
             },
         };
+        var recent = RecentColors.Read(AppServices.Settings.RecentColors);
+        if (recent.Count > 0)
+        {
+            var row = new WrapPanel { Width = 8 * 26, Margin = new Thickness(0, 4, 0, 0) };
+            foreach (var color in recent) row.Children.Add(Swatch(color));
+            left.Children.Add(new TextBlock { Text = Loc.T("Editor.ColorPicker.Recent"), FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 10, 0, 4) });
+            left.Children.Add(row);
+        }
         var right = new StackPanel
         {
             Margin = new Thickness(20, 0, 0, 0),
@@ -132,6 +128,7 @@ public sealed class ColorPickerDialog : Window
                         _hexBox,
                     },
                 },
+                EyedropperButton(canPickFromImage),
             },
         };
         var buttons = new StackPanel
@@ -148,18 +145,90 @@ public sealed class ColorPickerDialog : Window
         body.Children.Add(new StackPanel { Orientation = Orientation.Horizontal, Children = { left, right } });
         Content = body;
 
-        SetColor(Color.FromRgb(current.R, current.G, current.B), fromSpectrum: false);
+        SetColor(Color.FromRgb(shown.R, shown.G, shown.B), fromSpectrum: false);
         Opened += (_, _) => _hexBox.Focus();
+    }
+
+    private Button Swatch(Color color)
+    {
+        var swatch = new Button
+        {
+            Width = 22,
+            Height = 22,
+            Margin = new Thickness(0, 0, 4, 4),
+            Padding = default,
+            Focusable = false,
+            Background = new ImmutableSolidColorBrush(color),
+            BorderBrush = new ImmutableSolidColorBrush(Color.FromArgb(0x40, 0, 0, 0)),
+            BorderThickness = new Thickness(1),
+        };
+        swatch.Classes.Add("swatch");
+        var name = ColorFormats.Format(color, ColorFormat.Hex);
+        ToolTip.SetTip(swatch, name);
+        AutomationProperties.SetName(swatch, name);
+        swatch.Click += (_, _) => SetColor(color, fromSpectrum: false);
+        return swatch;
+    }
+
+    private static Avalonia.Controls.Shapes.Path IconPath(string key)
+    {
+        var icon = new Avalonia.Controls.Shapes.Path { [!Avalonia.Controls.Shapes.Path.DataProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension(key) };
+        icon.Classes.Add("icon");
+        return icon;
+    }
+
+    /// <summary>Takes a color from the image being edited: the dialog closes meanwhile (it would cover the image).</summary>
+    private Control EyedropperButton(bool enabled)
+    {
+        var button = new Button
+        {
+            Margin = new Thickness(0, 12, 0, 0),
+            IsVisible = enabled,
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 8,
+                Children =
+                {
+                    IconPath("IconEyedropper"),
+                    new TextBlock { Text = Loc.T("Editor.ColorPicker.Eyedropper"), VerticalAlignment = VerticalAlignment.Center },
+                },
+            },
+        };
+        button.Click += (_, _) =>
+        {
+            _eyedropper = true;
+            Close();
+        };
+        return button;
     }
 
     private static TextBlock Label(string text) => new() { Text = text, FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 0, 0, 4) };
 
-    /// <summary>Asks for a color; null when cancelled.</summary>
-    public static async Task<Color?> PickAsync(Window owner, Color current)
+    /// <summary>Asks for a color; null when cancelled. The color chosen goes first in the recent colors.</summary>
+    /// <param name="pickFromImage">
+    /// Takes a color from the image of the owner (null when cancelled); the dialog then offers it. Without it, the
+    /// dialog has no eyedropper.
+    /// </param>
+    public static async Task<Color?> PickAsync(Window owner, Color current, Func<Task<Color?>>? pickFromImage = null)
     {
-        var dialog = new ColorPickerDialog(current);
-        await dialog.ShowDialog(owner);
-        return dialog._accepted ? dialog._color : null;
+        var shown = current;
+        while (true)
+        {
+            var dialog = new ColorPickerDialog(current, shown, pickFromImage != null);
+            await dialog.ShowDialog(owner);
+            if (dialog._eyedropper && pickFromImage != null)
+            {
+                // Cancelled: the dialog comes back with the color it showed.
+                shown = await pickFromImage() ?? dialog._color;
+                continue;
+            }
+            if (!dialog._accepted) return null;
+            var settings = AppServices.Settings;
+            settings.RecentColors = RecentColors.Add(settings.RecentColors, dialog._color);
+            settings.TrySave();
+            return dialog._color;
+        }
     }
 
     private void SetColor(Color color, bool fromSpectrum, bool fromText = false)

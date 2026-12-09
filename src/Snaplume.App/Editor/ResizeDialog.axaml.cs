@@ -239,15 +239,8 @@ public partial class ResizeDialog : Window
     {
         var settings = AppServices.Settings;
         settings.EditorCanvasBackground = HexColor.Format(CanvasBackground);
-        try
-        {
-            settings.Save();
-        }
-        catch (Exception ex)
-        {
-            // The choice still applies until Snaplume quits.
-            ErrorLog.Write("Enregistrement des paramètres", ex);
-        }
+        // The choice still applies until Snaplume quits.
+        settings.TrySave();
     }
 
     // ---- Stretch ----

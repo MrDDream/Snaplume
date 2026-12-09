@@ -43,6 +43,7 @@ public partial class EditorWindow : Window
     private static readonly double[] FontSizes = { 10, 12, 14, 16, 20, 24, 32, 40, 48, 64, 80 };
     /// <summary>Zoom factors of the magnifier offered in the properties bar.</summary>
     private static readonly double[] LensZooms = { 1.5, 2, 2.5, 3, 4 };
+    private static readonly double[] Opacities = { 1, 0.85, 0.7, 0.5, 0.3 };
 
     /// <summary>Colors offered for the background of the image effects; transparent stays see-through in PNG only.</summary>
     private static readonly (Color Color, string Name)[] EffectBackgrounds =
@@ -106,6 +107,8 @@ public partial class EditorWindow : Window
     };
     // Same order as the MagnifierShape enum.
     private static readonly string[] LensShapeNames = { Loc.T("Editor.Lens.Circle"), Loc.T("Editor.Lens.RoundedRect") };
+    /// <summary>In the order of <see cref="RedactMode"/>.</summary>
+    private static readonly string[] RedactModeNames = { Loc.T("Editor.Redact.Pixelate"), Loc.T("Editor.Redact.Blur"), Loc.T("Editor.Redact.Solid") };
 
     private static readonly Dictionary<EditorTool, string> PresetTitles = new()
     {
@@ -140,7 +143,7 @@ public partial class EditorWindow : Window
 
     private readonly EditorDocument _document = null!;
     /// <summary>Last color used with each tool (yellow highlighter, red arrows...).</summary>
-    private readonly Dictionary<EditorTool, Color> _toolColors = new() { [EditorTool.Highlight] = Palette[2].Color };
+    private readonly Dictionary<EditorTool, Color> _toolColors = new() { [EditorTool.Highlight] = Palette[2].Color, [EditorTool.Pixelate] = Colors.Black };
     private bool _ready;
     private bool _syncingUi;
     /// <summary>Kind of annotation the properties bar currently edits (selection or next drawn).</summary>
@@ -155,7 +158,7 @@ public partial class EditorWindow : Window
     private TextAnnotation? _editingText;
     /// <summary>Document before the text edit, recorded as one undo step if the text or its style changed.</summary>
     private EditorDocument.Snapshot? _textCheckpoint;
-    private (string Text, Color Color, double FontSize, bool HasBackground) _textBefore;
+    private (string Text, DrawingStyle? Style) _textBefore;
 
     // Arrow-key moves of the same annotation, with nothing else in between, make one undo step.
     private Annotation? _nudged;
@@ -259,9 +262,11 @@ public partial class EditorWindow : Window
         ExportButton.Click += (_, _) => _ = ExportAsync();
         PrintButton.Click += (_, _) => _ = PrintAsync();
         EmailButton.Click += (_, _) => _ = EmailAsync();
+        PinButton.Click += (_, _) => PinImage();
         UndoButton.Click += (_, _) => Undo();
         RedoButton.Click += (_, _) => Redo();
         ReadTextButton.Click += (_, _) => ReadText();
+        AutoRedactButton.Click += async (_, _) => await HideSensitiveDataAsync();
         ResizeButton.Click += (_, _) => _ = ResizeAsync();
         RotateRightItem.Click += (_, _) => Transform(() => _document.Rotate(clockwise: true), RotateRightItem);
         RotateLeftItem.Click += (_, _) => Transform(() => _document.Rotate(clockwise: false), RotateLeftItem);
@@ -275,13 +280,39 @@ public partial class EditorWindow : Window
         DeleteButton.Click += (_, _) => DeleteSelected();
         CustomColorButton.Click += async (_, _) =>
         {
-            if (await ColorPickerDialog.PickAsync(this, AnnotCanvas.CurrentStyle.Color) is Color color) SetCurrentColor(color, applyToSelection: true);
+            if (await ColorPickerDialog.PickAsync(this, AnnotCanvas.CurrentStyle.Color, PickColorFromImageAsync) is Color color) SetCurrentColor(color, applyToSelection: true);
         };
         ThicknessBox.SelectionChanged += (_, _) => OnThicknessChanged();
         FontSizeBox.SelectionChanged += (_, _) => OnFontSizeChanged();
         VariantBox.SelectionChanged += (_, _) => OnVariantChanged();
         LensZoomBox.SelectionChanged += (_, _) => OnLensZoomChanged();
+        OpacityBox.ItemsSource = Opacities.Select(o => o.ToString("P0", Loc.Culture)).ToList();
+        OpacityBox.SelectionChanged += (_, _) => OnOpacityChanged();
         FillBox.IsCheckedChanged += (_, _) => OnFillChanged();
+        TextAlignBox.ItemsSource = new[] { Loc.T("Editor.Align.Start"), Loc.T("Editor.Align.Center"), Loc.T("Editor.Align.End") };
+        TextAlignBox.SelectionChanged += (_, _) =>
+        {
+            if (_ready && !_syncingUi && TextAlignBox.SelectedIndex >= 0) ChangeTextStyle(s => s with { Align = (TextAlign)TextAlignBox.SelectedIndex });
+        };
+        OutlineBox.ItemsSource = new[]
+        {
+            Loc.T("Editor.Outline.Auto"), Loc.T("Editor.Outline.None"), Loc.T("Editor.Outline.Black"), Loc.T("Editor.Outline.White"),
+            Loc.T("Editor.Outline.Custom"),
+        };
+        OutlineBox.SelectionChanged += (_, _) => _ = OnOutlineChangedAsync();
+        BoldToggle.IsCheckedChanged += (_, _) =>
+        {
+            if (_ready && !_syncingUi) ChangeTextStyle(s => s with { Bold = BoldToggle.IsChecked == true });
+        };
+        ItalicToggle.IsCheckedChanged += (_, _) =>
+        {
+            if (_ready && !_syncingUi) ChangeTextStyle(s => s with { Italic = ItalicToggle.IsChecked == true });
+        };
+        FontNameBox.SelectionChanged += (_, _) =>
+        {
+            if (_ready && !_syncingUi && FontNameBox.SelectedIndex >= 0)
+                ChangeTextStyle(s => s with { FontName = FontNameBox.SelectedIndex == 0 ? "" : (string)FontNameBox.SelectedItem! });
+        };
         StampSizeSlider.ValueChanged += (_, e) =>
         {
             if (!_ready) return;
@@ -373,6 +404,7 @@ public partial class EditorWindow : Window
         };
         swatch.Classes.Add("swatch");
         ToolTip.SetTip(swatch, name);
+        AutomationProperties.SetName(swatch, name);
         swatch.Click += (_, _) => click();
         return swatch;
     }
@@ -429,16 +461,21 @@ public partial class EditorWindow : Window
         var kind = selected?.Kind ?? (tool is EditorTool.Select or EditorTool.Crop ? null : tool);
         _contextKind = kind;
 
-        ColorSection.IsVisible = kind is not (null or EditorTool.Pixelate or EditorTool.Spotlight or EditorTool.Stamp);
-        ThicknessSection.IsVisible = kind is not (null or EditorTool.Text or EditorTool.Spotlight or EditorTool.Highlight or EditorTool.Stamp);
+        // A hidden area has a color only as a solid box.
+        ColorSection.IsVisible = kind is not (null or EditorTool.Pixelate or EditorTool.Spotlight or EditorTool.Stamp)
+                                 || (kind == EditorTool.Pixelate && AnnotCanvas.CurrentStyle.Redact == RedactMode.Solid);
+        OpacitySection.IsVisible = kind is { } faded && Annotation.UsesOpacity(faded);
+        ThicknessSection.IsVisible = kind is not (null or EditorTool.Text or EditorTool.Spotlight or EditorTool.Highlight or EditorTool.Stamp)
+                                     && !(kind == EditorTool.Pixelate && AnnotCanvas.CurrentStyle.Redact == RedactMode.Solid);
         ThicknessLabel.Text = kind switch
         {
-            EditorTool.Pixelate => Loc.T("Editor.PixelSize"),
+            EditorTool.Pixelate => Loc.T(AnnotCanvas.CurrentStyle.Redact == RedactMode.Blur ? "Editor.BlurStrength" : "Editor.PixelSize"),
             EditorTool.Step => Loc.T("Editor.Size"),
             _ => Loc.T("Editor.Thickness"),
         };
         FontSection.IsVisible = kind == EditorTool.Text;
         LensZoomSection.IsVisible = kind == EditorTool.Magnifier;
+        AutoRedactSection.IsVisible = tool == EditorTool.Pixelate && selected == null;
         FillSection.IsVisible = kind is EditorTool.Rectangle or EditorTool.Ellipse or EditorTool.Text or EditorTool.Step or EditorTool.Magnifier;
         FillBox.Content = kind switch
         {
@@ -447,18 +484,24 @@ public partial class EditorWindow : Window
             EditorTool.Magnifier => Loc.T("Editor.Connector"),
             _ => Loc.T("Editor.Fill"),
         };
-        VariantSection.IsVisible = kind is EditorTool.Arrow or EditorTool.Step or EditorTool.Magnifier;
-        if (kind != _variantKind && kind is EditorTool.Arrow or EditorTool.Step or EditorTool.Magnifier)
+        VariantSection.IsVisible = kind is EditorTool.Arrow or EditorTool.Step or EditorTool.Magnifier or EditorTool.Pixelate;
+        if (kind != _variantKind && kind is EditorTool.Arrow or EditorTool.Step or EditorTool.Magnifier or EditorTool.Pixelate)
         {
             _syncingUi = true;
             try
             {
                 _variantKind = kind;
-                VariantLabel.Text = kind == EditorTool.Arrow ? Loc.T("Editor.ArrowHeads") : Loc.T("Editor.Shape");
+                VariantLabel.Text = kind switch
+                {
+                    EditorTool.Arrow => Loc.T("Editor.ArrowHeads"),
+                    EditorTool.Pixelate => Loc.T("Editor.RedactMode"),
+                    _ => Loc.T("Editor.Shape"),
+                };
                 VariantBox.ItemsSource = kind switch
                 {
                     EditorTool.Arrow => ArrowHeadNames,
                     EditorTool.Magnifier => LensShapeNames,
+                    EditorTool.Pixelate => RedactModeNames,
                     _ => StepShapeNames,
                 };
             }
@@ -491,7 +534,19 @@ public partial class EditorWindow : Window
             if (_contextKind == EditorTool.Arrow) VariantBox.SelectedIndex = (int)style.Heads;
             else if (_contextKind == EditorTool.Step) VariantBox.SelectedIndex = (int)style.Shape;
             else if (_contextKind == EditorTool.Magnifier) VariantBox.SelectedIndex = (int)style.Lens;
+            else if (_contextKind == EditorTool.Pixelate) VariantBox.SelectedIndex = (int)style.Redact;
             LensZoomBox.SelectedIndex = Array.IndexOf(LensZooms, style.Zoom);
+            OpacityBox.SelectedIndex = NearestIndex(Opacities, style.Opacity);
+            if (_contextKind == EditorTool.Text)
+            {
+                ShowFontNames(style.FontName);
+                BoldToggle.IsChecked = style.Bold;
+                ItalicToggle.IsChecked = style.Italic;
+                TextAlignBox.SelectedIndex = (int)style.Align;
+                OutlineBox.SelectedIndex = OutlineIndex(style.Outline);
+                // The outline is around the letters, not around the white box.
+                OutlineBox.IsEnabled = !style.Fill;
+            }
         }
         finally
         {
@@ -522,8 +577,7 @@ public partial class EditorWindow : Window
         {
             // Recorded with the text itself when the edit ends.
             updated.ApplyTo(_editingText);
-            _textEditor.Foreground = new ImmutableSolidColorBrush(_editingText.Color);
-            _textEditor.FontSize = _editingText.FontSize;
+            StyleTextEditor(_textEditor, _editingText);
         }
         else
         {
@@ -547,6 +601,104 @@ public partial class EditorWindow : Window
         AnnotCanvas.Focus();
     }
 
+    /// <summary>Pins the image as it is now (with its annotations and effects) above the other windows.</summary>
+    private void PinImage()
+    {
+        EndTextEdit();
+        try
+        {
+            Pin.PinWindow.Open(_document.FilePath, _document.Flatten());
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Épingler depuis l'éditeur", ex);
+            App.Instance.Tray?.ShowError(Loc.T("Pin.Failed"), ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// The eyedropper of the color dialog: the next click on the image gives the color seen there. The hint says how;
+    /// the dialog comes back once done.
+    /// </summary>
+    private async Task<Color?> PickColorFromImageAsync()
+    {
+        var hint = ToolHint.Text;
+        ToolHint.Text = Loc.T("Editor.EyedropperHint");
+        AnnotCanvas.Focus();
+        try
+        {
+            if (await AnnotCanvas.PickPointAsync() is not Point p) return null;
+            return _document.ColorAt((int)Math.Floor(p.X), (int)Math.Floor(p.Y));
+        }
+        finally
+        {
+            ToolHint.Text = hint;
+        }
+    }
+
+    /// <summary>Outlines offered for texts: automatic, none, black, white (the order of <see cref="OutlineBox"/>), then any other color.</summary>
+    private static readonly Color?[] Outlines = { null, Colors.Transparent, Colors.Black, Colors.White };
+
+    private static int OutlineIndex(Color? outline) => outline switch
+    {
+        { A: 0 } => 1,
+        _ when Array.IndexOf(Outlines, outline) is var index and >= 0 => index,
+        _ => Outlines.Length,
+    };
+
+    private async Task OnOutlineChangedAsync()
+    {
+        if (!_ready || _syncingUi || OutlineBox.SelectedIndex < 0) return;
+        int index = OutlineBox.SelectedIndex;
+        if (index < Outlines.Length)
+        {
+            ChangeTextStyle(s => s with { Outline = Outlines[index] });
+            return;
+        }
+        var current = AnnotCanvas.CurrentStyle.Outline is { A: > 0 } chosen ? chosen : Colors.Black;
+        if (await ColorPickerDialog.PickAsync(this, current, PickColorFromImageAsync) is Color color) ChangeTextStyle(s => s with { Outline = color });
+        // Cancelled: the list shows the outline again.
+        ShowStyle();
+    }
+
+    private void ChangeTextStyle(Func<DrawingStyle, DrawingStyle> change)
+    {
+        ChangeStyle(change);
+        if (_textEditor != null) _textEditor.Focus();
+        else AnnotCanvas.Focus();
+    }
+
+    /// <summary>
+    /// Fonts of the system, read the first time the text options are shown (there can be hundreds). The first entry is
+    /// the default font; a font missing here but used by a text is added, so that the text still shows its name.
+    /// </summary>
+    private void ShowFontNames(string current)
+    {
+        _fontNames ??= SystemFontNames();
+        var names = _fontNames;
+        if (current.Length > 0 && !names.Contains(current, StringComparer.Ordinal)) names = names.Append(current).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+        var items = new List<string> { Loc.T("Editor.Font.Default") };
+        items.AddRange(names);
+        if (FontNameBox.ItemsSource is not List<string> shown || !shown.SequenceEqual(items)) FontNameBox.ItemsSource = items;
+        FontNameBox.SelectedIndex = current.Length == 0 ? 0 : items.IndexOf(current, 1);
+    }
+
+    private List<string>? _fontNames;
+
+    private static List<string> SystemFontNames()
+    {
+        try
+        {
+            return FontManager.Current.SystemFonts.Select(f => f.Name).Where(TextAnnotation.IsValidFontName)
+                .Where(n => n.Length > 0).Distinct(StringComparer.Ordinal).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Liste des polices", ex);
+            return new List<string>();
+        }
+    }
+
     private void OnFontSizeChanged()
     {
         if (!_ready || _syncingUi || FontSizeBox.SelectedIndex < 0) return;
@@ -563,7 +715,32 @@ public partial class EditorWindow : Window
         if (_contextKind == EditorTool.Arrow) ChangeStyle(s => s with { Heads = (ArrowHeads)index });
         else if (_contextKind == EditorTool.Step) ChangeStyle(s => s with { Shape = (StepShape)index });
         else if (_contextKind == EditorTool.Magnifier) ChangeStyle(s => s with { Lens = (MagnifierShape)index });
+        else if (_contextKind == EditorTool.Pixelate)
+        {
+            ChangeStyle(s => s with { Redact = (RedactMode)index });
+            // The color (solid box) or the strength (blur, pixels) is shown instead.
+            UpdateContext();
+        }
         AnnotCanvas.Focus();
+    }
+
+    private void OnOpacityChanged()
+    {
+        if (!_ready || _syncingUi || OpacityBox.SelectedIndex < 0) return;
+        double opacity = Opacities[OpacityBox.SelectedIndex];
+        ChangeStyle(s => s with { Opacity = opacity });
+        AnnotCanvas.Focus();
+    }
+
+    /// <summary>The entry closest to <paramref name="value"/> (a value typed in a file may not be in the list).</summary>
+    private static int NearestIndex(double[] values, double value)
+    {
+        int best = 0;
+        for (int i = 1; i < values.Length; i++)
+        {
+            if (Math.Abs(values[i] - value) < Math.Abs(values[best] - value)) best = i;
+        }
+        return best;
     }
 
     private void OnLensZoomChanged()
@@ -581,6 +758,7 @@ public partial class EditorWindow : Window
         // Letters for the bullets; fill for the shapes, white background for the texts (also the one being typed).
         if (_contextKind == EditorTool.Step) ChangeStyle(s => s with { Letters = fill });
         else ChangeStyle(s => s with { Fill = fill });
+        if (_contextKind == EditorTool.Text) OutlineBox.IsEnabled = !fill;
     }
 
     // ---- Stamps ----
@@ -608,6 +786,7 @@ public partial class EditorWindow : Window
                 };
                 button.Classes.Add("flat");
                 ToolTip.SetTip(button, stamp.Name);
+                AutomationProperties.SetName(button, stamp.Name);
                 var id = stamp.Id;
                 button.Click += (_, _) =>
                 {
@@ -687,6 +866,7 @@ public partial class EditorWindow : Window
         apply.Classes.Add("tile");
         apply[!BackgroundProperty] = new DynamicResourceExtension("TileBrush");
         ToolTip.SetTip(apply, preset.Description);
+        AutomationProperties.SetName(apply, preset.Description);
         apply.Click += (_, _) => ApplyPreset(preset);
 
         var remove = new Button
@@ -700,6 +880,7 @@ public partial class EditorWindow : Window
         ((IconPath)remove.Content)[!IconPath.DataProperty] = new DynamicResourceExtension("IconClose");
         remove.Classes.Add("flat");
         ToolTip.SetTip(remove, Loc.T("Preset.RemoveTip"));
+        AutomationProperties.SetName(remove, Loc.T("Preset.RemoveTip"));
         remove.Click += (_, _) =>
         {
             ToolPresets.Remove(preset);
@@ -784,22 +965,19 @@ public partial class EditorWindow : Window
         EndTextEdit();
         _editingText = text;
         _textCheckpoint = _document.BeginChange();
-        _textBefore = (text.Text, text.Color, text.FontSize, text.HasBackground);
+        _textBefore = (text.Text, DrawingStyle.From(text));
         AnnotCanvas.SetEditingText(text);
 
         var box = new TextBox
         {
             Text = text.Text,
-            FontFamily = TextAnnotation.Font,
-            FontWeight = FontWeight.SemiBold,
-            FontSize = text.FontSize,
-            Foreground = new ImmutableSolidColorBrush(text.Color),
             AcceptsReturn = true,
             TextWrapping = TextWrapping.NoWrap,
             // Arabic or Hebrew text is typed right to left, as it will be drawn (see TextAnnotation.DirectionOf).
             FlowDirection = TextAnnotation.DirectionOf(text.Text),
         };
         box.Classes.Add("annotation-text");
+        StyleTextEditor(box, text);
         box.TextChanged += (_, _) =>
         {
             var direction = TextAnnotation.DirectionOf(box.Text);
@@ -826,6 +1004,22 @@ public partial class EditorWindow : Window
             box.Focus();
             box.CaretIndex = box.Text?.Length ?? 0;
         }, DispatcherPriority.Input);
+    }
+
+    /// <summary>Gives the box where a text is typed the look the text will have.</summary>
+    private static void StyleTextEditor(TextBox box, TextAnnotation text)
+    {
+        box.FontFamily = TextAnnotation.FamilyOf(text.FontName);
+        box.FontWeight = text.Bold ? FontWeight.Bold : FontWeight.SemiBold;
+        box.FontStyle = text.Italic ? FontStyle.Italic : FontStyle.Normal;
+        box.TextAlignment = text.Align switch
+        {
+            TextAlign.Center => TextAlignment.Center,
+            TextAlign.End => TextAlignment.End,
+            _ => TextAlignment.Start,
+        };
+        box.FontSize = text.FontSize;
+        box.Foreground = new ImmutableSolidColorBrush(text.Color);
     }
 
     private void EndTextEdit()
@@ -855,8 +1049,8 @@ public partial class EditorWindow : Window
         else
         {
             text.Text = value;
-            // The color, size or background may have been changed while typing.
-            changed = (text.Text, text.Color, text.FontSize, text.HasBackground) != _textBefore;
+            // The color, size, font or background may have been changed while typing.
+            changed = (text.Text, DrawingStyle.From(text)) != _textBefore;
         }
         if (changed) _document.CommitChange(checkpoint);
         else _document.NotifyChanged();
@@ -883,11 +1077,12 @@ public partial class EditorWindow : Window
         var button = new Button { Padding = new Thickness(2), Margin = new Thickness(4, 0, 0, 0), Focusable = false, Content = dot };
         button.Classes.Add("flat");
         ToolTip.SetTip(button, Loc.T("Effects.CustomColorTip"));
+        AutomationProperties.SetName(button, Loc.T("Effects.CustomColorTip"));
         button.Click += async (_, _) =>
         {
             var current = isBorder ? _document.Effects.BorderColor : _document.Effects.Background;
             // The dialog closes the panel: it is shown again with the new color.
-            if (await ColorPickerDialog.PickAsync(this, current) is Color color)
+            if (await ColorPickerDialog.PickAsync(this, current, PickColorFromImageAsync) is Color color)
                 ChangeEffects(null, e => isBorder ? e with { Border = true, BorderColor = color } : e with { Background = color });
             EffectsButton.IsChecked = true;
         };
@@ -1344,7 +1539,7 @@ public partial class EditorWindow : Window
     private void SetBusy(bool busy)
     {
         _busy = busy;
-        foreach (var button in new Button[] { SaveButton, CopyButton, ExportButton, PrintButton, EmailButton, ReadTextButton, ResizeButton, RotateButton, InsertButton })
+        foreach (var button in new Button[] { SaveButton, CopyButton, ExportButton, PrintButton, EmailButton, ReadTextButton, AutoRedactButton, ResizeButton, RotateButton, InsertButton })
             button.IsEnabled = !busy;
     }
 
@@ -1551,6 +1746,68 @@ public partial class EditorWindow : Window
             ErrorLog.Write("OCR de l'image modifiée", ex);
             _ = Dialogs.ShowAsync(this, Loc.T("Editor.ReadTextError", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
         }
+    }
+
+    /// <summary>
+    /// Reads the text of the image (OCR) and hides the e-mail addresses, card numbers, IBANs and phone numbers found,
+    /// in the current hiding style, as one undoable step. Only a suggestion: the OCR can miss some, the user checks.
+    /// </summary>
+    private async Task HideSensitiveDataAsync()
+    {
+        if (_busy || !EndPendingEdits()) return;
+        var ocr = AppServices.Platform.Ocr;
+        if (ocr.Languages.Count == 0)
+        {
+            bool windows = AppServices.Platform.Id == "windows";
+            await Dialogs.ShowAsync(this, Loc.T(windows ? "Ocr.NoLanguage" : "Ocr.NoLanguageTesseract"), Loc.T("Redact.Title"),
+                DialogButtons.Ok, DialogIcon.Information);
+            return;
+        }
+        if (!TryBeginCommand()) return;
+        var label = Loc.T("Redact.Auto");
+        SetAutoRedactLabel(Loc.T("Redact.Searching"));
+        try
+        {
+            var image = _document.BaseImage;
+            var words = await ocr.RecognizeWordsAsync(image.Pixels, AppServices.Settings.OcrLanguage);
+            SetAutoRedactLabel(label);
+            // The image may have changed meanwhile (undo is still possible during the reading).
+            if (!ReferenceEquals(image, _document.BaseImage)) return;
+            var matches = SensitiveDataDetector.Find(words);
+            var areas = SensitiveDataDetector.Suggest(matches, image.Width, image.Height, _document.Annotations, AnnotCanvas.CurrentStyle);
+            if (areas.Count == 0)
+            {
+                await Dialogs.ShowAsync(this, Loc.T(matches.Count == 0 ? "Redact.NothingFound" : "Redact.AlreadyHidden"), Loc.T("Redact.Title"),
+                    DialogButtons.Ok, DialogIcon.Information);
+                return;
+            }
+            var before = _document.BeginChange();
+            _document.Annotations.AddRange(areas);
+            _document.CommitChange(before);
+            AnnotCanvas.Select(null);
+            await Dialogs.ShowAsync(this, Loc.Plural(areas.Count, "Redact.Found.One", "Redact.Found.Many"), Loc.T("Redact.Title"), DialogButtons.Ok, DialogIcon.Information);
+        }
+        catch (InvalidOperationException ex)
+        {
+            // OCR not available, with a message ready to show.
+            ErrorLog.Write("Masquage automatique", ex);
+            await Dialogs.ShowAsync(this, ex.Message, Loc.T("Redact.Title"), DialogButtons.Ok, DialogIcon.Error);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Masquage automatique", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Ocr.Failed") + "\n" + ex.Message, Loc.T("Redact.Title"), DialogButtons.Ok, DialogIcon.Error);
+        }
+        finally
+        {
+            SetAutoRedactLabel(label);
+            EndCommand();
+        }
+    }
+
+    private void SetAutoRedactLabel(string text)
+    {
+        if (AutoRedactButton.Content is StackPanel { Children: [_, TextBlock label] }) label.Text = text;
     }
 
     /// <summary>
@@ -1843,6 +2100,13 @@ public partial class EditorWindow : Window
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Handled) return;
+        // Taking a color from the image: Escape cancels, the other keys wait.
+        if (AnnotCanvas.IsPickingPoint)
+        {
+            e.Handled = true;
+            if (e.Key == Key.Escape) AnnotCanvas.CancelPointPick();
+            return;
+        }
         var key = e.Key;
         var modifiers = e.KeyModifiers & ~KeyModifiers.Meta;
 
@@ -2003,8 +2267,12 @@ public partial class EditorWindow : Window
         _ = AskThenCloseAsync();
     }
 
+    /// <summary>The user kept the window open when asked about the unsaved changes (or saving them failed).</summary>
+    public event Action? CloseCancelled;
+
     private async Task AskThenCloseAsync()
     {
+        bool cancelled = false;
         _closeAsking = true;
         // No other command meanwhile: the save below must be the last one.
         SetBusy(true);
@@ -2012,12 +2280,17 @@ public partial class EditorWindow : Window
         {
             var answer = await Dialogs.ShowAsync(this, Loc.T("Editor.SaveChangesQuestion"), "Snaplume",
                 DialogButtons.YesNoCancel, DialogIcon.Question, DialogResult.Yes);
-            if (answer == DialogResult.Cancel || (answer == DialogResult.Yes && !await WriteDocumentAsync())) return;
+            cancelled = answer == DialogResult.Cancel || (answer == DialogResult.Yes && !await WriteDocumentAsync());
         }
         finally
         {
             _closeAsking = false;
             SetBusy(false);
+        }
+        if (cancelled)
+        {
+            CloseCancelled?.Invoke();
+            return;
         }
         _closeConfirmed = true;
         Close();

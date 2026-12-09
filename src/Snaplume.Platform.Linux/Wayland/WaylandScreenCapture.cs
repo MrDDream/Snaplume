@@ -56,7 +56,7 @@ internal sealed class WaylandScreenCapture : IScreenCapture
         var results = await Portal.RequestAsync(Portal.ScreenshotInterface, "Screenshot",
             token => new DArg[] { new DString(""), new DOptions(Portal.Options(token, ("interactive", VariantValue.Bool(false)))) },
             cancel).ConfigureAwait(false);
-        var path = FileUris.ToPath(results.GetString("uri")) ?? throw new InvalidOperationException("Screenshot portal: no local file");
+        var path = FileUris.ToPath(results.GetString("uri")) ?? throw new InvalidOperationException(Loc.T("Errors.ScreenshotNoFile"));
         var image = ImageIO.Load(path);
         if (ShouldDelete(path, requested, Path.GetTempPath(), Xdg.RuntimeDir) && IsRegularFile(path))
         {

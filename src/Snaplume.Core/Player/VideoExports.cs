@@ -74,8 +74,8 @@ public static class VideoGifExport
     public static void CheckDestination(string source, string destination)
     {
         if (string.Equals(Path.GetFullPath(source), Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
-            throw new ArgumentException("The destination is the source file.", nameof(destination));
-        if (File.Exists(destination)) throw new IOException($"{destination} already exists.");
+            throw new ArgumentException(Loc.T("Errors.SameAsSource"), nameof(destination));
+        if (File.Exists(destination)) throw new IOException(Loc.T("Errors.AlreadyExists", destination));
     }
 
     /// <summary>

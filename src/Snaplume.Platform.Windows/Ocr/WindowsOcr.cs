@@ -38,15 +38,7 @@ public sealed class WindowsOcr : IOcrEngine
     /// <exception cref="InvalidOperationException">No OCR language is installed (message ready to show).</exception>
     public async Task<string> RecognizeAsync(PixelBuffer image, string? languageTag, CancellationToken cancel = default)
     {
-        var language = Find(languageTag) ?? FindDefault()
-                       ?? throw new InvalidOperationException(Loc.T("Ocr.NoLanguage"));
-        var engine = OcrEngine.TryCreateFromLanguage(language)
-                     ?? throw new InvalidOperationException(Loc.T("Ocr.NoLanguage"));
-
-        var prepared = await Task.Run(() => Prepare(image), cancel);
-        using var bitmap = SoftwareBitmap.CreateCopyFromBuffer(prepared.Pixels.AsBuffer(), BitmapPixelFormat.Bgra8,
-            prepared.Width, prepared.Height, BitmapAlphaMode.Premultiplied);
-        var result = await engine.RecognizeAsync(bitmap).AsTask(cancel);
+        var (result, _) = await RecognizeCoreAsync(image, languageTag, cancel);
         var lines = result.Lines;
         var text = new StringBuilder();
         for (int i = 0; i < lines.Count; i++)
@@ -55,6 +47,34 @@ public sealed class WindowsOcr : IOcrEngine
             text.Append(lines[i].Text);
         }
         return text.ToString();
+    }
+
+    /// <summary>The words with their rectangle in the original image (the engine read an enlarged or reduced copy).</summary>
+    public async Task<IReadOnlyList<OcrWord>> RecognizeWordsAsync(PixelBuffer image, string? languageTag, CancellationToken cancel = default)
+    {
+        var (result, scale) = await RecognizeCoreAsync(image, languageTag, cancel);
+        var words = new List<OcrWord>();
+        var lines = result.Lines;
+        for (int i = 0; i < lines.Count; i++)
+            foreach (var word in lines[i].Words)
+            {
+                var r = word.BoundingRect;
+                words.Add(new OcrWord(word.Text, r.X / scale, r.Y / scale, r.Width / scale, r.Height / scale, i));
+            }
+        return words;
+    }
+
+    private static async Task<(OcrResult Result, double Scale)> RecognizeCoreAsync(PixelBuffer image, string? languageTag, CancellationToken cancel)
+    {
+        var language = Find(languageTag) ?? FindDefault()
+                       ?? throw new InvalidOperationException(Loc.T("Ocr.NoLanguage"));
+        var engine = OcrEngine.TryCreateFromLanguage(language)
+                     ?? throw new InvalidOperationException(Loc.T("Ocr.NoLanguage"));
+
+        var (prepared, scale) = await Task.Run(() => Prepare(image), cancel);
+        using var bitmap = SoftwareBitmap.CreateCopyFromBuffer(prepared.Pixels.AsBuffer(), BitmapPixelFormat.Bgra8,
+            prepared.Width, prepared.Height, BitmapAlphaMode.Premultiplied);
+        return (await engine.RecognizeAsync(bitmap).AsTask(cancel), scale);
     }
 
     private static OcrLanguage ToOcrLanguage(Language language) => new(language.LanguageTag, language.DisplayName);
@@ -89,12 +109,14 @@ public sealed class WindowsOcr : IOcrEngine
     }
 
     /// <summary>Small screenshots are enlarged (the engine reads small text better), big ones fitted to its limit.</summary>
-    private static PixelBuffer Prepare(PixelBuffer image)
+    /// <returns>The image to read and its size compared with the original, width-wise.</returns>
+    private static (PixelBuffer Image, double Scale) Prepare(PixelBuffer image)
     {
         double max = OcrEngine.MaxImageDimension;
         double longest = Math.Max(image.Width, image.Height);
         double scale = longest * 2 <= max && image.Height < 1200 ? 2 : Math.Min(1, max / longest);
-        if (Math.Abs(scale - 1) < 0.01) return image;
-        return ImageIO.Resize(image, Math.Max(1, (int)Math.Round(image.Width * scale)), Math.Max(1, (int)Math.Round(image.Height * scale)));
+        if (Math.Abs(scale - 1) < 0.01) return (image, 1);
+        int width = Math.Max(1, (int)Math.Round(image.Width * scale));
+        return (ImageIO.Resize(image, width, Math.Max(1, (int)Math.Round(image.Height * scale))), (double)width / image.Width);
     }
 }

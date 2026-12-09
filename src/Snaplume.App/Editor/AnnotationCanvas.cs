@@ -562,9 +562,43 @@ public sealed class AnnotationCanvas : Control
 
     // ---- Mouse ----
 
+    private TaskCompletionSource<Point?>? _pointPick;
+
+    /// <summary>True while the next click gives a point of the image (eyedropper) instead of drawing.</summary>
+    public bool IsPickingPoint => _pointPick != null;
+
+    /// <summary>The point of the image clicked next (image pixels); null when cancelled (Escape, right click).</summary>
+    public Task<Point?> PickPointAsync()
+    {
+        _pointPick?.TrySetResult(null);
+        var pick = new TaskCompletionSource<Point?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pointPick = pick;
+        Cursor = CrossCursor;
+        return pick.Task;
+    }
+
+    public void CancelPointPick() => EndPointPick(null);
+
+    private void EndPointPick(Point? point)
+    {
+        var pick = _pointPick;
+        _pointPick = null;
+        pick?.TrySetResult(point);
+    }
+
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        if (_pointPick != null)
+        {
+            e.Handled = true;
+            var properties = e.GetCurrentPoint(this).Properties;
+            var at = e.GetPosition(this);
+            // A click beside the image is ignored: the user aims again.
+            if (properties.IsRightButtonPressed) CancelPointPick();
+            else if (properties.IsLeftButtonPressed && ImageArea.Contains(at)) EndPointPick(at);
+            return;
+        }
         if (_document == null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         Focus();
         e.Handled = true;
@@ -1036,7 +1070,8 @@ public sealed class AnnotationCanvas : Control
     private void UpdateHoverCursor(Point p)
     {
         Cursor cursor;
-        if (_floatingImage != null)
+        if (_pointPick != null) cursor = CrossCursor;
+        else if (_floatingImage != null)
             cursor = HitHandle(FloatingHandles(), p) >= 0 ? HandCursor : _floatingRect.Contains(p) ? MoveCursor : ArrowCursor;
         else if (_selected != null && _tool != EditorTool.Crop && HitHandle(_selected.GetHandles(), p) >= 0) cursor = HandCursor;
         else if (ShowsCanvasHandles && HitHandle(CanvasHandles(ImageArea), p) is >= 0 and var canvasHandle) cursor = CanvasCursors[canvasHandle];

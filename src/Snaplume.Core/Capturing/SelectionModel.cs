@@ -15,6 +15,11 @@ public enum SelectionKey
     Right,
     Up,
     Down,
+    /// <summary>Next ratio kept while dragging (free, 16:9, 4:3, 1:1).</summary>
+    R,
+    /// <summary>Types a fixed size ("800x600", then Enter); again: back to a free area.</summary>
+    S,
+    Backspace,
 }
 
 /// <summary>
@@ -37,14 +42,20 @@ public sealed class SelectionModel
     /// <param name="width">Size of the desktop image (physical pixels).</param>
     /// <param name="monitors">Monitor bounds, relative to the desktop image.</param>
     /// <param name="windows">Windows and controls under a point (relative coordinates); <see cref="EmptyWindowSnapshot"/> to drag only.</param>
-    public SelectionModel(int width, int height, IReadOnlyList<PixelRect> monitors, IWindowSnapshot windows)
+    /// <param name="pointOnly">A click picks one pixel (screen color picker): no drag, no window.</param>
+    public SelectionModel(int width, int height, IReadOnlyList<PixelRect> monitors, IWindowSnapshot windows, bool pointOnly = false)
     {
+        PointOnly = pointOnly;
+        if (pointOnly) windows = EmptyWindowSnapshot.Instance;
         if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width));
         Width = width;
         Height = height;
         Monitors = monitors.Count > 0 ? monitors : new[] { new PixelRect(0, 0, width, height) };
         _windows = windows;
     }
+
+    /// <summary>A click, or Enter, picks the pixel under the crosshair (a 1 × 1 area).</summary>
+    public bool PointOnly { get; }
 
     public int Width { get; }
     public int Height { get; }
@@ -60,8 +71,51 @@ public sealed class SelectionModel
     /// <summary>The window or control under the crosshair (wheel: its parents), when not dragging.</summary>
     public PixelRect? Hover => _candidates.Count == 0 ? null : _candidates[Math.Clamp(_level, 0, _candidates.Count - 1)];
 
-    /// <summary>What a release would select now: the rectangle dragged, or the highlighted window.</summary>
-    public PixelRect? Focus => IsDragging ? PixelRect.FromCorners(_sx, _sy, X, Y) : Hover;
+    /// <summary>What a release would select now: the area of the fixed size, the rectangle dragged, or the highlighted window.</summary>
+    public PixelRect? Focus =>
+        FixedSize is { } size && HasPosition ? SelectionShape.Fixed(X, Y, size, MonitorAt(X, Y), new PixelRect(0, 0, Width, Height))
+        : IsDragging ? Dragged()
+        : FixedSize == null ? Hover : null;
+
+    /// <summary>Index in <see cref="SelectionShape.Ratios"/> of the ratio kept while dragging (0: free).</summary>
+    public int RatioIndex { get; set; }
+
+    /// <summary>The size of the area that follows the mouse (a click captures it); null for a free area.</summary>
+    public (int Width, int Height)? FixedSize { get; set; }
+
+    /// <summary>A fixed size is being typed (after S): digits, "x", Backspace, Enter, Escape.</summary>
+    public bool IsTypingSize { get; private set; }
+
+    /// <summary>What is typed so far, e.g. "800x6".</summary>
+    public string TypedSize { get; private set; } = "";
+
+    private PixelRect Dragged()
+    {
+        var (_, rw, rh) = SelectionShape.Ratios[Math.Clamp(RatioIndex, 0, SelectionShape.Ratios.Length - 1)];
+        return rw == 0 ? PixelRect.FromCorners(_sx, _sy, X, Y) : SelectionShape.Constrain(_sx, _sy, X, Y, rw, rh, new PixelRect(0, 0, Width, Height));
+    }
+
+    /// <summary>A character typed: part of a fixed size while one is typed (see <see cref="IsTypingSize"/>).</summary>
+    /// <returns>True if used.</returns>
+    public bool Type(char c)
+    {
+        if (!IsTypingSize) return false;
+        if (char.IsAsciiDigit(c))
+        {
+            if (TypedSize.Length >= 11) return true;
+            TypedSize += c;
+        }
+        else if (c is 'x' or 'X' or '×' or '*' && TypedSize.Length > 0 && !TypedSize.Contains('x'))
+        {
+            TypedSize += 'x';
+        }
+        else
+        {
+            return false;
+        }
+        Changed?.Invoke();
+        return true;
+    }
 
     /// <summary>Area chosen (relative to the desktop image).</summary>
     public event Action<PixelRect>? Completed;
@@ -77,7 +131,7 @@ public sealed class SelectionModel
         if (x == X && y == Y) return;
         X = x;
         Y = y;
-        if (_down && !IsDragging && (Math.Abs(X - _sx) >= DragThreshold || Math.Abs(Y - _sy) >= DragThreshold)) IsDragging = true;
+        if (_down && !PointOnly && FixedSize == null && !IsDragging && (Math.Abs(X - _sx) >= DragThreshold || Math.Abs(Y - _sy) >= DragThreshold)) IsDragging = true;
         if (!_down) SetCandidates(_windows.FindAt(X, Y));
         Changed?.Invoke();
     }
@@ -94,10 +148,19 @@ public sealed class SelectionModel
     {
         if (!_down) return;
         _down = false;
-        if (IsDragging)
+        if (PointOnly)
+        {
+            // The pixel under the mouse when released: it may have moved a little to aim.
+            Complete(new PixelRect(X, Y, 1, 1));
+        }
+        else if (FixedSize != null && Focus is PixelRect fixedArea)
+        {
+            Complete(fixedArea);
+        }
+        else if (IsDragging)
         {
             IsDragging = false;
-            var rect = PixelRect.FromCorners(_sx, _sy, X, Y);
+            var rect = Dragged();
             if (rect.Width >= 2 && rect.Height >= 2) Complete(rect);
             else
             {
@@ -130,7 +193,7 @@ public sealed class SelectionModel
     /// <returns>True if handled.</returns>
     public bool Wheel(int direction)
     {
-        if (_down || _candidates.Count == 0 || direction == 0) return false;
+        if (_down || PointOnly || FixedSize != null || _candidates.Count == 0 || direction == 0) return false;
         _level = Math.Clamp(Math.Clamp(_level, 0, _candidates.Count - 1) + (direction > 0 ? 1 : -1), 0, _candidates.Count - 1);
         Changed?.Invoke();
         return true;
@@ -141,9 +204,62 @@ public sealed class SelectionModel
     public bool Key(SelectionKey key, bool large = false)
     {
         int step = large ? 10 : 1;
+        if (IsTypingSize)
+        {
+            switch (key)
+            {
+                case SelectionKey.Escape:
+                    StopTyping();
+                    return true;
+                case SelectionKey.Enter:
+                    // A size that cannot be read stays to be corrected.
+                    if (SelectionShape.ParseSize(TypedSize) is { } size)
+                    {
+                        FixedSize = size;
+                        RatioIndex = 0;
+                        StopTyping();
+                    }
+                    return true;
+                case SelectionKey.Backspace:
+                    if (TypedSize.Length > 0) TypedSize = TypedSize[..^1];
+                    Changed?.Invoke();
+                    return true;
+                case SelectionKey.S:
+                    StopTyping();
+                    return true;
+                case SelectionKey.F or SelectionKey.A or SelectionKey.R:
+                    // Not while typing: a slip would capture.
+                    return true;
+            }
+        }
+        else if (!PointOnly && !_down)
+        {
+            switch (key)
+            {
+                case SelectionKey.R:
+                    FixedSize = null;
+                    RatioIndex = (RatioIndex + 1) % SelectionShape.Ratios.Length;
+                    Changed?.Invoke();
+                    return true;
+                case SelectionKey.S when FixedSize != null:
+                    FixedSize = null;
+                    Changed?.Invoke();
+                    return true;
+                case SelectionKey.S:
+                    IsTypingSize = true;
+                    TypedSize = "";
+                    Changed?.Invoke();
+                    return true;
+                case SelectionKey.Enter when FixedSize != null && Focus is PixelRect fixedArea:
+                    Complete(fixedArea);
+                    return true;
+            }
+        }
         switch (key)
         {
             case SelectionKey.Escape: Cancel(); return true;
+            case SelectionKey.Enter when PointOnly && HasPosition: Complete(new PixelRect(X, Y, 1, 1)); return true;
+            case SelectionKey.F or SelectionKey.A when PointOnly: return false;
             case SelectionKey.Enter when Hover is PixelRect hover: Complete(hover); return true;
             case SelectionKey.F: Complete(MonitorAt(Math.Max(0, X), Math.Max(0, Y))); return true;
             case SelectionKey.A: Complete(new PixelRect(0, 0, Width, Height)); return true;
@@ -153,6 +269,13 @@ public sealed class SelectionModel
             case SelectionKey.Down: Nudge(0, step); return true;
             default: return false;
         }
+    }
+
+    private void StopTyping()
+    {
+        IsTypingSize = false;
+        TypedSize = "";
+        Changed?.Invoke();
     }
 
     /// <summary>

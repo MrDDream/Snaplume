@@ -97,6 +97,58 @@ public partial class ShellLocalizationTests
         Assert.Empty(found);
     }
 
+    /// <summary>
+    /// Every exception created with a literal message (rather than a text of Loc) is listed in
+    /// ExceptionMessages.baseline.txt, as an error that is only logged: a new one is either translated or added there
+    /// knowingly. The list may only shrink.
+    /// </summary>
+    [Fact]
+    public void Literal_exception_messages_are_known()
+    {
+        var logOnly = new[] { "UpdateVerificationException", "JsonException" };
+        var literal = new Regex("new (\\w+Exception)\\(\\$?\"([^\"]*)\"");
+        var baselineFile = Path.Combine(RepositoryRoot, "tests", "Snaplume.Tests", "ExceptionMessages.baseline.txt");
+        var baseline = File.ReadAllLines(baselineFile).Where(l => l.Length > 0 && !l.StartsWith('#')).ToHashSet(StringComparer.Ordinal);
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src"), "*.cs", SearchOption.AllDirectories))
+        {
+            if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")) continue;
+            var relative = Path.GetRelativePath(RepositoryRoot, file).Replace('\\', '/');
+            foreach (var line in File.ReadLines(file))
+            {
+                foreach (Match match in literal.Matches(line))
+                {
+                    if (!logOnly.Contains(match.Groups[1].Value)) found.Add($"{relative} | {match.Groups[1].Value} | {match.Groups[2].Value}");
+                }
+            }
+        }
+        Assert.Empty(found.Except(baseline).Order());
+        // Translated since: its line goes away from the list too.
+        Assert.Empty(baseline.Except(found).Order());
+    }
+
+    /// <summary>A button showing only an icon has a name for screen readers (the text of its tooltip).</summary>
+    [Fact]
+    public void Icon_buttons_have_a_name_for_screen_readers()
+    {
+        var button = new Regex("<(Button|RadioButton|ToggleButton|SplitButton)\\b([^>]*)>", RegexOptions.Singleline);
+        var missing = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src", "Snaplume.App"), "*.axaml", SearchOption.AllDirectories))
+        {
+            if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")) continue;
+            var text = File.ReadAllText(file);
+            foreach (Match match in button.Matches(text))
+            {
+                var attributes = match.Groups[2].Value;
+                if (attributes.Contains("ToolTip.Tip=") && !attributes.Contains("AutomationProperties.Name=") && !attributes.Contains("Content="))
+                    missing.Add($"{Path.GetFileName(file)}:{text[..match.Index].Count(c => c == '\n') + 1}");
+            }
+        }
+        Assert.Empty(missing);
+    }
+
     [Fact]
     public void AppTextsExistInFrench()
     {

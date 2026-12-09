@@ -44,6 +44,9 @@ public sealed class AppSettings
     /// <summary>Order of the gallery: "newest", "oldest", "name" or "size" (<see cref="GalleryOrder"/>).</summary>
     public string GallerySort { get; set; } = "newest";
 
+    /// <summary>Thumbnails of the workspaces window: "small", "medium" or "large" (the quick panel keeps small ones).</summary>
+    public string GalleryThumbnailSize { get; set; } = "medium";
+
     /// <summary>"Show the workspaces" of the quick panel: the side panel is open.</summary>
     public bool PanelWorkspacesOpen { get; set; }
 
@@ -80,6 +83,10 @@ public sealed class AppSettings
     public string HotkeyPauseRecording { get; set; } = "";
     /// <summary>Shows or hides the quick panel ("My captures"); none by default.</summary>
     public string HotkeyQuickPanel { get; set; } = "";
+    /// <summary>Picks the color of a pixel of the screen and copies it (no key by default).</summary>
+    public string HotkeyColorPicker { get; set; } = "";
+    /// <summary>Captures an area and pins it on the screen (no key by default).</summary>
+    public string HotkeyPin { get; set; } = "";
     /// <summary>Win+Shift+S captures an area with Snaplume instead of opening the Snipping Tool (Windows).</summary>
     public bool ReplaceSnippingShortcut { get; set; }
     /// <summary>OCR language tag ("fr-FR"...), empty for the system language.</summary>
@@ -90,6 +97,8 @@ public sealed class AppSettings
     /// <summary>Microphone id (see IScreenRecorderFactory.Microphones), empty for the system's default one.</summary>
     public string VideoMicrophoneDevice { get; set; } = "";
     public bool VideoShowClicks { get; set; }
+    /// <summary>The mouse pointer is drawn in the recordings.</summary>
+    public bool VideoShowCursor { get; set; } = true;
     /// <summary>The video zooms in briefly around each mouse click.</summary>
     public bool VideoClickZoom { get; set; }
     public int VideoFramerate { get; set; } = 30;
@@ -128,6 +137,26 @@ public sealed class AppSettings
     /// of the user's), last chosen in the "Canvas size" dialog. Absent from older settings files: white.
     /// </summary>
     public string EditorCanvasBackground { get; set; } = "#FFFFFFFF";
+
+    /// <summary>The colors chosen last, "#RRGGBB", the most recent first (<see cref="Editor.RecentColors"/>).</summary>
+    public List<string> RecentColors { get; set; } = new();
+
+    /// <summary>How the screen color picker copies a color: "hex", "rgb" or "hsl" (<see cref="Editor.ColorFormats"/>).</summary>
+    public string ColorPickerFormat { get; set; } = "hex";
+
+    /// <summary>The ratio of the last area selected: "free", "16:9", "4:3" or "1:1" (R during the selection).</summary>
+    public string SelectionRatio { get; set; } = "free";
+
+    /// <summary>The fixed size of the last area selected, "800x600"; empty for a free area (S during the selection).</summary>
+    public string SelectionFixedSize { get; set; } = "";
+
+    /// <summary>
+    /// When a capture is announced by a notification with buttons: "auto" when neither the quick panel nor the editor
+    /// shows it, "always" or "never". Problems (nothing scrolled, too large to copy) are always told.
+    /// </summary>
+    public string CaptureNotification { get; set; } = "auto";
+
+    public static readonly string[] CaptureNotifications = ["auto", "always", "never"];
 
     /// <summary>
     /// Asks GitHub at startup and once a day whether a newer version was published (see <see cref="UpdateChecker"/>). Off by
@@ -257,6 +286,7 @@ public sealed class AppSettings
         FileNamePrefix = null;
         if (string.IsNullOrWhiteSpace(FileNameTemplate)) FileNameTemplate = defaults.FileNameTemplate;
         GallerySort = GalleryOrder.Id(GalleryOrder.FromId(GallerySort));
+        GalleryThumbnailSize = GalleryOrder.Id(GalleryOrder.SizeFromId(GalleryThumbnailSize));
         ImageFormat = ImageFormat is "png" or "jpg" or "webp" ? ImageFormat : defaults.ImageFormat;
         HotkeyRegion ??= defaults.HotkeyRegion;
         HotkeyScreen ??= defaults.HotkeyScreen;
@@ -269,6 +299,14 @@ public sealed class AppSettings
         HotkeyScrolling ??= defaults.HotkeyScrolling;
         HotkeyPauseRecording ??= defaults.HotkeyPauseRecording;
         HotkeyQuickPanel ??= defaults.HotkeyQuickPanel;
+        HotkeyColorPicker ??= defaults.HotkeyColorPicker;
+        HotkeyPin ??= defaults.HotkeyPin;
+        RecentColors = Editor.RecentColors.Read(RecentColors).Select(c => Editor.ColorFormats.Format(c, Editor.ColorFormat.Hex)).ToList();
+        ColorPickerFormat = Editor.ColorFormats.Id(Editor.ColorFormats.FromId(ColorPickerFormat));
+        CaptureNotification = CaptureNotifications.FirstOrDefault(n => string.Equals(n, CaptureNotification?.Trim(), StringComparison.OrdinalIgnoreCase))
+                              ?? defaults.CaptureNotification;
+        SelectionRatio = Capturing.SelectionShape.Ratios[Capturing.SelectionShape.RatioIndex(SelectionRatio)].Name;
+        SelectionFixedSize = Capturing.SelectionShape.ParseSize(SelectionFixedSize) is { } fixedSize ? Capturing.SelectionShape.FormatSize(fixedSize) : "";
         OcrLanguage ??= defaults.OcrLanguage;
         UpdateNotifiedVersion ??= defaults.UpdateNotifiedVersion;
         UpdateSkippedVersion ??= defaults.UpdateSkippedVersion;
@@ -363,14 +401,115 @@ public sealed class AppSettings
     }
 
     /// <summary>Writes the settings atomically (a crash never leaves a truncated file). Throws on failure.</summary>
+    /// <summary>
+    /// Raised when <see cref="TrySave"/> fails (read-only file, full disk...): the app tells the user once, since the
+    /// choices made meanwhile would be lost at the next start.
+    /// </summary>
+    public static event Action<Exception>? SaveFailed;
+
+    /// <summary><see cref="Save"/> for a choice remembered on the way (a sort order, a panel opened...): a failure is logged and reported through <see cref="SaveFailed"/>.</summary>
+    public bool TrySave()
+    {
+        try
+        {
+            Save();
+            return true;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The choice still applies until Snaplume quits.
+            ErrorLog.Write("Enregistrement des paramètres", ex);
+            SaveFailed?.Invoke(ex);
+            return false;
+        }
+    }
+
+    /// <summary>The settings as written to the disk: the configured folder, even while a fallback one is used.</summary>
+    private AppSettings ForDisk()
+    {
+        if (_unavailableFolder == null || !string.Equals(WorkspaceFolder, _fallbackFolder, StringComparison.OrdinalIgnoreCase)) return this;
+        var data = Clone();
+        data.WorkspaceFolder = _unavailableFolder;
+        return data;
+    }
+
+    /// <summary>The settings as a JSON file, the same as settings.json (Settings › General › Export).</summary>
+    public string ToJson() => JsonSerializer.Serialize(ForDisk(), JsonOptions);
+
+    /// <summary>Largest settings file accepted by <see cref="Imported"/>.</summary>
+    public const int MaxImportBytes = 1024 * 1024;
+
+    /// <summary>
+    /// Settings read from an exported file, to replace <paramref name="current"/>: checked and completed like settings.json.
+    /// What belongs to this computer stays: the update state, and the capture folder when the file's does not exist here
+    /// (with the workspaces that have their own folder).
+    /// </summary>
+    /// <exception cref="InvalidDataException">Not a settings file of Snaplume.</exception>
+    public static AppSettings Imported(string json, AppSettings current)
+    {
+        AppSettings? imported;
+        try
+        {
+            using (var document = JsonDocument.Parse(json))
+            {
+                // Any JSON object would give the defaults: at least one name must be a setting.
+                if (document.RootElement.ValueKind != JsonValueKind.Object ||
+                    !document.RootElement.EnumerateObject().Any(p => typeof(AppSettings).GetProperty(p.Name) != null))
+                    throw new InvalidDataException(Loc.T("Settings.Backup.Invalid"));
+            }
+            imported = JsonSerializer.Deserialize<AppSettings>(json, JsonOptions);
+        }
+        catch (JsonException ex)
+        {
+            throw new InvalidDataException(Loc.T("Settings.Backup.Invalid"), ex);
+        }
+        if (imported == null) throw new InvalidDataException(Loc.T("Settings.Backup.Invalid"));
+        imported.Sanitize();
+        bool folderHere;
+        try
+        {
+            folderHere = Directory.Exists(imported.WorkspaceFolder) || Directory.CreateDirectory(imported.WorkspaceFolder).Exists;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            folderHere = false;
+        }
+        if (!folderHere)
+        {
+            imported.WorkspaceFolder = current.WorkspaceFolder;
+            imported.WorkspaceFolders = new Dictionary<string, string>(current.WorkspaceFolders, StringComparer.OrdinalIgnoreCase);
+        }
+        imported.ActiveWorkspace = "";
+        imported.KeepLocalStateOf(current);
+        return imported;
+    }
+
+    /// <summary>The default settings in place of <paramref name="current"/>, keeping the capture folder and the workspaces.</summary>
+    public static AppSettings Reset(AppSettings current)
+    {
+        var reset = new AppSettings
+        {
+            WorkspaceFolder = current.WorkspaceFolder,
+            WorkspaceFolders = new Dictionary<string, string>(current.WorkspaceFolders, StringComparer.OrdinalIgnoreCase),
+            ActiveWorkspace = current.ActiveWorkspace,
+            // Registered with the system (by the installer, often): not a preference to reset.
+            StartWithSession = current.StartWithSession,
+        };
+        reset.Sanitize();
+        reset.KeepLocalStateOf(current);
+        return reset;
+    }
+
+    private void KeepLocalStateOf(AppSettings current)
+    {
+        LastUpdateCheckUtc = current.LastUpdateCheckUtc;
+        UpdateNotifiedVersion = current.UpdateNotifiedVersion;
+        UpdateSkippedVersion = current.UpdateSkippedVersion;
+    }
+
     public void Save()
     {
-        var data = this;
-        if (_unavailableFolder != null && string.Equals(WorkspaceFolder, _fallbackFolder, StringComparison.OrdinalIgnoreCase))
-        {
-            data = Clone();
-            data.WorkspaceFolder = _unavailableFolder;
-        }
+        var data = ForDisk();
         Directory.CreateDirectory(SettingsFolder);
         var temp = SettingsFile + ".tmp";
         try
@@ -405,6 +544,7 @@ public sealed class AppSettings
     {
         var copy = (AppSettings)MemberwiseClone();
         copy.WorkspaceFolders = new Dictionary<string, string>(WorkspaceFolders, StringComparer.OrdinalIgnoreCase);
+        copy.RecentColors = new List<string>(RecentColors);
         return copy;
     }
 

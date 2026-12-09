@@ -1,0 +1,57 @@
+# Exceptions created with a literal message (not through Loc): checked by ShellLocalizationTests.
+# Each one must be an error that is only logged, never shown. Remove a line once its message is translated;
+# a new literal message fails the test until it is translated (or added here, if it is never shown).
+src/Snaplume.App/Recording/VideoService.cs | InvalidOperationException | No monitor
+src/Snaplume.Core/Capturing/ScrollStitcher.cs | ArgumentException | Frame buffer too small
+src/Snaplume.Core/Capturing/ScrollStitcher.cs | InvalidOperationException | The image is already complete
+src/Snaplume.Core/Capturing/ScrollingCapture.cs | ArgumentException | Empty area
+src/Snaplume.Core/Core/AppServices.cs | InvalidOperationException | The platform services are not set
+src/Snaplume.Core/Editor/AnnotationJson.cs | FormatException | Couleur invalide : {text}
+src/Snaplume.Core/Editor/EditorDocument.cs | InvalidDataException | {data.Annotations.Count - annotations.Count} annotation(s)
+src/Snaplume.Core/Imaging/ImageIO.cs | InvalidOperationException | Encoding WebP failed
+src/Snaplume.Core/Imaging/ImageIO.cs | InvalidOperationException | Encoding {format} failed
+src/Snaplume.Core/Imaging/PixelBuffer.cs | ArgumentException | Buffer too small
+src/Snaplume.Core/Player/FfmpegTools.cs | InvalidOperationException | ffmpeg -encoders ({encoders.ExitCode}): {encoders.Errors.Trim()}
+src/Snaplume.Core/Player/FfmpegTools.cs | InvalidOperationException | {executable} could not be started
+src/Snaplume.Core/Player/FfmpegTools.cs | TimeoutException | {Path.GetFileName(executable)} did not finish within {timeout?.TotalSeconds:0} s
+src/Snaplume.Core/Player/FfmpegWebEncoder.cs | InvalidOperationException | ffmpeg ({ffmpeg.Path}) has no encoder for {format}
+src/Snaplume.Core/Player/FfmpegWebEncoder.cs | InvalidOperationException | ffmpeg ({result.ExitCode}): {result.Errors.Trim()}
+src/Snaplume.Core/Player/VideoExports.cs | InvalidOperationException | Missing video frames ({index} of {times.Count}).
+src/Snaplume.Core/Recording/GifEncoder.cs | ArgumentException | Not enough pixels for the frame size.
+src/Snaplume.Core/Recording/GifEncoder.cs | InvalidOperationException | The GIF is already finished.
+src/Snaplume.Platform.Linux/DBus/DBusCalls.cs | InvalidOperationException | No D-Bus session bus
+src/Snaplume.Platform.Linux/DBus/Portal.cs | InvalidOperationException | Not connected
+src/Snaplume.Platform.Linux/DBus/Portal.cs | InvalidOperationException | {@interface}.CreateSession: no session handle
+src/Snaplume.Platform.Linux/DBus/Portal.cs | InvalidOperationException | {@interface}.{member}: the portal failed (response {response.Code})
+src/Snaplume.Platform.Linux/DBus/Portal.cs | InvalidOperationException | {@interface}.{member}: the portal stopped
+src/Snaplume.Platform.Linux/DBus/Portal.cs | OperationCanceledException | {@interface}.{member}: cancelled by the user
+src/Snaplume.Platform.Linux/DBus/Portal.cs | TimeoutException | {@interface}.{member}: the portal did not answer within {timeout}
+src/Snaplume.Platform.Linux/Media/FfmpegVideoTools.cs | InvalidDataException | No picture at {times[0]} in {source}
+src/Snaplume.Platform.Linux/Media/FfmpegVideoTools.cs | InvalidDataException | No picture at {time} in {source}
+src/Snaplume.Platform.Linux/Media/FfmpegVideoTools.cs | InvalidOperationException | ffmpeg ({process.ExitCode}): {errorText.Trim()}
+src/Snaplume.Platform.Linux/Media/FfmpegVideoTools.cs | InvalidOperationException | ffmpeg could not be started
+src/Snaplume.Platform.Linux/Media/GstScreenRecorder.cs | InvalidOperationException | GStreamer: 
+src/Snaplume.Platform.Linux/Media/GstScreenRecorder.cs | InvalidOperationException | GStreamer: no file sink
+src/Snaplume.Platform.Linux/Media/GstVideoPlayer.cs | InvalidOperationException | GStreamer: 
+src/Snaplume.Platform.Linux/Ocr/TesseractOcr.cs | InvalidOperationException | tesseract ({result.ExitCode}): {result.Errors.Trim()}
+src/Snaplume.Platform.Linux/Shell/LinuxDesktopShell.cs | InvalidOperationException | Unknown executable path
+src/Snaplume.Platform.Linux/Shell/LinuxDesktopShell.cs | InvalidOperationException | lp: {result.Errors.Trim()}
+src/Snaplume.Platform.Linux/Shell/UnixSingleInstance.cs | IOException | {LockPath} is a symbolic link
+src/Snaplume.Platform.Linux/Shell/UnixSingleInstance.cs | IOException | {folder} is a symbolic link
+src/Snaplume.Platform.Linux/Shell/UnixSingleInstance.cs | IOException | {folder} is not private
+src/Snaplume.Platform.Linux/Util/ExternalTools.cs | InvalidOperationException | {executable} could not be started
+src/Snaplume.Platform.Linux/Util/ExternalTools.cs | TimeoutException | {Path.GetFileName(executable)} did not finish within {timeout.TotalSeconds:0} s
+src/Snaplume.Platform.Linux/Util/FileUris.cs | ArgumentException | Absolute path expected
+src/Snaplume.Platform.Linux/Wayland/ScreenCastSession.cs | InvalidOperationException | ScreenCast: no PipeWire descriptor
+src/Snaplume.Platform.Linux/Wayland/ScreenCastSession.cs | InvalidOperationException | ScreenCast: no stream
+src/Snaplume.Platform.Linux/Wayland/WaylandPointer.cs | InvalidOperationException | RemoteDesktop: pointer not granted
+src/Snaplume.Platform.Linux/X11/PixelConversion.cs | NotSupportedException | {layout.BitsPerPixel} bits per pixel
+src/Snaplume.Platform.Linux/X11/X11ScreenCapture.cs | InvalidOperationException | XGetImage failed (area outside the screen?)
+src/Snaplume.Platform.Windows/Capturing/ScreenCapture.cs | ArgumentException | Buffer too small
+src/Snaplume.Platform.Windows/Capturing/ScreenCapture.cs | ArgumentException | Empty area
+src/Snaplume.Platform.Windows/Recording/ScreenRecorder.cs | InvalidOperationException | ScreenRecorderLib refused the new source rectangle
+src/Snaplume.Platform.Windows/SingleInstance.cs | InvalidDataException | Forwarded command line too long
+src/Snaplume.Platform.Windows/SingleInstance.cs | InvalidOperationException | Already listening
+src/Snaplume.Platform.Windows/SingleInstance.cs | InvalidOperationException | No user SID
+src/Snaplume.Platform.Windows/Video/VideoTools.cs | InvalidOperationException | MediaComposition: {reason}
+src/Snaplume.Platform.Windows/Video/VideoTools.cs | InvalidOperationException | Missing video frames.

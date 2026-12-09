@@ -99,11 +99,15 @@ public partial class App
         // The delays of the settings, the one chosen there checked.
         int chosen = Settings.DelaySeconds;
         items.Add(new(Loc.T("Tray.CaptureDelayed"), Children: AppSettings.TimerChoices(chosen)
-            .Select(seconds => new TrayMenuItem(Loc.Plural(seconds, "Common.Second", "Common.Seconds"), OnUi(() => Capture(CaptureKind.Region, seconds)),
+            .Select(seconds => new TrayMenuItem(Workspace.CaptureHostWindow.TimerLabel(seconds), OnUi(() => Capture(CaptureKind.Region, seconds)),
                 Checked: seconds == chosen))
             .ToList()));
         items.Add(new(Loc.T("Ocr.CaptureText"), OnUi(() => _ = Captures.CaptureTextAsync(settleMs: 200))));
         items.Add(new(Loc.T("Tray.ReadQr"), OnUi(() => _ = Captures.CaptureQrAsync(settleMs: 200))));
+        items.Add(new(Loc.T("Tray.PickColor"), OnUi(() => _ = Captures.PickColorAsync(settleMs: 200))));
+        items.Add(new(Loc.T("Tray.PinCapture"), OnUi(() => _ = Captures.PinCaptureAsync(settleMs: 200))));
+        if (Pin.PinWindow.All.Count > 0)
+            items.Add(new(Loc.T("Tray.ClosePins", Pin.PinWindow.All.Count), OnUi(Pin.PinWindow.CloseAll)));
 
         items.Add(TrayMenuItem.Separator);
         // During a recording the first entry stops it.

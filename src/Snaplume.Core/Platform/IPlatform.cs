@@ -179,7 +179,7 @@ public interface IGlobalHotkeys : IDisposable
 /// <see cref="RecordingEncoding.Default"/>, MP4 H.264 at the recorder's usual quality.
 /// </param>
 public sealed record RecordingOptions(PixelRect Area, bool SystemAudio, bool Microphone, bool ShowClicks, int Framerate, WebcamOptions? Webcam,
-    string MicrophoneDevice = "", bool ClickZoom = false, RecordingEncoding? Encoding = null);
+    string MicrophoneDevice = "", bool ClickZoom = false, RecordingEncoding? Encoding = null, bool ShowCursor = true);
 
 /// <summary>How the recorder encodes the picture of the MP4 file.</summary>
 /// <param name="Codec">H.264, or HEVC when <see cref="IScreenRecorderFactory.CanRecord"/> says the recorder can.</param>
@@ -246,6 +246,12 @@ public interface IScreenRecording : IDisposable
     /// could not start and the recorder fell back to it.
     /// </summary>
     VideoCodec Codec => VideoCodec.H264;
+
+    /// <summary>
+    /// Loudness of the microphone just now, 0 (silence) to 1 (loudest), for a meter; null when the recorder cannot
+    /// measure it or the microphone is not recorded.
+    /// </summary>
+    double? MicrophoneLevel => null;
 
     bool CanPause { get; }
     void Pause();
@@ -331,6 +337,9 @@ public interface IVideoPlayer : IDisposable
 
 public sealed record OcrLanguage(string Tag, string DisplayName);
 
+/// <summary>A recognized word and where it is in the image, in pixels; words of one line share <paramref name="Line"/>.</summary>
+public sealed record OcrWord(string Text, double X, double Y, double Width, double Height, int Line);
+
 public interface IOcrEngine
 {
     /// <summary>Installed recognition languages; empty when OCR is not available.</summary>
@@ -342,6 +351,11 @@ public interface IOcrEngine
     /// <summary>The text of the image, lines separated by new lines.</summary>
     /// <exception cref="InvalidOperationException">No OCR available (message ready to show).</exception>
     Task<string> RecognizeAsync(PixelBuffer image, string? languageTag, CancellationToken cancel = default);
+
+    /// <summary>The words of the image with their position, in reading order.</summary>
+    /// <exception cref="InvalidOperationException">No OCR available (message ready to show).</exception>
+    Task<IReadOnlyList<OcrWord>> RecognizeWordsAsync(PixelBuffer image, string? languageTag, CancellationToken cancel = default) =>
+        throw new InvalidOperationException(Loc.T("Ocr.Failed"));
 }
 
 // ---- Desktop integration ----
@@ -491,4 +505,14 @@ public interface ITray : IDisposable
     void ShowInfo(string title, string text, Action? onClick = null);
     void ShowWarning(string title, string text, Action? onClick = null);
     void ShowError(string title, string text);
+
+    /// <summary>
+    /// A notification with buttons (e.g. Edit, Copy, Pin, Open the folder), a click on its body running
+    /// <paramref name="onClick"/>. False when the system cannot show buttons: the caller shows them another way.
+    /// </summary>
+    Task<bool> ShowActionsAsync(string title, string text, IReadOnlyList<NotificationAction> actions, Action? onClick = null) =>
+        Task.FromResult(false);
 }
+
+/// <summary>A button of a notification.</summary>
+public sealed record NotificationAction(string Label, Action Run);

@@ -27,7 +27,7 @@
         <!-- Without ffmpeg only MP4 H.264 is listed: the other formats come with the module, downloaded from here -->
         <StackPanel x:Name="MoreFormatsPanel" IsVisible="False" Margin="0,0,0,12">
             <Button x:Name="ModuleButton" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                    Padding="10,7" Click="OnModuleClick" ToolTip.Tip="{l:T Player.Web.ModuleTip}">
+                    Padding="10,7" Click="OnModuleClick" ToolTip.Tip="{l:T Player.Web.ModuleTip}" AutomationProperties.Name="{l:T Player.Web.ModuleTip}">
                 <DockPanel>
                     <Path Classes="icon" Data="{StaticResource IconDownload}" Stroke="{DynamicResource AccentBrush}" Margin="0,0,10,0"
                           VerticalAlignment="Center" />

@@ -132,8 +132,28 @@ public static class ImageIO
                     throw new InvalidDataException(Loc.T("App.ImageUnreadable") + $" ({result})");
             }
         }
-        return buffer;
+        return Orient(buffer, codec.EncodedOrigin);
     }
+
+    /// <summary>True for the EXIF orientations that turn the picture a quarter turn (width and height swapped).</summary>
+    public static bool SwapsSides(SKEncodedOrigin origin) => origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop
+        or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
+
+    /// <summary>
+    /// The picture the way it should be seen, for an EXIF orientation (photos of a phone are often stored sideways);
+    /// <paramref name="image"/> itself when it is already upright.
+    /// </summary>
+    public static PixelBuffer Orient(PixelBuffer image, SKEncodedOrigin origin) => origin switch
+    {
+        SKEncodedOrigin.TopRight => image.Flipped(horizontal: true),
+        SKEncodedOrigin.BottomRight => image.Rotated90(true).Rotated90(true),
+        SKEncodedOrigin.BottomLeft => image.Flipped(horizontal: false),
+        SKEncodedOrigin.LeftTop => image.Rotated90(true).Flipped(horizontal: true),   // transpose
+        SKEncodedOrigin.RightTop => image.Rotated90(true),
+        SKEncodedOrigin.RightBottom => image.Rotated90(false).Flipped(horizontal: true), // transverse
+        SKEncodedOrigin.LeftBottom => image.Rotated90(false),
+        _ => image,
+    };
 
     /// <summary>Width and height from the header only; null if it is not a readable image.</summary>
     public static (int Width, int Height)? ReadSize(string path)
@@ -142,7 +162,8 @@ public static class ImageIO
         {
             using var stream = File.OpenRead(path);
             using var codec = SKCodec.Create(stream);
-            return codec == null ? null : (codec.Info.Width, codec.Info.Height);
+            if (codec == null) return null;
+            return SwapsSides(codec.EncodedOrigin) ? (codec.Info.Height, codec.Info.Width) : (codec.Info.Width, codec.Info.Height);
         }
         catch (Exception)
         {
@@ -164,13 +185,15 @@ public static class ImageIO
             ".jpg" or ".jpeg" => Encode(image, SKEncodedImageFormat.Jpeg, Math.Clamp(jpegQuality, 10, 100)),
             ".webp" => EncodeWebP(image, webpQuality),
             ".bmp" => EncodeBmp(image),
+            ".gif" => EncodeGif(image),
             _ => EncodePng(image),
         };
         var full = Path.GetFullPath(path);
         var directory = Path.GetDirectoryName(full)!;
         Directory.CreateDirectory(directory);
         DateTime? created = File.Exists(full) ? File.GetCreationTimeUtc(full) : null;
-        var temp = Path.Combine(directory, $".{Path.GetFileName(full)}.{Guid.NewGuid():N}.tmp");
+        // A short name: the target's own name may already be close to the 255-byte limit of a file name.
+        var temp = Path.Combine(directory, $".{Guid.NewGuid().ToString("N")[..16]}.tmp");
         try
         {
             using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
@@ -189,6 +212,21 @@ public static class ImageIO
         {
             try { File.SetCreationTimeUtc(full, c); } catch (Exception) { /* not supported everywhere */ }
         }
+    }
+
+    /// <summary>A still GIF (one frame, 256 colors at most, no transparency), for a GIF edited and saved again.</summary>
+    internal static byte[] EncodeGif(PixelBuffer image)
+    {
+        if (image.Width > Recording.GifEncoder.MaxSide || image.Height > Recording.GifEncoder.MaxSide)
+            throw new InvalidDataException(Loc.T("App.ImageTooLarge", image.Width, image.Height));
+        using var output = new MemoryStream();
+        using (var encoder = new Recording.GifEncoder(output, image.Width, image.Height,
+                   new Recording.GifEncoderOptions { LoopForever = false, Optimize = false, Dither = true }, leaveOpen: true))
+        {
+            encoder.AddFrame(image.Pixels, image.Stride, 0);
+            encoder.Finish();
+        }
+        return output.ToArray();
     }
 
     public static byte[] EncodePng(PixelBuffer image) => Encode(image, SKEncodedImageFormat.Png, 100);

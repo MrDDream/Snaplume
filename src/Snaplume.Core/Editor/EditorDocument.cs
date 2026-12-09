@@ -578,6 +578,15 @@ public sealed class EditorDocument
     /// <summary>Base image with all annotations burnt in, and the image effects around it (Avalonia rendering).</summary>
     public PixelBuffer Flatten() => RenderImage(Annotations, Effects);
 
+    /// <summary>The color seen at a pixel of the image (annotations included, effects left out), opaque; null outside.</summary>
+    public Color? ColorAt(int x, int y)
+    {
+        if (x < 0 || y < 0 || x >= BaseImage.Width || y >= BaseImage.Height) return null;
+        var pixels = RenderImage(Annotations, ImageEffects.None).Pixels;
+        int i = (y * BaseImage.Width + x) * 4;
+        return Color.FromRgb(pixels[i + 2], pixels[i + 1], pixels[i]);
+    }
+
     /// <summary>
     /// Base image with its annotations, without the effects, reduced to fit in <paramref name="maxWidth"/> ×
     /// <paramref name="maxHeight"/> (never enlarged): the sample of the border presets.
@@ -608,7 +617,7 @@ public sealed class EditorDocument
         }
     }
 
-    /// <summary>Base image with only the pixelated areas burnt in: what is kept in the sidecar folder.</summary>
+    /// <summary>Base image with only the hidden areas burnt in (pixelated, blurred or covered): what is kept in the sidecar folder.</summary>
     internal PixelBuffer RedactedBase()
     {
         var pixelated = Annotations.OfType<PixelateAnnotation>().ToList();
@@ -619,7 +628,15 @@ public sealed class EditorDocument
         {
             var area = pixelate.GetPixelArea(BaseImage);
             if (area.Width < 1 || area.Height < 1) continue;
-            var blocks = BaseImage.PixelatedPixels(pixelate.BlockSize);
+            if (pixelate.Mode == RedactMode.Solid)
+            {
+                var c = pixelate.SolidColor;
+                uint bgra = (uint)(c.B | (c.G << 8) | (c.R << 16) | (0xFF << 24));
+                for (int y = area.Y; y < area.Y + area.Height; y++)
+                    System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(result.Pixels.AsSpan(y * source.Stride + area.X * 4, area.Width * 4)).Fill(bgra);
+                continue;
+            }
+            var blocks = pixelate.Mode == RedactMode.Blur ? BaseImage.BlurredPixels(pixelate.BlurSigma) : BaseImage.PixelatedPixels(pixelate.BlockSize);
             for (int y = area.Y; y < area.Y + area.Height; y++)
                 Buffer.BlockCopy(blocks.Pixels, y * source.Stride + area.X * 4, result.Pixels, y * source.Stride + area.X * 4, area.Width * 4);
         }
@@ -659,7 +676,7 @@ public sealed class EditorDocument
 
     /// <summary>Identifies the pixelated areas burnt into the saved base image.</summary>
     private string RedactionKey() =>
-        string.Join(";", Annotations.OfType<PixelateAnnotation>().Select(p => $"{p.GetPixelArea(BaseImage)}/{p.BlockSize}"));
+        string.Join(";", Annotations.OfType<PixelateAnnotation>().Select(p => $"{p.GetPixelArea(BaseImage)}/{p.BlockSize}/{p.Mode}/{HexColor.Format(p.SolidColor)}"));
 
     /// <summary>
     /// Writes in an order that keeps the annotations editable if something fails: everything that may fail
@@ -798,6 +815,9 @@ public sealed class EditorDocument
                 writer.WritePropertyName(nameof(SidecarData.Annotations));
                 writer.WriteRawValue(annotationsJson, skipInputValidation: true);
                 writer.WriteEndObject();
+                // On the disk before the rename: a power cut leaves the old file or the new one, never an empty one.
+                writer.Flush();
+                stream.Flush(flushToDisk: true);
             }
             File.Move(temp, jsonPath, overwrite: true);
         }

@@ -288,6 +288,21 @@
                             </Border>
                         </Border>
                     </StackPanel>
+
+                    <TextBlock Classes="card-header" Text="{l:T Settings.Backup.Header}" />
+                    <Border Classes="card">
+                        <Border Classes="row last">
+                            <StackPanel>
+                                <TextBlock Classes="row-title" Text="{l:T Settings.Backup.Title}" />
+                                <TextBlock Classes="row-description" Text="{l:T Settings.Backup.Description}" />
+                                <WrapPanel Margin="0,10,0,0">
+                                    <Button Name="ExportSettingsButton" Content="{l:T Settings.Backup.Export}" Classes="flat outlined" Margin="0,0,6,4" Click="OnExportSettings" />
+                                    <Button Name="ImportSettingsButton" Content="{l:T Settings.Backup.Import}" Classes="flat outlined" Margin="0,0,6,4" Click="OnImportSettings" />
+                                    <Button Name="ResetSettingsButton" Content="{l:T Settings.Backup.Reset}" Classes="flat outlined" Margin="0,0,6,4" Click="OnResetSettings" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </Border>
                 </StackPanel>
 
                 <!-- Capture -->
@@ -305,13 +320,23 @@
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
-                            <Border Classes="row last">
+                            <Border Classes="row">
                                 <DockPanel>
                                     <ComboBox Name="DelayBox" DockPanel.Dock="Right"
                                               DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}" />
                                     <StackPanel>
                                         <TextBlock Classes="row-title" Text="{l:T Settings.Capture.Delay}" />
                                         <TextBlock Classes="row-description" Text="{l:T Settings.Capture.DelayDescription}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row last">
+                                <DockPanel>
+                                    <ComboBox Name="NotificationBox" DockPanel.Dock="Right"
+                                              DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}" />
+                                    <StackPanel>
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Capture.Notification}" />
+                                        <TextBlock Classes="row-description" Text="{l:T Settings.Capture.NotificationDescription}" />
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
@@ -342,7 +367,7 @@
                                         <TextBlock Classes="row-description" Text="{l:T Settings.VideoFormat.FormatDescription}" />
                                         <!-- Without ffmpeg only MP4 H.264 is listed: the module card below adds the others -->
                                         <Button Name="MoreFormatsButton" Classes="link" Margin="0,5,0,0" IsVisible="False" Click="OnShowFfmpegCard"
-                                                ToolTip.Tip="{l:T Player.Web.ModuleTip}">
+                                                ToolTip.Tip="{l:T Player.Web.ModuleTip}" AutomationProperties.Name="{l:T Player.Web.ModuleTip}">
                                             <StackPanel Orientation="Horizontal" Spacing="5">
                                                 <Path Classes="chip-icon" Data="{StaticResource IconDownload}" />
                                                 <TextBlock Name="MoreFormatsText" Text="{l:T Settings.VideoFormat.MoreFormats}" TextWrapping="Wrap" />
@@ -420,6 +445,15 @@
                     <TextBlock Classes="card-header" Text="{l:T Settings.Video.ImageHeader}" />
                     <Border Classes="card">
                         <StackPanel>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <ToggleSwitch Name="CursorVideoCheck" DockPanel.Dock="Right" />
+                                    <StackPanel>
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Video.ShowCursor}" />
+                                        <TextBlock Classes="row-description" Text="{l:T Settings.Video.ShowCursorDescription}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
                             <Border Classes="row">
                                 <DockPanel Name="ClicksRow" Classes="dimmable">
                                     <ToggleSwitch Name="ClicksCheck" DockPanel.Dock="Right" />
@@ -620,6 +654,20 @@
                                     <TextBlock Classes="row-title" Text="{l:T Tray.ReadQr}" VerticalAlignment="Center" />
                                 </DockPanel>
                             </Border>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="ColorHotkey" DockPanel.Dock="Right" />
+                                    <ComboBox Name="ColorFormatBox" DockPanel.Dock="Right" Margin="0,0,10,0" MinWidth="150" VerticalAlignment="Center"
+                                              ToolTip.Tip="{l:T Settings.ColorFormat}" AutomationProperties.Name="{l:T Settings.ColorFormat}" />
+                                    <TextBlock Classes="row-title" Text="{l:T Tray.PickColor}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="PinHotkey" DockPanel.Dock="Right" />
+                                    <TextBlock Classes="row-title" Text="{l:T Tray.PinCapture}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
                             <Border Name="ScrollingHotkeyRow" Classes="row">
                                 <DockPanel>
                                     <local:HotkeyBox Name="ScrollingHotkey" DockPanel.Dock="Right" />
@@ -705,7 +753,7 @@
                                         <TextBlock Classes="button-label" Text="{l:T Settings.About.ErrorLog}" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="flat outlined" Margin="0,0,8,8" ToolTip.Tip="{l:T Settings.About.SystemInfoDescription}" Click="OnCopySystemInfo">
+                                <Button Classes="flat outlined" Margin="0,0,8,8" ToolTip.Tip="{l:T Settings.About.SystemInfoDescription}" AutomationProperties.Name="{l:T Settings.About.SystemInfoDescription}" Click="OnCopySystemInfo">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Classes="icon" Data="{StaticResource IconCopy}" />
                                         <TextBlock Name="CopySystemInfoLabel" Classes="button-label" Text="{l:T Settings.About.CopySystemInfo}" />

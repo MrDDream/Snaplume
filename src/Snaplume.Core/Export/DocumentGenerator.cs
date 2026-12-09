@@ -1,3 +1,4 @@
+using Snaplume.Core;
 using System.Globalization;
 using Snaplume.Imaging;
 
@@ -123,7 +124,7 @@ public static class DocumentGenerator
             if (Probe(path) is { } image) images.Add(image);
             else skipped.Add(path);
         }
-        if (images.Count == 0) throw new InvalidDataException("No readable image.");
+        if (images.Count == 0) throw new InvalidDataException(Loc.T("Errors.NoReadableImage"));
         if (options.Kind == DocumentKind.Docx && images.Sum(i => i.DocxBytes) is var total && total > MaxDocxImageBytes)
             throw new DocumentTooLargeException(total, MaxDocxImageBytes);
 

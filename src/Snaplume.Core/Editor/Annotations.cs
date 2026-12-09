@@ -58,6 +58,23 @@ public abstract class Annotation
     public Color Color { get; set; } = Colors.Red;
     public double Thickness { get; set; } = 4;
 
+    public const double MinOpacity = 0.1;
+    private double _opacity = 1;
+
+    /// <summary>
+    /// 1 = opaque, down to <see cref="MinOpacity"/>; written to the sidecar file only when below 1 (older versions draw
+    /// the annotation opaque). Not used by the areas that hide or shade (<see cref="UsesOpacity"/>).
+    /// </summary>
+    public double Opacity
+    {
+        get => _opacity;
+        set => _opacity = double.IsFinite(value) ? Math.Clamp(value, MinOpacity, 1) : 1;
+    }
+
+    /// <summary>False for the kinds whose look must not fade: hidden areas, the spotlight shade, magnifiers, stamps.</summary>
+    public static bool UsesOpacity(EditorTool kind) =>
+        kind is not (EditorTool.Pixelate or EditorTool.Spotlight or EditorTool.Magnifier or EditorTool.Stamp or EditorTool.Select or EditorTool.Crop);
+
     /// <summary>Tool that draws this kind of annotation (not stored, see <see cref="AnnotationJson"/>).</summary>
     public abstract EditorTool Kind { get; }
 
@@ -360,11 +377,39 @@ public sealed class HighlightAnnotation : BoxAnnotation
         dc.DrawRectangle(MakeBrush(0x66), null, GetRect());
 }
 
-/// <summary>Hides confidential information by pixelating the base image.</summary>
+/// <summary>How a hidden area hides what is below it.</summary>
+public enum RedactMode
+{
+    /// <summary>Blocks of the mean color (the only mode of older versions).</summary>
+    Pixelate,
+    /// <summary>A strong blur, too strong to read text back.</summary>
+    Blur,
+    /// <summary>A box of the annotation's color.</summary>
+    Solid,
+}
+
+/// <summary>
+/// Hides confidential information: pixelates the base image, blurs it, or covers it. Whatever the mode, the area is burnt
+/// into the base image kept on the disk (<see cref="EditorDocument.RedactedBase"/>), so an older version that only knows
+/// pixelation still hides it.
+/// </summary>
 public sealed class PixelateAnnotation : BoxAnnotation
 {
     /// <summary>Big enough blocks: small ones leave text guessable. (Also written to the sidecar file, as by older versions.)</summary>
     public int BlockSize => Math.Max(8, (int)Math.Round(Thickness * 2.5));
+
+    /// <summary>Strength of the blur (standard deviation in pixels): as strong as the blocks are big, never less than 8.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int BlurSigma => BlockSize;
+
+    /// <summary>Written to the sidecar file only when it is not <see cref="RedactMode.Pixelate"/>.</summary>
+    public RedactMode Mode { get; set; }
+
+    /// <summary>The color of a solid box: always opaque.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Color SolidColor => Color.FromArgb(255, Color.R, Color.G, Color.B);
+
+    public override bool IsValid() => base.IsValid() && Enum.IsDefined(Mode);
 
     public override EditorTool Kind => EditorTool.Pixelate;
 
@@ -385,8 +430,14 @@ public sealed class PixelateAnnotation : BoxAnnotation
     {
         var area = GetPixelArea(baseImage);
         if (area.Width < 1 || area.Height < 1) return;
-        using (dc.PushClip(new Rect(area.X, area.Y, area.Width, area.Height)))
-            dc.DrawImage(baseImage.PixelatedBitmap(BlockSize), baseImage.Bounds);
+        var rect = new Rect(area.X, area.Y, area.Width, area.Height);
+        if (Mode == RedactMode.Solid)
+        {
+            dc.DrawRectangle(new ImmutableSolidColorBrush(SolidColor), null, rect);
+            return;
+        }
+        using (dc.PushClip(rect))
+            dc.DrawImage(Mode == RedactMode.Blur ? baseImage.BlurredBitmap(BlurSigma) : baseImage.PixelatedBitmap(BlockSize), baseImage.Bounds);
     }
 }
 
@@ -416,6 +467,8 @@ public sealed class SpotlightAnnotation : BoxAnnotation
 
 public sealed class TextAnnotation : Annotation
 {
+    /// <summary>Longest font name accepted (from the system list, or a sidecar file).</summary>
+    public const int MaxFontNameLength = 128;
     public const double Pad = 6;
     public const double MinFontSize = 6;
     public const double MaxFontSize = 2000;
@@ -426,13 +479,15 @@ public sealed class TextAnnotation : Annotation
     public const double MinValidFontSize = 1;
     public static FontFamily Font => EditorFonts.Family;
 
-    // Layout cache, rebuilt when the text, its size or its color change.
+    // Layout cache, rebuilt when the text, its size, its color or its font change.
     private FormattedText? _format;
     private string? _formatText;
     private double _formatSize;
     private Color _formatColor;
+    private (string Name, bool Bold, bool Italic, TextAlign Align) _formatFont;
     private Geometry? _geometry;
     private IPen? _halo;
+    private Color? _haloFor;
 
     public Point Position { get; set; }
     public string Text { get; set; } = "";
@@ -440,21 +495,72 @@ public sealed class TextAnnotation : Annotation
     /// <summary>White box with a colored border behind the text.</summary>
     public bool HasBackground { get; set; }
 
+    // Added after 1.3, written only when set (see AnnotationJson): older versions draw the text in the default style.
+
+    /// <summary>A font of the system; empty for the default one. A font missing on this computer falls back to the default.</summary>
+    public string FontName { get; set; } = "";
+    /// <summary>Bold instead of semi-bold.</summary>
+    public bool Bold { get; set; }
+    public bool Italic { get; set; }
+    /// <summary>Alignment of the lines of a text of several lines, following its direction (start is the right for Arabic).</summary>
+    public TextAlign Align { get; set; }
+    /// <summary>
+    /// Color of the outline around the letters (without background): null for the automatic one (black or white, whichever
+    /// stands out), a transparent color for none.
+    /// </summary>
+    public Color? OutlineColor { get; set; }
+
     public override EditorTool Kind => EditorTool.Text;
 
     public override bool IsValid() =>
         base.IsValid() && Text != null && Text.Length <= 100_000 && IsValidPoint(Position)
-        && double.IsFinite(FontSize) && FontSize >= MinValidFontSize && FontSize <= MaxFontSize;
+        && double.IsFinite(FontSize) && FontSize >= MinValidFontSize && FontSize <= MaxFontSize
+        && IsValidFontName(FontName) && Enum.IsDefined(Align);
+
+    /// <summary>
+    /// A plain family name: no path or address (a font name such as "avares://…#Name" or "file:…" would load a font file),
+    /// no control character.
+    /// </summary>
+    public static bool IsValidFontName(string? name) =>
+        name != null && name.Length <= MaxFontNameLength && !name.Any(c => char.IsControl(c) || c is '#' or '/' or '\\' or ':' or ',');
+
+    private static readonly Dictionary<string, FontFamily> Families = new(StringComparer.Ordinal);
+
+    /// <summary>The family of a font name, the default fonts behind it for the letters it lacks (or when it is missing).</summary>
+    public static FontFamily FamilyOf(string name)
+    {
+        if (name.Length == 0 || !IsValidFontName(name)) return Font;
+        lock (Families)
+        {
+            if (!Families.TryGetValue(name, out var family))
+            {
+                if (Families.Count > 64) Families.Clear();
+                family = new FontFamily(name + ", " + string.Join(", ", TextOutline.FontFamilies));
+                Families[name] = family;
+            }
+            return family;
+        }
+    }
 
     private FormattedText Format()
     {
-        if (_format == null || _formatText != Text || _formatSize != FontSize || _formatColor != Color)
+        var font = (FontName, Bold, Italic, Align);
+        if (_format == null || _formatText != Text || _formatSize != FontSize || _formatColor != Color || _formatFont != font)
         {
             _format = new FormattedText(Text.Length == 0 ? " " : Text, CultureInfo.CurrentUICulture, DirectionOf(Text),
-                new Typeface(Font, FontStyle.Normal, FontWeight.SemiBold), FontSize, MakeBrush());
+                new Typeface(FamilyOf(FontName), Italic ? FontStyle.Italic : FontStyle.Normal, Bold ? FontWeight.Bold : FontWeight.SemiBold),
+                FontSize, MakeBrush());
+            if (Align != TextAlign.Start || _format.FlowDirection == FlowDirection.RightToLeft)
+            {
+                // Lines are aligned within the widest one (without a width, there would be nothing to align with, and the
+                // lines of a right-to-left text would start on the left).
+                _format.MaxTextWidth = Math.Ceiling(_format.WidthIncludingTrailingWhitespace) + 1;
+                _format.TextAlignment = Align switch { TextAlign.Center => TextAlignment.Center, TextAlign.End => TextAlignment.End, _ => TextAlignment.Start };
+            }
             _formatText = Text;
             _formatSize = FontSize;
             _formatColor = Color;
+            _formatFont = font;
             _geometry = null;
             _halo = null;
         }
@@ -500,14 +606,23 @@ public sealed class TextAnnotation : Annotation
         }
         else
         {
-            // Contrasting halo keeps the text readable on any screenshot.
+            // Contrasting halo keeps the text readable on any screenshot (or the outline color chosen, or none).
             _geometry ??= text.BuildGeometry(TextOrigin);
-            _halo ??= new ImmutablePen(IsLight(Color) ? Brushes.Black.ToImmutable() : Brushes.White.ToImmutable(),
-                Math.Max(2, FontSize / 7), null, PenLineCap.Round, PenLineJoin.Round);
+            if (_halo == null || _haloFor != OutlineColor)
+            {
+                IImmutableBrush? outline = OutlineColor switch
+                {
+                    null => IsLight(Color) ? Brushes.Black.ToImmutable() : Brushes.White.ToImmutable(),
+                    { A: 0 } => null,
+                    { } chosen => new ImmutableSolidColorBrush(chosen),
+                };
+                _halo = outline == null ? null : new ImmutablePen(outline, Math.Max(2, FontSize / 7), null, PenLineCap.Round, PenLineJoin.Round);
+                _haloFor = OutlineColor;
+            }
             if (_geometry == null) return;
             using (dc.PushTransform(Matrix.CreateTranslation(Position.X, Position.Y)))
             {
-                dc.DrawGeometry(null, _halo, _geometry);
+                if (_halo != null) dc.DrawGeometry(null, _halo, _geometry);
                 dc.DrawGeometry(MakeBrush(), null, _geometry);
             }
         }

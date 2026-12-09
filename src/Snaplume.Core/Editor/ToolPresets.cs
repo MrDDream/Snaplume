@@ -51,7 +51,9 @@ public sealed record ToolPreset(EditorTool Tool, DrawingStyle Style)
                 ? Matrix.CreateTranslation(-PreviewWidth / 2, -PreviewHeight / 2) * Matrix.CreateScale(0.75, 0.75)
                   * Matrix.CreateTranslation(PreviewWidth / 2, PreviewHeight / 2)
                 : Matrix.Identity;
-            using (dc.PushTransform(scale)) CreateSample().Render(dc, background);
+            using (dc.PushTransform(scale))
+            using (dc.PushOpacity(Annotation.UsesOpacity(Tool) ? Style.Opacity : 1))
+                CreateSample().Render(dc, background);
         }
     }
 
@@ -143,6 +145,13 @@ public static class ToolPresets
         public bool Letters { get; set; }
         public double Zoom { get; set; } = DrawingStyle.Default.Zoom;
         public MagnifierShape Lens { get; set; }
+        public double Opacity { get; set; } = 1;
+        public RedactMode Redact { get; set; }
+        public string FontName { get; set; } = "";
+        public bool Bold { get; set; }
+        public bool Italic { get; set; }
+        public TextAlign Align { get; set; }
+        public Color? Outline { get; set; }
     }
 
     private static List<ToolPreset>? _all;
@@ -216,9 +225,12 @@ public static class ToolPresets
         if (s == null || !Enum.IsDefined(s.Tool) || !SupportedTools.Contains(s.Tool)
             || !Enum.IsDefined(s.Heads) || !Enum.IsDefined(s.Shape) || !Enum.IsDefined(s.Lens)
             || !(s.Thickness >= 1 && s.Thickness <= 100) || !(s.FontSize >= 6 && s.FontSize <= 400)
-            || !(s.Zoom >= MagnifierAnnotation.MinZoom && s.Zoom <= MagnifierAnnotation.MaxZoom))
+            || !(s.Zoom >= MagnifierAnnotation.MinZoom && s.Zoom <= MagnifierAnnotation.MaxZoom)
+            || !(s.Opacity >= Annotation.MinOpacity && s.Opacity <= 1) || !Enum.IsDefined(s.Redact)
+            || !TextAnnotation.IsValidFontName(s.FontName) || !Enum.IsDefined(s.Align))
             return null;
-        return new ToolPreset(s.Tool, new DrawingStyle(s.Color, s.Thickness, s.Filled, s.FontSize, s.Heads, s.Shape, s.Letters, s.Zoom, s.Lens));
+        return new ToolPreset(s.Tool, new DrawingStyle(s.Color, s.Thickness, s.Filled, s.FontSize, s.Heads, s.Shape, s.Letters, s.Zoom, s.Lens,
+            s.Opacity, s.Redact, s.FontName, s.Bold, s.Italic, s.Align, s.Outline));
     }
 
     private static StoredPreset ToStored(ToolPreset p) => new()
@@ -233,6 +245,13 @@ public static class ToolPresets
         Letters = p.Style.Letters,
         Zoom = p.Style.Zoom,
         Lens = p.Style.Lens,
+        Opacity = p.Style.Opacity,
+        Redact = p.Style.Redact,
+        FontName = p.Style.FontName,
+        Bold = p.Style.Bold,
+        Italic = p.Style.Italic,
+        Align = p.Style.Align,
+        Outline = p.Style.Outline,
     };
 
     private static void Save()

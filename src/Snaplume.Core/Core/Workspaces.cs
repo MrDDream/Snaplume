@@ -499,15 +499,8 @@ public static class Workspaces
 
     private static void SaveSettings()
     {
-        try
-        {
-            AppServices.Settings.Save();
-        }
-        catch (Exception ex)
-        {
-            // The choice still applies until Snaplume quits.
-            ErrorLog.Write("Enregistrement des paramètres", ex);
-        }
+        // The choice still applies until Snaplume quits.
+        AppServices.Settings.TrySave();
     }
 
     private static void RaiseChanged()

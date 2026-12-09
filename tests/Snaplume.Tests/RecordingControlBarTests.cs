@@ -52,6 +52,35 @@ public class RecordingControlBarTests
     }
 
     [AvaloniaFact]
+    public void Microphone_meter_shows_the_level_and_falls_back_slowly()
+    {
+        using var scope = new BarScope(new AppSettings { VideoMicrophone = true });
+        var bar = scope.Open(new RecordingControlBar(Area, showOptions: true, Monitors, clickZoom: true));
+        bar.SetRecording(TimeSpan.FromSeconds(42));
+        var meter = bar.FindControl<Border>("MicMeter")!;
+        var fill = bar.FindControl<Border>("MicMeterFill")!;
+
+        // A recorder that cannot measure: no meter.
+        bar.SetMicrophoneLevel(null);
+        Assert.False(meter.IsVisible);
+
+        bar.SetMicrophoneLevel(0.5);
+        Assert.True(meter.IsVisible);
+        Assert.Equal(22, fill.Width);
+        // Quieter: the needle goes down a little each time.
+        bar.SetMicrophoneLevel(0);
+        Assert.Equal(Math.Round(44 * 0.44), fill.Width);
+        bar.SetMicrophoneLevel(1);
+        Assert.Equal(44, fill.Width);
+        Dispatcher.UIThread.RunJobs();
+        Snaplume.Imaging.ImageIO.Save(Snaplume.Imaging.AvaloniaImages.ToPixelBuffer(bar.CaptureRenderedFrame()!),
+            Path.Combine(AppContext.BaseDirectory, "recording-bar-meter.png"));
+
+        bar.SetFinishing();
+        Assert.False(meter.IsVisible);
+    }
+
+    [AvaloniaFact]
     public void Zoom_is_greyed_with_an_explanation_where_the_system_cannot_do_it()
     {
         using var scope = new BarScope(new AppSettings { VideoClickZoom = true });

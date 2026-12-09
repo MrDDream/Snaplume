@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using Avalonia;
 using Avalonia.Media;
+using Snaplume.Imaging;
 
 namespace Snaplume.Editor;
 
@@ -34,8 +35,33 @@ public static class AnnotationJson
         WriteIndented = true,
         // Enums as names; numbers written by older versions are still read.
         Converters = { new ColorJsonConverter(), new PointConverter(), new JsonStringEnumConverter() },
-        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { IgnoreAnnotationKind } },
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver { Modifiers = { IgnoreAnnotationKind, OmitDefaults } },
     };
+
+    /// <summary>
+    /// Properties added after version 1.3, written only when they differ from their default: a file without them is the
+    /// same as before, and older versions (which skip unknown properties) read the rest unchanged.
+    /// </summary>
+    private static readonly Dictionary<string, object?> OptionalDefaults = new()
+    {
+        [nameof(Annotation.Opacity)] = 1.0,
+        [nameof(PixelateAnnotation.Mode)] = RedactMode.Pixelate,
+        [nameof(TextAnnotation.FontName)] = "",
+        [nameof(TextAnnotation.Bold)] = false,
+        [nameof(TextAnnotation.Italic)] = false,
+        [nameof(TextAnnotation.Align)] = TextAlign.Start,
+        [nameof(TextAnnotation.OutlineColor)] = null,
+    };
+
+    private static void OmitDefaults(JsonTypeInfo info)
+    {
+        if (info.Kind != JsonTypeInfoKind.Object || !typeof(Annotation).IsAssignableFrom(info.Type)) return;
+        foreach (var property in info.Properties)
+        {
+            if (OptionalDefaults.TryGetValue(property.Name, out var fallback))
+                property.ShouldSerialize = (_, value) => !Equals(value, fallback);
+        }
+    }
 
     /// <summary>
     /// <see cref="Annotation.Kind"/> follows from the "type" discriminator and is not stored

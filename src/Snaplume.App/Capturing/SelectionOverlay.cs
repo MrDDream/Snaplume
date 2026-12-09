@@ -122,14 +122,15 @@ internal sealed class SelectionOverlay : Control
         if (!Model.HasPosition) return;
 
         var focus = Model.Focus;
-        DrawDim(context, monitorRect, focus);
+        // Picking a color: the pixels are shown as they are, not dimmed.
+        if (!Model.PointOnly) DrawDim(context, monitorRect, focus);
         // The crosshair, the magnifier and the help follow the mouse: drawn by the window of its monitor only.
         bool underCursor = Model.MonitorAt(Model.X, Model.Y) == _monitor;
         if (underCursor && !Model.IsDragging) DrawCrosshair(context);
 
         if (focus is PixelRect f)
         {
-            var pen = Model.IsDragging ? _selectionPen : _hoverPen;
+            var pen = Model.IsDragging || Model.FixedSize != null ? _selectionPen : _hoverPen;
             double t = pen.Thickness;
             var r = f.ToRect();
             if (r.Width > t && r.Height > t) r = r.Deflate(t / 2);
@@ -140,6 +141,25 @@ internal sealed class SelectionOverlay : Control
         if (!underCursor) return;
         DrawMagnifier(context, u);
         DrawHelp(context, u);
+        DrawShapeTag(context, u);
+    }
+
+    /// <summary>The ratio or the fixed size in use, or the size being typed, up left of the crosshair.</summary>
+    private void DrawShapeTag(DrawingContext context, double u)
+    {
+        string? label = Model.IsTypingSize ? Loc.T("Selection.TypeSize", Model.TypedSize + "▏")
+            : Model.FixedSize is { } size ? Loc.T("Selection.FixedSize", FormattableString.Invariant($"{size.Width} × {size.Height}"))
+            : Model.RatioIndex > 0 ? Loc.T("Selection.Ratio", SelectionShape.Ratios[Model.RatioIndex].Name)
+            : null;
+        if (label == null) return;
+        var text = MakeText(label, 12 * u);
+        double pad = 6 * u, gap = 24 * u;
+        var box = new Size(text.Width + 2 * pad, text.Height + 2 * pad);
+        var mon = Model.MonitorAt(Model.X, Model.Y);
+        double x = Model.X - gap - box.Width, y = Model.Y - gap - box.Height;
+        if (x < mon.X) x = Math.Min(Model.X + gap, mon.Right - box.Width);
+        if (y < mon.Y) y = Model.Y + gap;
+        DrawTag(context, text, new Rect(new Point(x, y), box), pad, u);
     }
 
     private void UpdatePens(double u)
@@ -203,7 +223,10 @@ internal sealed class SelectionOverlay : Control
         int half = MagnifierCells / 2;
         int center = (half * MagnifierCells + half) * 4;
         var color = Color.FromRgb(cells[center + 2], cells[center + 1], cells[center]);
-        var hex = CaptureGeometry.HexColor(image, Model.X, Model.Y);
+        // The color as the picker will copy it (the code of the pixel otherwise).
+        var hex = Model.PointOnly
+            ? Editor.ColorFormats.Format(color, Editor.ColorFormats.FromId(AppServices.Settings.ColorPickerFormat))
+            : CaptureGeometry.HexColor(image, Model.X, Model.Y);
         var infoText = MakeText(
             FormattableString.Invariant($"{_session.Desktop.Bounds.X + Model.X}, {_session.Desktop.Bounds.Y + Model.Y}\n{hex}"), 11 * u);
         double infoHeight = infoText.Height + 8 * u;
@@ -232,7 +255,7 @@ internal sealed class SelectionOverlay : Control
         context.DrawRectangle(null, _cellPen, new Rect(x + half * cell, y + half * cell, cell, cell));
         context.DrawRectangle(null, _boxPen, box);
 
-        var info = new Rect(x, y + size + 2 * u, size, infoHeight);
+        var info = new Rect(x, y + size + 2 * u, Math.Max(size, infoText.Width + 12 * u + 20 * u), infoHeight);
         context.FillRectangle(LabelBrush, info);
         double swatch = 12 * u;
         context.DrawRectangle(new ImmutableSolidColorBrush(color), _cellPen,
@@ -245,7 +268,7 @@ internal sealed class SelectionOverlay : Control
         // The same text at each mouse move: laid out again only when the scaling changes.
         if (_helpText == null || _helpUnit != u)
         {
-            _helpText = MakeText((_session.Title != null ? _session.Title + "   •   " : "") + Loc.T("Selection.Help"), 12 * u);
+            _helpText = MakeText((_session.Title != null ? _session.Title + "   •   " : "") + Loc.T(Model.PointOnly ? "Selection.ColorHelp" : "Selection.Help"), 12 * u);
             _helpUnit = u;
         }
         var text = _helpText;
