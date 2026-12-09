@@ -36,7 +36,7 @@ public static class Loc
     /// <param name="code">Language code, or empty for the Windows language (English if not translated).</param>
     public static void Initialize(string? code)
     {
-        if (string.IsNullOrEmpty(code) || Languages.All(l => l.Code != code)) code = SystemLanguage;
+        code = Resolve(code);
         Code = code;
         Culture = CultureInfo.GetCultureInfo(Languages.First(l => l.Code == code).Culture);
         _french = Read("fr");
@@ -47,6 +47,24 @@ public static class Loc
             "en" => _english,
             _ => Read(code),
         };
+    }
+
+    /// <summary>
+    /// The language a setting stands for: the code itself when Snaplume speaks it, else (empty or unknown) the system
+    /// language. "" and "en" are the same language on an English system.
+    /// </summary>
+    public static string Resolve(string? code) =>
+        string.IsNullOrEmpty(code) || Languages.All(l => l.Code != code) ? SystemLanguage : code;
+
+    /// <summary>
+    /// A text in another language than the active one, without switching to it (falls back to English, then French):
+    /// e.g. the question asking to restart in the newly chosen language.
+    /// </summary>
+    public static string TextIn(string code, string key)
+    {
+        code = Resolve(code);
+        var strings = code == Code ? _strings : Read(code);
+        return strings.TryGetValue(key, out var text) ? text : T(key);
     }
 
     /// <summary>Windows display language if Snaplume speaks it, else English.</summary>

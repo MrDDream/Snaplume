@@ -62,6 +62,26 @@ public class CoreTests
     }
 
     [Fact]
+    public void A_language_setting_resolves_to_a_language_Snaplume_speaks()
+    {
+        foreach (var (code, _, _) in Loc.Languages) Assert.Equal(code, Loc.Resolve(code));
+        // Empty or unknown: the system language, the same for both.
+        Assert.Equal(Loc.Resolve(""), Loc.Resolve(null));
+        Assert.Equal(Loc.Resolve(""), Loc.Resolve("xx"));
+        Assert.Contains(Loc.Languages, l => l.Code == Loc.Resolve(""));
+    }
+
+    [Fact]
+    public void A_text_in_another_language_does_not_switch_the_language()
+    {
+        var code = Loc.Code;
+        Assert.Equal("The new language will be applied when Snaplume restarts. Restart now?", Loc.TextIn("en", "App.RestartForLanguage"));
+        Assert.StartsWith("Die neue Sprache", Loc.TextIn("de", "App.RestartForLanguage"));
+        Assert.Equal(code, Loc.Code);
+        Assert.Equal("no.such.key", Loc.TextIn("de", "no.such.key"));
+    }
+
+    [Fact]
     public void Translations_have_the_same_keys_in_every_language()
     {
         var reference = Keys("fr");

@@ -724,7 +724,9 @@ public partial class App : Application
         if (recordingFormat with { KeepOriginal = false } != previousFormat with { KeepOriginal = false })
             Player.RecordingFormats.ApplyToExportDialog(recordingFormat, result);
         bool folderChanged = !PathRules.SamePath(current.WorkspaceFolder, result.WorkspaceFolder);
-        bool languageChanged = current.Language != result.Language;
+        // Compared with the language running now: "" (the system's) and that same language chosen by name are the same,
+        // and going back to the running language after a declined restart asks nothing.
+        bool languageChanged = Loc.Resolve(result.Language) != Loc.Code;
         // Another root folder: a workspace with a folder of its own stays active; a sub-folder of the root only if it
         // exists in the new root too.
         if (folderChanged && result.ActiveWorkspace.Length > 0 && !result.WorkspaceFolders.ContainsKey(result.ActiveWorkspace)
@@ -762,9 +764,11 @@ public partial class App : Application
         SettingsApplied?.Invoke();
         if (languageChanged)
         {
-            // Shown in the newly chosen language, so the user understands it.
-            Loc.Initialize(result.Language);
-            if (await Dialogs.ShowAsync(null, Loc.T("App.RestartForLanguage"), "Snaplume", DialogButtons.YesNo, DialogIcon.Question) == DialogResult.Yes)
+            // Asked in the newly chosen language, so the user understands it, but without switching to it: the windows
+            // already open, the tray menu and the dates keep the running language until Snaplume restarts (the new
+            // language is saved and applies at the next launch if the user declines).
+            if (await Dialogs.ShowAsync(null, Loc.TextIn(result.Language, "App.RestartForLanguage"), "Snaplume", DialogButtons.YesNo,
+                    DialogIcon.Question) == DialogResult.Yes)
                 Restart();
         }
     }
