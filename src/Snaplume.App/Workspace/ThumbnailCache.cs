@@ -144,6 +144,10 @@ public static class ThumbnailCache
                 if (codec == null) return null;
                 int width = codec.Info.Width, height = codec.Info.Height;
                 if (width <= 0 || height <= 0 || (long)width * height > ImageIO.MaxPixels) return null;
+                // A photo stored sideways (EXIF orientation): fit its upright size, then turn the thumbnail.
+                var origin = codec.EncodedOrigin;
+                bool swap = ImageIO.SwapsSides(origin);
+                if (swap) (width, height) = (height, width);
 
                 // Fit in the box like Stretch="Uniform", never larger than the image itself.
                 double scale = Math.Min(1, Math.Min((double)boxWidth / width, (double)boxHeight / height));
@@ -151,14 +155,15 @@ public static class ThumbnailCache
                 int targetHeight = Math.Max(1, (int)Math.Round(height * scale));
 
                 // JPEG can be decoded at 1/2, 1/4 or 1/8 of its size: much faster, if still at least the target size.
+                if (swap) (targetWidth, targetHeight) = (targetHeight, targetWidth); // the stored size, before turning
                 var decodeSize = codec.GetScaledDimensions((float)scale);
-                if (decodeSize.Width < targetWidth || decodeSize.Height < targetHeight) decodeSize = new SKSizeI(width, height);
+                if (decodeSize.Width < targetWidth || decodeSize.Height < targetHeight) decodeSize = codec.Info.Size;
 
                 bool large = (long)decodeSize.Width * decodeSize.Height > LargePixels;
                 if (large) LargeDecoders.Wait(cancellation);
                 try
                 {
-                    var thumbnail = Decode(codec, decodeSize, targetWidth, targetHeight);
+                    var thumbnail = Decode(codec, decodeSize, targetWidth, targetHeight, origin);
                     return thumbnail == null ? null : new Thumbnail(thumbnail, $"{width} × {height}", boxWidth, boxHeight);
                 }
                 finally
@@ -179,7 +184,7 @@ public static class ThumbnailCache
     }
 
     /// <summary>Decodes the image at <paramref name="decodeSize"/>, then resizes it to the target size; null when it cannot be read.</summary>
-    private static Bitmap? Decode(SKCodec codec, SKSizeI decodeSize, int targetWidth, int targetHeight)
+    private static Bitmap? Decode(SKCodec codec, SKSizeI decodeSize, int targetWidth, int targetHeight, SKEncodedOrigin origin)
     {
         var info = new SKImageInfo(decodeSize.Width, decodeSize.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
         using var decoded = new SKBitmap(info);
@@ -194,12 +199,33 @@ public static class ThumbnailCache
         }
         try
         {
-            return ToAvalonia(thumbnail);
+            if (origin == SKEncodedOrigin.TopLeft) return ToAvalonia(thumbnail);
+            return ToAvalonia(ImageIO.Orient(ToPixelBuffer(thumbnail), origin));
         }
         finally
         {
             if (!ReferenceEquals(thumbnail, decoded)) thumbnail.Dispose();
         }
+    }
+
+    /// <summary>The pixels of a BGRA Skia bitmap, rows packed (still premultiplied: only moved around, never blended).</summary>
+    private static PixelBuffer ToPixelBuffer(SKBitmap source)
+    {
+        var buffer = new PixelBuffer(source.Width, source.Height);
+        var bytes = source.Bytes;
+        for (int y = 0; y < source.Height; y++)
+            Array.Copy(bytes, y * source.RowBytes, buffer.Pixels, y * buffer.Stride, buffer.Stride);
+        return buffer;
+    }
+
+    /// <summary>Copies premultiplied BGRA pixels into an Avalonia bitmap.</summary>
+    private static Bitmap ToAvalonia(PixelBuffer source)
+    {
+        var bitmap = new WriteableBitmap(new PixelSize(source.Width, source.Height), AvaloniaImages.Dpi, PixelFormat.Bgra8888, AlphaFormat.Premul);
+        using var locked = bitmap.Lock();
+        for (int y = 0; y < source.Height; y++)
+            Marshal.Copy(source.Pixels, y * source.Stride, locked.Address + y * locked.RowBytes, source.Stride);
+        return bitmap;
     }
 
     /// <summary>Copies a premultiplied BGRA Skia bitmap into an Avalonia bitmap.</summary>

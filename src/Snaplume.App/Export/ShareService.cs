@@ -124,7 +124,7 @@ public static class ShareService
     /// <returns>True when the files were handed to the mail application.</returns>
     public static bool Email(Window owner, IReadOnlyList<string> paths)
     {
-        var files = paths.Where(File.Exists).Select(Path.GetFullPath).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var files = paths.Where(File.Exists).Select(Path.GetFullPath).Distinct(PathRules.Comparer).ToList();
         if (files.Count == 0) return false;
         var shell = AppServices.Platform.Shell;
         if (!shell.CanEmail)

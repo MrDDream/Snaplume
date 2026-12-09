@@ -762,8 +762,10 @@ public partial class CaptureGallery : UserControl
         var name = FileOps.SanitizeFileName(typed).TrimEnd('.', ' ');
         // The extension tells the system how to open the file: always keep the original one.
         bool sameExtension = string.Equals(Path.GetExtension(name), extension, StringComparison.OrdinalIgnoreCase);
-        if (!sameExtension) name += extension;
-        if (name.Length <= extension.Length) return; // nothing left but the extension
+        var stem = sameExtension ? Path.GetFileNameWithoutExtension(name) : name;
+        if (stem.Trim().TrimStart('.').Trim().Length == 0) return; // nothing left but the extension
+        // No leading dot (the file would be hidden and left out of the gallery), and not too long for the annotation files.
+        name = FileNameTemplate.Clip(stem) + extension;
 
         // Tell the user when the name is not exactly what was typed (invalid characters, other extension).
         bool typedOtherExtension = ImageIO.IsCapture(typed) &&
@@ -1064,8 +1066,14 @@ public partial class CaptureGallery : UserControl
             try
             {
                 if (!File.Exists(file)) continue; // a folder, or gone meanwhile
-                var target = FileOps.UniquePath(folder, Path.GetFileNameWithoutExtension(file), Path.GetExtension(file));
+                // A hidden file (".name", or the Hidden attribute on Windows) would be left out of the gallery.
+                var target = FileOps.UniquePath(folder, FileNameTemplate.Clip(Path.GetFileNameWithoutExtension(file)), Path.GetExtension(file));
                 File.Copy(file, target);
+                if (OperatingSystem.IsWindows())
+                {
+                    var attributes = File.GetAttributes(target);
+                    if ((attributes & FileAttributes.Hidden) != 0) File.SetAttributes(target, attributes & ~FileAttributes.Hidden);
+                }
                 try
                 {
                     // Shown first, like a new capture (a copy is already new where the creation time cannot be set).

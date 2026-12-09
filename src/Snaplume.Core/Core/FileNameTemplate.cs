@@ -42,15 +42,20 @@ public static class FileNameTemplate
             _ => m.Value,
         };
 
-        string Build(string counter) => Finish(TokenPattern.Replace(template, m => Replace(m, counter)));
-
-        if (!HasCounter(template)) return Build("");
-        // The name with a marker in place of the counter tells where the number sits in the existing files.
+        if (!HasCounter(template)) return Finish(TokenPattern.Replace(template, m => Replace(m, "")));
+        // The name with a marker in place of the counter tells where the number sits in the existing files; it is
+        // shortened around the marker, so a long name never loses its number.
         const string marker = "\u0001";
-        var shape = TokenPattern.Replace(template, m => Replace(m, marker));
-        int next = NextCounter(Finish(shape, keep: marker[0]), marker, folder);
-        return Build(next.ToString("000", CultureInfo.InvariantCulture));
+        var shape = Finish(TokenPattern.Replace(template, m => Replace(m, marker)), keep: marker[0]);
+        int next = NextCounter(shape, marker, folder);
+        return shape.Replace(marker, next.ToString("000", CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
+
+    /// <summary>
+    /// A name typed by the user (rename, import) made safe: no leading dot (the file would be hidden, and left out of the
+    /// gallery), no trailing dot or space, at most <see cref="MaxLength"/> characters, never cut inside a character.
+    /// </summary>
+    public static string Clip(string name) => Finish(name);
 
     public static bool HasCounter(string template) =>
         TokenPattern.Matches(template).Any(m => m.Groups[1].Value.Equals("counter", StringComparison.OrdinalIgnoreCase));
@@ -59,10 +64,50 @@ public static class FileNameTemplate
     {
         var builder = new StringBuilder(name.Length);
         foreach (var c in name) builder.Append(c == keep ? c : FileOps.SanitizeFileName(c.ToString()));
-        // Trailing dots and spaces are dropped by Windows.
-        var result = builder.ToString().Trim().TrimEnd('.');
-        if (result.Length > MaxLength) result = result[..MaxLength].TrimEnd().TrimEnd('.');
+        // A leading dot hides the file (and the gallery leaves it out); trailing dots and spaces are dropped by Windows.
+        var result = Tidy(builder.ToString());
+        if (result.Length > MaxLength)
+        {
+            int at = keep == '\0' ? -1 : result.IndexOf(keep);
+            if (at < 0)
+            {
+                result = Tidy(Shorten(result, MaxLength));
+            }
+            else
+            {
+                // The marker becomes a number of 3 digits or more: keep it, and shorten what is before it first.
+                int budget = MaxLength - 2;
+                string before = result[..at], after = result[(at + 1)..];
+                after = Shorten(after, Math.Max(0, budget - 1 - Math.Min(before.Length, budget / 2)));
+                before = Shorten(before, Math.Max(0, budget - 1 - after.Length));
+                result = Tidy(before + keep + after);
+            }
+        }
         return result.Length == 0 ? FallbackName : result;
+    }
+
+    private static string Tidy(string name)
+    {
+        static bool Loose(char c) => c == '.' || char.IsWhiteSpace(c);
+        int start = 0, end = name.Length;
+        while (start < end && Loose(name[start])) start++;
+        while (end > start && Loose(name[end - 1])) end--;
+        return name[start..end];
+    }
+
+    /// <summary>The first whole characters (emoji and accents included) that fit in <paramref name="length"/> UTF-16 units.</summary>
+    private static string Shorten(string text, int length)
+    {
+        if (text.Length <= length) return text;
+        int end = 0;
+        var elements = StringInfo.GetTextElementEnumerator(text);
+        while (elements.MoveNext())
+        {
+            int next = elements.ElementIndex + ((string)elements.Current).Length;
+            if (next > length) break;
+            end = next;
+        }
+        return text[..end];
     }
 
     private static int NextCounter(string shape, string marker, string? folder)
