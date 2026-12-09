@@ -27,7 +27,7 @@ internal sealed class FfmpegVideoTools : IVideoTools
     public async Task TranscodeAsync(string source, string destination, TimeSpan start, TimeSpan end, VideoEncodeSettings settings,
         IProgress<double>? progress, CancellationToken cancel)
     {
-        if (File.Exists(destination)) throw new IOException($"{destination} already exists.");
+        if (File.Exists(destination)) throw new IOException(Loc.T("Errors.AlreadyExists", destination));
         var ffmpeg = await FfmpegTools.DetectAsync().ConfigureAwait(false)
                      ?? throw new InvalidOperationException(Loc.T("Linux.FfmpegMissing"));
         var format = settings.Codec == VideoCodec.Hevc ? WebFormat.Mp4Hevc : WebFormat.Mp4H264;

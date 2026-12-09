@@ -1113,5 +1113,18 @@
   "Settings.Backup.ImportConfirm": "Remplacer tous vos paramètres par ceux de ce fichier ?\n{0}\n\nLes raccourcis, styles des outils et préférences sont remplacés ; vos captures ne sont pas touchées.",
   "Settings.Backup.ResetConfirm": "Revenir aux paramètres par défaut ?\n\nLes raccourcis, styles des outils et préférences reprennent leurs valeurs par défaut. Le dossier des captures, les espaces de travail et les captures sont conservés.",
   "Settings.Backup.Invalid": "Ce fichier n'est pas un fichier de paramètres Snaplume.",
-  "Settings.Backup.Failed": "Impossible d'utiliser le fichier de paramètres :\n{0}"
+  "Settings.Backup.Failed": "Impossible d'utiliser le fichier de paramètres :\n{0}",
+  "Errors.StitchedTooLarge": "La capture défilante est trop longue pour être assemblée en une seule image.",
+  "Errors.ScreenshotNoFile": "Le service de capture d'écran du système n'a pas renvoyé d'image.",
+  "Errors.RedirectNoLocation": "Le serveur de téléchargement a redirigé sans donner d'adresse.",
+  "Errors.TooManyRedirects": "Le serveur de téléchargement a redirigé trop de fois.",
+  "Errors.UnexpectedSize": "Taille inattendue pour {0} : {1} octets au lieu de {2}.",
+  "Errors.ArchiveEmpty": "{0} est vide",
+  "Errors.NoParentFolder": "Pas de dossier parent pour {0}",
+  "Errors.UnexpectedVersion": "Version inattendue : {0}",
+  "Errors.TooLargeForClipboard": "{0} × {1} pixels : trop grande pour le presse-papiers",
+  "Errors.NoReadableImage": "Aucun des fichiers choisis n'est une image lisible.",
+  "Errors.AlreadyExists": "{0} existe déjà.",
+  "Errors.SameAsSource": "La destination est le fichier d'origine.",
+  "Errors.ExtractTooShort": "L'extrait est trop court."
 }

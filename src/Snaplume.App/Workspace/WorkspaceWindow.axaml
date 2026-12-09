@@ -18,13 +18,13 @@
         <Border DockPanel.Dock="Top" Classes="toolbar">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                    <Button Classes="flat" Click="OnOpenFolder" ToolTip.Tip="{l:T Workspace.OpenFolderTipSystem}">
+                    <Button Classes="flat" Click="OnOpenFolder" ToolTip.Tip="{l:T Workspace.OpenFolderTipSystem}" AutomationProperties.Name="{l:T Workspace.OpenFolderTipSystem}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconFolder}" />
                             <TextBlock Classes="button-label" Text="{l:T Workspace.Folder}" />
                         </StackPanel>
                     </Button>
-                    <Button Classes="flat" Click="OnSettings" ToolTip.Tip="{l:T Workspace.Settings}">
+                    <Button Classes="flat" Click="OnSettings" ToolTip.Tip="{l:T Workspace.Settings}" AutomationProperties.Name="{l:T Workspace.Settings}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconSettings}" />
                             <TextBlock Classes="button-label" Text="{l:T Workspace.Settings}" />
@@ -32,25 +32,25 @@
                     </Button>
                 </StackPanel>
                 <WrapPanel>
-                    <Button Classes="flat" Click="OnCaptureRegion" ToolTip.Tip="{l:T Workspace.CaptureTip}">
+                    <Button Classes="flat" Click="OnCaptureRegion" ToolTip.Tip="{l:T Workspace.CaptureTip}" AutomationProperties.Name="{l:T Workspace.CaptureTip}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconRegion}" />
                             <TextBlock Classes="button-label" Text="{l:T Workspace.Capture}" FontWeight="SemiBold" />
                         </StackPanel>
                     </Button>
-                    <Button Classes="flat" Click="OnCaptureScreen" ToolTip.Tip="{l:T Workspace.ScreenTip}">
+                    <Button Classes="flat" Click="OnCaptureScreen" ToolTip.Tip="{l:T Workspace.ScreenTip}" AutomationProperties.Name="{l:T Workspace.ScreenTip}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconScreen}" />
                             <TextBlock Classes="button-label" Text="{l:T Workspace.Screen}" />
                         </StackPanel>
                     </Button>
-                    <Button Name="VideoButton" Classes="flat" Click="OnRecordVideo" ToolTip.Tip="{l:T Workspace.VideoTip}">
+                    <Button Name="VideoButton" Classes="flat" Click="OnRecordVideo" ToolTip.Tip="{l:T Workspace.VideoTip}" AutomationProperties.Name="{l:T Workspace.VideoTip}">
                         <StackPanel Orientation="Horizontal">
                             <Path Name="VideoIcon" Classes="icon" Data="{StaticResource IconVideo}" />
                             <TextBlock Name="VideoButtonText" Classes="button-label" Text="{l:T Workspace.Video}" />
                         </StackPanel>
                     </Button>
-                    <Button Classes="flat" ToolTip.Tip="{l:T Workspace.DelayTip}">
+                    <Button Classes="flat" ToolTip.Tip="{l:T Workspace.DelayTip}" AutomationProperties.Name="{l:T Workspace.DelayTip}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconTimer}" />
                             <TextBlock Classes="button-label">
@@ -62,19 +62,19 @@
                             <MenuFlyout Placement="BottomEdgeAlignedLeft" Opening="OnTimerMenuOpening" />
                         </Button.Flyout>
                     </Button>
-                    <Button Classes="flat" Click="OnCaptureText" ToolTip.Tip="{l:T Ocr.CaptureTextTip}">
+                    <Button Classes="flat" Click="OnCaptureText" ToolTip.Tip="{l:T Ocr.CaptureTextTip}" AutomationProperties.Name="{l:T Ocr.CaptureTextTip}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconOcr}" />
                             <TextBlock Classes="button-label" Text="{l:T Ocr.TextButton}" />
                         </StackPanel>
                     </Button>
-                    <Button Name="ScrollingButton" Classes="flat" Click="OnCaptureScrolling" ToolTip.Tip="{l:T Workspace.ScrollingTip}">
+                    <Button Name="ScrollingButton" Classes="flat" Click="OnCaptureScrolling" ToolTip.Tip="{l:T Workspace.ScrollingTip}" AutomationProperties.Name="{l:T Workspace.ScrollingTip}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconScroll}" />
                             <TextBlock Classes="button-label" Text="{l:T Workspace.Scrolling}" />
                         </StackPanel>
                     </Button>
-                    <Button Classes="flat" Click="OnReadQr" ToolTip.Tip="{l:T Workspace.QrTip}">
+                    <Button Classes="flat" Click="OnReadQr" ToolTip.Tip="{l:T Workspace.QrTip}" AutomationProperties.Name="{l:T Workspace.QrTip}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconQr}" />
                             <TextBlock Classes="button-label" Text="{l:T Workspace.Qr}" />
@@ -83,7 +83,7 @@
 
                     <Rectangle Classes="toolbar-separator" />
 
-                    <Button Name="EditButton" Classes="flat" Click="OnEdit" ToolTip.Tip="{l:T Workspace.EditTip}">
+                    <Button Name="EditButton" Classes="flat" Click="OnEdit" ToolTip.Tip="{l:T Workspace.EditTip}" AutomationProperties.Name="{l:T Workspace.EditTip}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconEdit}" />
                             <TextBlock Classes="button-label" Text="{l:T Workspace.Edit}" />
@@ -113,7 +113,7 @@
                 <!-- New workspace, and the commands of the active one -->
                 <Grid DockPanel.Dock="Bottom" Margin="8,6,8,8" ColumnDefinitions="*,Auto">
                     <Button Classes="flat sidebar" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="OnNewWorkspace"
-                            ToolTip.Tip="{l:T Workspaces.NewTipFolder}">
+                            ToolTip.Tip="{l:T Workspaces.NewTipFolder}" AutomationProperties.Name="{l:T Workspaces.NewTipFolder}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconAdd}" />
                             <TextBlock Classes="button-label" Text="{l:T Workspaces.New}" Margin="6,0,2,0" />
@@ -145,7 +145,7 @@
                 <ComboBox Name="SortBox" DockPanel.Dock="Right" MinWidth="170" Margin="8,0,0,0" ToolTip.Tip="{l:T Gallery.SortTip}"
                           AutomationProperties.Name="{l:T Gallery.SortTip}"
                           DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}" />
-                <TextBox Name="SearchBox" MaxWidth="320" HorizontalAlignment="Left" MinWidth="220" Watermark="{l:T Gallery.SearchWatermark}"
+                <TextBox Name="SearchBox" MaxWidth="320" HorizontalAlignment="Left" MinWidth="220" PlaceholderText="{l:T Gallery.SearchWatermark}"
                          AutomationProperties.Name="{l:T Gallery.SearchWatermark}" VerticalContentAlignment="Center">
                     <TextBox.InnerLeftContent>
                         <Path Classes="icon" Data="{StaticResource IconSearch}" Margin="8,0,0,0" Opacity="0.7" />

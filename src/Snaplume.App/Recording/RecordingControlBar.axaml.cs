@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -152,6 +153,7 @@ public partial class RecordingControlBar : Window
         var text = Loc.T(paused ? "Recording.Resume" : "Recording.Pause");
         PauseLabel.Text = text;
         ToolTip.SetTip(PauseButton, text);
+        AutomationProperties.SetName(PauseButton, text);
         RecordDot.Opacity = 1;
     }
 
@@ -182,6 +184,7 @@ public partial class RecordingControlBar : Window
             RecordButton.IsVisible = OptionsPanel.IsVisible = false;
             RecordingButtons.IsVisible = true;
             ToolTip.SetTip(CloseButton, Loc.T("Recording.CancelTip"));
+            AutomationProperties.SetName(CloseButton, Loc.T("Recording.CancelTip"));
         }
     }
 

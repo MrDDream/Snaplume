@@ -84,19 +84,19 @@
                     <TextBlock Text="{l:T Export.Order}" FontWeight="SemiBold" />
                 </DockPanel>
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
-                    <Button Name="UpButton" Classes="flat" Click="OnMoveUp" ToolTip.Tip="{l:T Export.MoveUp}">
+                    <Button Name="UpButton" Classes="flat" Click="OnMoveUp" ToolTip.Tip="{l:T Export.MoveUp}" AutomationProperties.Name="{l:T Export.MoveUp}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconChevronUp}" />
                             <TextBlock Classes="button-label" Text="{l:T Export.MoveUp}" Foreground="{DynamicResource TextBrush}" />
                         </StackPanel>
                     </Button>
-                    <Button Name="DownButton" Classes="flat" Click="OnMoveDown" ToolTip.Tip="{l:T Export.MoveDown}">
+                    <Button Name="DownButton" Classes="flat" Click="OnMoveDown" ToolTip.Tip="{l:T Export.MoveDown}" AutomationProperties.Name="{l:T Export.MoveDown}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconChevronDownLarge}" />
                             <TextBlock Classes="button-label" Text="{l:T Export.MoveDown}" Foreground="{DynamicResource TextBrush}" />
                         </StackPanel>
                     </Button>
-                    <Button Name="RemoveButton" Classes="flat" Click="OnRemove" ToolTip.Tip="{l:T Export.RemoveTip}">
+                    <Button Name="RemoveButton" Classes="flat" Click="OnRemove" ToolTip.Tip="{l:T Export.RemoveTip}" AutomationProperties.Name="{l:T Export.RemoveTip}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconDelete}" />
                             <TextBlock Classes="button-label" Text="{l:T Export.Remove}" Foreground="{DynamicResource TextBrush}" />

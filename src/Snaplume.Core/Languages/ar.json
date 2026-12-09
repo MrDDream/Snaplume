@@ -1131,5 +1131,18 @@
   "Settings.Backup.ImportConfirm": "هل تريد استبدال كل إعداداتك بإعدادات هذا الملف؟\n{0}\n\nتُستبدل الاختصارات وأنماط الأدوات والتفضيلات، ولا تتأثر لقطاتك.",
   "Settings.Backup.ResetConfirm": "هل تريد العودة إلى الإعدادات الافتراضية؟\n\nتعود الاختصارات وأنماط الأدوات والتفضيلات إلى قيمها الافتراضية. يُحتفظ بمجلد اللقطات ومساحات العمل واللقطات.",
   "Settings.Backup.Invalid": "هذا الملف ليس ملف إعدادات Snaplume.",
-  "Settings.Backup.Failed": "تعذر استخدام ملف الإعدادات:\n{0}"
+  "Settings.Backup.Failed": "تعذر استخدام ملف الإعدادات:\n{0}",
+  "Errors.StitchedTooLarge": "اللقطة المتمررة أطول من أن تُجمع في صورة واحدة.",
+  "Errors.ScreenshotNoFile": "لم تُرجع خدمة لقطات الشاشة في النظام أي صورة.",
+  "Errors.RedirectNoLocation": "أعاد خادم التنزيل التوجيه دون إعطاء عنوان.",
+  "Errors.TooManyRedirects": "أعاد خادم التنزيل التوجيه مرات كثيرة جدًا.",
+  "Errors.UnexpectedSize": "حجم غير متوقع للملف {0}: {1} بايت بدلًا من {2}.",
+  "Errors.ArchiveEmpty": "{0} فارغ",
+  "Errors.NoParentFolder": "لا يوجد مجلد أصل لـ {0}",
+  "Errors.UnexpectedVersion": "إصدار غير متوقع: {0}",
+  "Errors.TooLargeForClipboard": "{0} × {1} بكسل: أكبر من أن تُنسخ إلى الحافظة",
+  "Errors.NoReadableImage": "لا يوجد بين الملفات المحددة صورة قابلة للقراءة.",
+  "Errors.AlreadyExists": "{0} موجود بالفعل.",
+  "Errors.SameAsSource": "الوجهة هي الملف الأصلي نفسه.",
+  "Errors.ExtractTooShort": "المقطع قصير جدًا."
 }

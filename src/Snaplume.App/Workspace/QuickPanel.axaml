@@ -265,7 +265,7 @@
                                Margin="18,12,12,6" />
                     <Button DockPanel.Dock="Bottom" Classes="flat" Margin="8,6,8,8" Padding="8,6"
                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Click="OnNewWorkspace"
-                            ToolTip.Tip="{l:T Workspaces.NewTipFolder}">
+                            ToolTip.Tip="{l:T Workspaces.NewTipFolder}" AutomationProperties.Name="{l:T Workspaces.NewTipFolder}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{StaticResource IconAdd}" />
                             <TextBlock Classes="button-label" Text="{l:T Workspaces.New}" Margin="6,0,2,0" />

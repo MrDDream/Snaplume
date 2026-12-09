@@ -1113,5 +1113,18 @@
   "Settings.Backup.ImportConfirm": "Replace all your settings with the ones of this file?\n{0}\n\nShortcuts, tool styles and preferences are replaced; your captures are not touched.",
   "Settings.Backup.ResetConfirm": "Go back to the default settings?\n\nShortcuts, tool styles and preferences go back to their defaults. Your captures folder, workspaces and captures are kept.",
   "Settings.Backup.Invalid": "This file is not a Snaplume settings file.",
-  "Settings.Backup.Failed": "Couldn't use the settings file:\n{0}"
+  "Settings.Backup.Failed": "Couldn't use the settings file:\n{0}",
+  "Errors.StitchedTooLarge": "The scrolling capture is too long to be put together in one image.",
+  "Errors.ScreenshotNoFile": "The system's screenshot service did not give back a picture.",
+  "Errors.RedirectNoLocation": "The download server redirected without giving an address.",
+  "Errors.TooManyRedirects": "The download server redirected too many times.",
+  "Errors.UnexpectedSize": "Unexpected size for {0}: {1} bytes instead of {2}.",
+  "Errors.ArchiveEmpty": "{0} is empty",
+  "Errors.NoParentFolder": "No parent folder for {0}",
+  "Errors.UnexpectedVersion": "Unexpected version: {0}",
+  "Errors.TooLargeForClipboard": "{0} × {1} pixels: too large for the clipboard",
+  "Errors.NoReadableImage": "None of the selected files is a readable image.",
+  "Errors.AlreadyExists": "{0} already exists.",
+  "Errors.SameAsSource": "The destination is the source file.",
+  "Errors.ExtractTooShort": "The extract is too short."
 }

@@ -1113,5 +1113,18 @@
   "Settings.Backup.ImportConfirm": "Sostituire tutte le impostazioni con quelle di questo file?\n{0}\n\nScorciatoie, stili degli strumenti e preferenze vengono sostituiti; le catture non vengono toccate.",
   "Settings.Backup.ResetConfirm": "Tornare alle impostazioni predefinite?\n\nScorciatoie, stili degli strumenti e preferenze tornano ai valori predefiniti. La cartella delle catture, gli spazi di lavoro e le catture vengono conservati.",
   "Settings.Backup.Invalid": "Questo file non è un file di impostazioni di Snaplume.",
-  "Settings.Backup.Failed": "Impossibile usare il file delle impostazioni:\n{0}"
+  "Settings.Backup.Failed": "Impossibile usare il file delle impostazioni:\n{0}",
+  "Errors.StitchedTooLarge": "La cattura a scorrimento è troppo lunga per essere unita in un'unica immagine.",
+  "Errors.ScreenshotNoFile": "Il servizio di cattura dello schermo del sistema non ha restituito alcuna immagine.",
+  "Errors.RedirectNoLocation": "Il server di download ha reindirizzato senza fornire un indirizzo.",
+  "Errors.TooManyRedirects": "Il server di download ha reindirizzato troppe volte.",
+  "Errors.UnexpectedSize": "Dimensione inattesa per {0}: {1} byte invece di {2}.",
+  "Errors.ArchiveEmpty": "{0} è vuoto",
+  "Errors.NoParentFolder": "Nessuna cartella superiore per {0}",
+  "Errors.UnexpectedVersion": "Versione inattesa: {0}",
+  "Errors.TooLargeForClipboard": "{0} × {1} pixel: troppo grande per gli appunti",
+  "Errors.NoReadableImage": "Nessuno dei file selezionati è un'immagine leggibile.",
+  "Errors.AlreadyExists": "{0} esiste già.",
+  "Errors.SameAsSource": "La destinazione è il file di origine.",
+  "Errors.ExtractTooShort": "L'estratto è troppo breve."
 }

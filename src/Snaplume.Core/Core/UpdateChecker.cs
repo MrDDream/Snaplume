@@ -88,7 +88,7 @@ public static partial class UpdateChecker
         var root = json.RootElement;
         if (root.ValueKind != JsonValueKind.Object) throw new InvalidDataException(Loc.T("Errors.GitHubAnswer"));
         var tag = StringProperty(root, "tag_name");
-        if (!TryParseVersion(tag, out var version, out var display)) throw new InvalidDataException($"Version inattendue : {tag}");
+        if (!TryParseVersion(tag, out var version, out var display)) throw new InvalidDataException(Loc.T("Errors.UnexpectedVersion", tag ?? ""));
         var page = StringProperty(root, "html_url");
         if (page == null || !page.StartsWith(ReleasePagePrefix, StringComparison.Ordinal) || !Uri.IsWellFormedUriString(page, UriKind.Absolute))
             page = ReleasesPage;

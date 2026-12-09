@@ -232,7 +232,7 @@ public sealed class UpdateDownloader
     {
         using var response = await GetAsync(http, package.Url, rules, cancel).ConfigureAwait(false);
         if (response.Content.Headers.ContentLength is { } length && length != package.Size)
-            throw new InvalidDataException($"Taille inattendue pour {package.Name} : {length} octets au lieu de {package.Size}");
+            throw new InvalidDataException(Loc.T("Errors.UnexpectedSize", package.Name, length, package.Size));
         await using var stream = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[81920];
@@ -268,8 +268,8 @@ public sealed class UpdateDownloader
             {
                 var location = response.Headers.Location;
                 response.Dispose();
-                if (location == null) throw new InvalidDataException("Redirection sans adresse");
-                if (redirects >= MaxRedirects) throw new InvalidDataException("Trop de redirections");
+                if (location == null) throw new InvalidDataException(Loc.T("Errors.RedirectNoLocation"));
+                if (redirects >= MaxRedirects) throw new InvalidDataException(Loc.T("Errors.TooManyRedirects"));
                 var next = location.IsAbsoluteUri ? location : new Uri(url, location);
                 if (!rules.IsAllowedRedirect(next)) throw new InvalidDataException(Loc.T("Errors.RefusedRedirect", $"{next.Scheme}://{next.Authority}"));
                 url = next;

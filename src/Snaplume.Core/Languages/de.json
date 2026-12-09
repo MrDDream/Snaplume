@@ -1113,5 +1113,18 @@
   "Settings.Backup.ImportConfirm": "Alle Einstellungen durch die dieser Datei ersetzen?\n{0}\n\nTastenkürzel, Werkzeugstile und Vorlieben werden ersetzt; Ihre Aufnahmen bleiben unverändert.",
   "Settings.Backup.ResetConfirm": "Zu den Standardeinstellungen zurückkehren?\n\nTastenkürzel, Werkzeugstile und Vorlieben werden zurückgesetzt. Aufnahmeordner, Arbeitsbereiche und Aufnahmen bleiben erhalten.",
   "Settings.Backup.Invalid": "Diese Datei ist keine Snaplume-Einstellungsdatei.",
-  "Settings.Backup.Failed": "Die Einstellungsdatei kann nicht verwendet werden:\n{0}"
+  "Settings.Backup.Failed": "Die Einstellungsdatei kann nicht verwendet werden:\n{0}",
+  "Errors.StitchedTooLarge": "Die Bildlaufaufnahme ist zu lang, um zu einem Bild zusammengesetzt zu werden.",
+  "Errors.ScreenshotNoFile": "Der Bildschirmfotodienst des Systems hat kein Bild zurückgegeben.",
+  "Errors.RedirectNoLocation": "Der Download-Server hat ohne Angabe einer Adresse weitergeleitet.",
+  "Errors.TooManyRedirects": "Der Download-Server hat zu oft weitergeleitet.",
+  "Errors.UnexpectedSize": "Unerwartete Größe für {0}: {1} Bytes statt {2}.",
+  "Errors.ArchiveEmpty": "{0} ist leer",
+  "Errors.NoParentFolder": "Kein übergeordneter Ordner für {0}",
+  "Errors.UnexpectedVersion": "Unerwartete Version: {0}",
+  "Errors.TooLargeForClipboard": "{0} × {1} Pixel: zu groß für die Zwischenablage",
+  "Errors.NoReadableImage": "Keine der ausgewählten Dateien ist ein lesbares Bild.",
+  "Errors.AlreadyExists": "{0} existiert bereits.",
+  "Errors.SameAsSource": "Das Ziel ist die Quelldatei.",
+  "Errors.ExtractTooShort": "Der Ausschnitt ist zu kurz."
 }

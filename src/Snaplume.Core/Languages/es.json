@@ -1113,5 +1113,18 @@
   "Settings.Backup.ImportConfirm": "¿Reemplazar toda la configuración por la de este archivo?\n{0}\n\nSe reemplazan los atajos, los estilos de las herramientas y las preferencias; sus capturas no se modifican.",
   "Settings.Backup.ResetConfirm": "¿Volver a la configuración predeterminada?\n\nLos atajos, los estilos de las herramientas y las preferencias vuelven a sus valores predeterminados. Se conservan la carpeta de capturas, los espacios de trabajo y las capturas.",
   "Settings.Backup.Invalid": "Este archivo no es un archivo de configuración de Snaplume.",
-  "Settings.Backup.Failed": "No se puede usar el archivo de configuración:\n{0}"
+  "Settings.Backup.Failed": "No se puede usar el archivo de configuración:\n{0}",
+  "Errors.StitchedTooLarge": "La captura con desplazamiento es demasiado larga para unirse en una sola imagen.",
+  "Errors.ScreenshotNoFile": "El servicio de capturas de pantalla del sistema no devolvió ninguna imagen.",
+  "Errors.RedirectNoLocation": "El servidor de descarga redirigió sin indicar ninguna dirección.",
+  "Errors.TooManyRedirects": "El servidor de descarga redirigió demasiadas veces.",
+  "Errors.UnexpectedSize": "Tamaño inesperado para {0}: {1} bytes en lugar de {2}.",
+  "Errors.ArchiveEmpty": "{0} está vacío",
+  "Errors.NoParentFolder": "No hay carpeta principal para {0}",
+  "Errors.UnexpectedVersion": "Versión inesperada: {0}",
+  "Errors.TooLargeForClipboard": "{0} × {1} píxeles: demasiado grande para el portapapeles",
+  "Errors.NoReadableImage": "Ninguno de los archivos seleccionados es una imagen legible.",
+  "Errors.AlreadyExists": "{0} ya existe.",
+  "Errors.SameAsSource": "El destino es el archivo de origen.",
+  "Errors.ExtractTooShort": "El fragmento es demasiado corto."
 }

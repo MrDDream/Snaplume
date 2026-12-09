@@ -357,7 +357,7 @@
                                         <TextBlock Classes="row-description" Text="{l:T Settings.VideoFormat.FormatDescription}" />
                                         <!-- Without ffmpeg only MP4 H.264 is listed: the module card below adds the others -->
                                         <Button Name="MoreFormatsButton" Classes="link" Margin="0,5,0,0" IsVisible="False" Click="OnShowFfmpegCard"
-                                                ToolTip.Tip="{l:T Player.Web.ModuleTip}">
+                                                ToolTip.Tip="{l:T Player.Web.ModuleTip}" AutomationProperties.Name="{l:T Player.Web.ModuleTip}">
                                             <StackPanel Orientation="Horizontal" Spacing="5">
                                                 <Path Classes="chip-icon" Data="{StaticResource IconDownload}" />
                                                 <TextBlock Name="MoreFormatsText" Text="{l:T Settings.VideoFormat.MoreFormats}" TextWrapping="Wrap" />
@@ -720,7 +720,7 @@
                                         <TextBlock Classes="button-label" Text="{l:T Settings.About.ErrorLog}" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="flat outlined" Margin="0,0,8,8" ToolTip.Tip="{l:T Settings.About.SystemInfoDescription}" Click="OnCopySystemInfo">
+                                <Button Classes="flat outlined" Margin="0,0,8,8" ToolTip.Tip="{l:T Settings.About.SystemInfoDescription}" AutomationProperties.Name="{l:T Settings.About.SystemInfoDescription}" Click="OnCopySystemInfo">
                                     <StackPanel Orientation="Horizontal">
                                         <Path Classes="icon" Data="{StaticResource IconCopy}" />
                                         <TextBlock Name="CopySystemInfoLabel" Classes="button-label" Text="{l:T Settings.About.CopySystemInfo}" />

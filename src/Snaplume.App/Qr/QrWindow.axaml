@@ -33,13 +33,13 @@
                                     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
                                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                                             <Button Classes="flat" Click="OnOpenLink" IsVisible="{Binding HasLink}"
-                                                    ToolTip.Tip="{l:T Qr.OpenLinkTip}">
+                                                    ToolTip.Tip="{l:T Qr.OpenLinkTip}" AutomationProperties.Name="{l:T Qr.OpenLinkTip}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <Path Classes="icon" Data="{StaticResource IconExport}" />
                                                     <TextBlock Classes="button-label" Text="{l:T Qr.OpenLink}" />
                                                 </StackPanel>
                                             </Button>
-                                            <Button Classes="flat" Click="OnCopy" ToolTip.Tip="{l:T Qr.CopyTip}">
+                                            <Button Classes="flat" Click="OnCopy" ToolTip.Tip="{l:T Qr.CopyTip}" AutomationProperties.Name="{l:T Qr.CopyTip}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <Path Classes="icon" Data="{StaticResource IconCopy}" />
                                                     <TextBlock Classes="button-label" Text="{l:T Qr.Copy}" />

@@ -83,7 +83,7 @@
             <Border DockPanel.Dock="Top" Classes="toolbar" Padding="8,6">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button x:Name="InsertButton" Classes="flat" ToolTip.Tip="{l:T Editor.Insert.Tip}">
+                        <Button x:Name="InsertButton" Classes="flat" ToolTip.Tip="{l:T Editor.Insert.Tip}" AutomationProperties.Name="{l:T Editor.Insert.Tip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconInsertImage}" />
                                 <TextBlock Classes="button-label" Text="{l:T Editor.Insert.Button}" />
@@ -96,31 +96,31 @@
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
-                        <ToggleButton x:Name="BordersButton" Classes="flat" ToolTip.Tip="{l:T Borders.ButtonTip}">
+                        <ToggleButton x:Name="BordersButton" Classes="flat" ToolTip.Tip="{l:T Borders.ButtonTip}" AutomationProperties.Name="{l:T Borders.ButtonTip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconBorders}" />
                                 <TextBlock Classes="button-label" Text="{l:T Borders.Button}" />
                             </StackPanel>
                         </ToggleButton>
-                        <ToggleButton x:Name="EffectsButton" Classes="flat" ToolTip.Tip="{l:T Effects.ButtonTip}">
+                        <ToggleButton x:Name="EffectsButton" Classes="flat" ToolTip.Tip="{l:T Effects.ButtonTip}" AutomationProperties.Name="{l:T Effects.ButtonTip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconEffects}" />
                                 <TextBlock Classes="button-label" Text="{l:T Effects.Button}" />
                             </StackPanel>
                         </ToggleButton>
-                        <Button x:Name="ReadTextButton" Classes="flat" ToolTip.Tip="{l:T Ocr.EditorTip}">
+                        <Button x:Name="ReadTextButton" Classes="flat" ToolTip.Tip="{l:T Ocr.EditorTip}" AutomationProperties.Name="{l:T Ocr.EditorTip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconOcr}" />
                                 <TextBlock Classes="button-label" Text="{l:T Ocr.TextButton}" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="ResizeButton" Classes="flat" ToolTip.Tip="{l:T Editor.ResizeTip}">
+                        <Button x:Name="ResizeButton" Classes="flat" ToolTip.Tip="{l:T Editor.ResizeTip}" AutomationProperties.Name="{l:T Editor.ResizeTip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconResize}" />
                                 <TextBlock Classes="button-label" Text="{l:T Editor.Resize}" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="RotateButton" Classes="flat" ToolTip.Tip="{l:T Editor.RotateTip}">
+                        <Button x:Name="RotateButton" Classes="flat" ToolTip.Tip="{l:T Editor.RotateTip}" AutomationProperties.Name="{l:T Editor.RotateTip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconRotate}" />
                                 <TextBlock Classes="button-label" Text="{l:T Editor.Rotate}" />
@@ -135,7 +135,7 @@
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
-                        <Button x:Name="CropButton" Classes="flat" ToolTip.Tip="{l:T Editor.CropTip}">
+                        <Button x:Name="CropButton" Classes="flat" ToolTip.Tip="{l:T Editor.CropTip}" AutomationProperties.Name="{l:T Editor.CropTip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconCrop}" />
                                 <TextBlock Classes="button-label" Text="{l:T Editor.Tool.Crop}" />
@@ -143,19 +143,19 @@
                         </Button>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <Button x:Name="SaveButton" Classes="accent" ToolTip.Tip="{l:T Editor.SaveTip}">
+                        <Button x:Name="SaveButton" Classes="accent" ToolTip.Tip="{l:T Editor.SaveTip}" AutomationProperties.Name="{l:T Editor.SaveTip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconSave}" Stroke="{DynamicResource OnAccentBrush}" />
                                 <TextBlock Classes="button-label" Text="{l:T Editor.Save}" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="CopyButton" Classes="flat" ToolTip.Tip="{l:T Editor.CopyTip}">
+                        <Button x:Name="CopyButton" Classes="flat" ToolTip.Tip="{l:T Editor.CopyTip}" AutomationProperties.Name="{l:T Editor.CopyTip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconCopy}" />
                                 <TextBlock Classes="button-label" Text="{l:T Editor.Copy}" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="ExportButton" Classes="flat" ToolTip.Tip="{l:T Editor.ExportTip}">
+                        <Button x:Name="ExportButton" Classes="flat" ToolTip.Tip="{l:T Editor.ExportTip}" AutomationProperties.Name="{l:T Editor.ExportTip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconExport}" />
                                 <TextBlock Classes="button-label" Text="{l:T Editor.Export}" />
@@ -168,10 +168,10 @@
                             <Path Classes="icon" Data="{DynamicResource IconEnvelope}" />
                         </Button>
                         <Rectangle Classes="toolbar-separator" />
-                        <Button x:Name="UndoButton" Classes="flat" ToolTip.Tip="{l:T Editor.UndoTip}">
+                        <Button x:Name="UndoButton" Classes="flat" ToolTip.Tip="{l:T Editor.UndoTip}" AutomationProperties.Name="{l:T Editor.UndoTip}">
                             <Path Classes="icon" Data="{DynamicResource IconUndo}" />
                         </Button>
-                        <Button x:Name="RedoButton" Classes="flat" ToolTip.Tip="{l:T Editor.RedoTip}">
+                        <Button x:Name="RedoButton" Classes="flat" ToolTip.Tip="{l:T Editor.RedoTip}" AutomationProperties.Name="{l:T Editor.RedoTip}">
                             <Path Classes="icon" Data="{DynamicResource IconRedo}" />
                         </Button>
                     </StackPanel>
@@ -190,7 +190,7 @@
                         <StackPanel x:Name="ColorSection" Orientation="Horizontal" Margin="8,0,0,0">
                             <Rectangle Classes="toolbar-separator" />
                             <StackPanel x:Name="PalettePanel" Orientation="Horizontal" VerticalAlignment="Center" />
-                            <Button x:Name="CustomColorButton" Classes="flat" ToolTip.Tip="{l:T Editor.CurrentColorTip}" Margin="4,0" Padding="3" Focusable="False">
+                            <Button x:Name="CustomColorButton" Classes="flat" ToolTip.Tip="{l:T Editor.CurrentColorTip}" AutomationProperties.Name="{l:T Editor.CurrentColorTip}" Margin="4,0" Padding="3" Focusable="False">
                                 <Border x:Name="CurrentColorSwatch" Width="24" Height="24" CornerRadius="12" BorderBrush="{DynamicResource MutedTextBrush}"
                                         BorderThickness="1.5" Background="Red" />
                             </Button>
@@ -228,7 +228,7 @@
 
                         <StackPanel x:Name="StampSection" Orientation="Horizontal">
                             <Rectangle Classes="toolbar-separator" />
-                            <ToggleButton x:Name="StampPickerButton" Classes="tool" Padding="6,2" Focusable="False" ToolTip.Tip="{l:T Editor.StampPickerTip}">
+                            <ToggleButton x:Name="StampPickerButton" Classes="tool" Padding="6,2" Focusable="False" ToolTip.Tip="{l:T Editor.StampPickerTip}" AutomationProperties.Name="{l:T Editor.StampPickerTip}">
                                 <StackPanel Orientation="Horizontal">
                                     <local:DrawingPreview x:Name="CurrentStampImage" Height="28" MaxWidth="90" />
                                     <TextBlock Margin="8,0,2,0" VerticalAlignment="Center">
@@ -244,7 +244,7 @@
 
                         <StackPanel x:Name="DeleteSection" Orientation="Horizontal">
                             <Rectangle Classes="toolbar-separator" />
-                            <Button x:Name="DeleteButton" Classes="flat" ToolTip.Tip="{l:T Editor.DeleteTip}">
+                            <Button x:Name="DeleteButton" Classes="flat" ToolTip.Tip="{l:T Editor.DeleteTip}" AutomationProperties.Name="{l:T Editor.DeleteTip}">
                                 <StackPanel Orientation="Horizontal">
                                     <Path Classes="icon" Data="{DynamicResource IconDelete}" />
                                     <TextBlock Classes="button-label" Text="{l:T Editor.Delete}" />
@@ -258,17 +258,17 @@
             <Border DockPanel.Dock="Bottom" Classes="status-bar" Padding="10,1">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button x:Name="ZoomOutButton" Classes="flat" ToolTip.Tip="{l:T Editor.ZoomOutTip}">
+                        <Button x:Name="ZoomOutButton" Classes="flat" ToolTip.Tip="{l:T Editor.ZoomOutTip}" AutomationProperties.Name="{l:T Editor.ZoomOutTip}">
                             <Path Classes="icon" Data="{DynamicResource IconZoomOut}" />
                         </Button>
                         <TextBlock x:Name="ZoomText" Width="52" TextAlignment="Center" VerticalAlignment="Center" />
-                        <Button x:Name="ZoomInButton" Classes="flat" ToolTip.Tip="{l:T Editor.ZoomInTip}">
+                        <Button x:Name="ZoomInButton" Classes="flat" ToolTip.Tip="{l:T Editor.ZoomInTip}" AutomationProperties.Name="{l:T Editor.ZoomInTip}">
                             <Path Classes="icon" Data="{DynamicResource IconZoomIn}" />
                         </Button>
-                        <Button x:Name="ZoomActualButton" Classes="flat" ToolTip.Tip="{l:T Editor.ZoomActualTip}">
+                        <Button x:Name="ZoomActualButton" Classes="flat" ToolTip.Tip="{l:T Editor.ZoomActualTip}" AutomationProperties.Name="{l:T Editor.ZoomActualTip}">
                             <TextBlock Text="1:1" FontWeight="SemiBold" Margin="2,0" />
                         </Button>
-                        <Button x:Name="ZoomFitButton" Classes="flat" ToolTip.Tip="{l:T Editor.ZoomFitTip}">
+                        <Button x:Name="ZoomFitButton" Classes="flat" ToolTip.Tip="{l:T Editor.ZoomFitTip}" AutomationProperties.Name="{l:T Editor.ZoomFitTip}">
                             <Path Classes="icon" Data="{DynamicResource IconFit}" />
                         </Button>
                     </StackPanel>
@@ -281,46 +281,46 @@
                     BorderThickness="0,0,1,0" Padding="6,8">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel x:Name="ToolButtons">
-                        <RadioButton Classes="rail" GroupName="Tools" Tag="Select" IsChecked="True" ToolTip.Tip="{l:T Editor.Tool.SelectTip}">
+                        <RadioButton Classes="rail" GroupName="Tools" Tag="Select" IsChecked="True" ToolTip.Tip="{l:T Editor.Tool.SelectTip}" AutomationProperties.Name="{l:T Editor.Tool.SelectTip}">
                             <Path Classes="icon" Data="{DynamicResource IconSelect}" />
                         </RadioButton>
                         <Rectangle Classes="rail-separator" />
-                        <RadioButton Classes="rail" GroupName="Tools" Tag="Arrow" ToolTip.Tip="{l:T Editor.Tool.ArrowTip}">
+                        <RadioButton Classes="rail" GroupName="Tools" Tag="Arrow" ToolTip.Tip="{l:T Editor.Tool.ArrowTip}" AutomationProperties.Name="{l:T Editor.Tool.ArrowTip}">
                             <Path Classes="icon" Data="{DynamicResource IconArrow}" />
                         </RadioButton>
-                        <RadioButton Classes="rail" GroupName="Tools" Tag="Line" ToolTip.Tip="{l:T Editor.Tool.LineTip}">
+                        <RadioButton Classes="rail" GroupName="Tools" Tag="Line" ToolTip.Tip="{l:T Editor.Tool.LineTip}" AutomationProperties.Name="{l:T Editor.Tool.LineTip}">
                             <Path Classes="icon" Data="{DynamicResource IconLine}" />
                         </RadioButton>
-                        <RadioButton Classes="rail" GroupName="Tools" Tag="Rectangle" ToolTip.Tip="{l:T Editor.Tool.RectangleTip}">
+                        <RadioButton Classes="rail" GroupName="Tools" Tag="Rectangle" ToolTip.Tip="{l:T Editor.Tool.RectangleTip}" AutomationProperties.Name="{l:T Editor.Tool.RectangleTip}">
                             <Path Classes="icon" Data="{DynamicResource IconRectangle}" />
                         </RadioButton>
-                        <RadioButton Classes="rail" GroupName="Tools" Tag="Ellipse" ToolTip.Tip="{l:T Editor.Tool.EllipseTip}">
+                        <RadioButton Classes="rail" GroupName="Tools" Tag="Ellipse" ToolTip.Tip="{l:T Editor.Tool.EllipseTip}" AutomationProperties.Name="{l:T Editor.Tool.EllipseTip}">
                             <Path Classes="icon" Data="{DynamicResource IconEllipse}" />
                         </RadioButton>
-                        <RadioButton Classes="rail" GroupName="Tools" Tag="Pen" ToolTip.Tip="{l:T Editor.Tool.PenTip}">
+                        <RadioButton Classes="rail" GroupName="Tools" Tag="Pen" ToolTip.Tip="{l:T Editor.Tool.PenTip}" AutomationProperties.Name="{l:T Editor.Tool.PenTip}">
                             <Path Classes="icon" Data="{DynamicResource IconPen}" />
                         </RadioButton>
                         <Rectangle Classes="rail-separator" />
-                        <RadioButton Classes="rail" GroupName="Tools" Tag="Text" ToolTip.Tip="{l:T Editor.Tool.TextTip}">
+                        <RadioButton Classes="rail" GroupName="Tools" Tag="Text" ToolTip.Tip="{l:T Editor.Tool.TextTip}" AutomationProperties.Name="{l:T Editor.Tool.TextTip}">
                             <Path Classes="icon" Data="{DynamicResource IconText}" />
                         </RadioButton>
-                        <RadioButton Classes="rail" GroupName="Tools" Tag="Step" ToolTip.Tip="{l:T Editor.Tool.StepTip}">
+                        <RadioButton Classes="rail" GroupName="Tools" Tag="Step" ToolTip.Tip="{l:T Editor.Tool.StepTip}" AutomationProperties.Name="{l:T Editor.Tool.StepTip}">
                             <Path Classes="icon" Data="{DynamicResource IconStep}" />
                         </RadioButton>
-                        <RadioButton Classes="rail" GroupName="Tools" Tag="Stamp" ToolTip.Tip="{l:T Editor.Tool.StampTip}">
+                        <RadioButton Classes="rail" GroupName="Tools" Tag="Stamp" ToolTip.Tip="{l:T Editor.Tool.StampTip}" AutomationProperties.Name="{l:T Editor.Tool.StampTip}">
                             <Path Classes="icon" Data="{DynamicResource IconStamp}" />
                         </RadioButton>
                         <Rectangle Classes="rail-separator" />
-                        <RadioButton Classes="rail" GroupName="Tools" Tag="Highlight" ToolTip.Tip="{l:T Editor.Tool.HighlightTip}">
+                        <RadioButton Classes="rail" GroupName="Tools" Tag="Highlight" ToolTip.Tip="{l:T Editor.Tool.HighlightTip}" AutomationProperties.Name="{l:T Editor.Tool.HighlightTip}">
                             <Path Classes="icon" Data="{DynamicResource IconHighlight}" />
                         </RadioButton>
-                        <RadioButton Classes="rail" GroupName="Tools" Tag="Spotlight" ToolTip.Tip="{l:T Editor.Tool.SpotlightTip}">
+                        <RadioButton Classes="rail" GroupName="Tools" Tag="Spotlight" ToolTip.Tip="{l:T Editor.Tool.SpotlightTip}" AutomationProperties.Name="{l:T Editor.Tool.SpotlightTip}">
                             <Path Classes="icon" Data="{DynamicResource IconSpotlight}" />
                         </RadioButton>
-                        <RadioButton Classes="rail" GroupName="Tools" Tag="Pixelate" ToolTip.Tip="{l:T Editor.Tool.PixelateTip}">
+                        <RadioButton Classes="rail" GroupName="Tools" Tag="Pixelate" ToolTip.Tip="{l:T Editor.Tool.PixelateTip}" AutomationProperties.Name="{l:T Editor.Tool.PixelateTip}">
                             <Path Classes="icon" Data="{DynamicResource IconPixelate}" />
                         </RadioButton>
-                        <RadioButton Classes="rail" GroupName="Tools" Tag="Magnifier" ToolTip.Tip="{l:T Editor.Tool.MagnifierTip}">
+                        <RadioButton Classes="rail" GroupName="Tools" Tag="Magnifier" ToolTip.Tip="{l:T Editor.Tool.MagnifierTip}" AutomationProperties.Name="{l:T Editor.Tool.MagnifierTip}">
                             <Path Classes="icon" Data="{DynamicResource IconMagnifier}" />
                         </RadioButton>
                         <!-- Crop: chosen with the Crop button of the toolbar (or C), not shown here twice -->
@@ -365,17 +365,17 @@
             <Border Classes="popup" Padding="12,10,12,10">
                 <StackPanel Width="396">
                     <DockPanel Margin="0,0,0,8">
-                        <Button x:Name="PresetCloseButton" DockPanel.Dock="Right" Classes="flat" Padding="4" ToolTip.Tip="{l:T Preset.CloseTip}">
+                        <Button x:Name="PresetCloseButton" DockPanel.Dock="Right" Classes="flat" Padding="4" ToolTip.Tip="{l:T Preset.CloseTip}" AutomationProperties.Name="{l:T Preset.CloseTip}">
                             <Path Classes="icon" Data="{DynamicResource IconClose}" Width="10" Height="10" Stretch="Uniform" Margin="3" />
                         </Button>
                         <TextBlock x:Name="PresetTitle" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
                     </DockPanel>
                     <WrapPanel x:Name="PresetPanel" />
                     <DockPanel Margin="0,8,0,0">
-                        <Button x:Name="PresetResetButton" DockPanel.Dock="Right" Classes="flat" ToolTip.Tip="{l:T Preset.ResetTip}">
+                        <Button x:Name="PresetResetButton" DockPanel.Dock="Right" Classes="flat" ToolTip.Tip="{l:T Preset.ResetTip}" AutomationProperties.Name="{l:T Preset.ResetTip}">
                             <TextBlock Text="{l:T Preset.Reset}" Classes="muted" />
                         </Button>
-                        <Button x:Name="PresetAddButton" Classes="flat" HorizontalAlignment="Left" ToolTip.Tip="{l:T Preset.AddTip}">
+                        <Button x:Name="PresetAddButton" Classes="flat" HorizontalAlignment="Left" ToolTip.Tip="{l:T Preset.AddTip}" AutomationProperties.Name="{l:T Preset.AddTip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconAdd}" />
                                 <TextBlock Classes="button-label" Text="{l:T Preset.Add}" />
@@ -393,7 +393,7 @@
                     <TextBlock Text="{l:T Borders.Title}" FontWeight="SemiBold" FontSize="13" Margin="2,0,0,8" />
                     <WrapPanel x:Name="BordersPanel" />
                     <Button x:Name="BordersAdvancedButton" Classes="flat" HorizontalAlignment="Left" Margin="0,2,0,0"
-                            ToolTip.Tip="{l:T Borders.AdvancedTip}">
+                            ToolTip.Tip="{l:T Borders.AdvancedTip}" AutomationProperties.Name="{l:T Borders.AdvancedTip}">
                         <StackPanel Orientation="Horizontal">
                             <Path Classes="icon" Data="{DynamicResource IconEffects}" />
                             <TextBlock Classes="button-label" Text="{l:T Borders.Advanced}" />
@@ -408,7 +408,7 @@
             <Border x:Name="EffectsPanel" Classes="popup" Padding="14,10,14,12" TextElement.Foreground="{DynamicResource TextBrush}">
                 <StackPanel Width="340" Grid.IsSharedSizeScope="True">
                     <DockPanel Margin="0,0,0,6">
-                        <Button x:Name="EffectsNoneButton" DockPanel.Dock="Right" Classes="flat" ToolTip.Tip="{l:T Effects.NoneTip}">
+                        <Button x:Name="EffectsNoneButton" DockPanel.Dock="Right" Classes="flat" ToolTip.Tip="{l:T Effects.NoneTip}" AutomationProperties.Name="{l:T Effects.NoneTip}">
                             <TextBlock Text="{l:T Effects.None}" Classes="muted" />
                         </Button>
                         <TextBlock Text="{l:T Effects.Title}" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Center" />
@@ -474,7 +474,7 @@
                             <Slider x:Name="TornSizeSlider" Classes="effect" Grid.Column="1" Minimum="4" Maximum="40" />
                             <TextBlock x:Name="TornSizeText" Classes="value" Grid.Column="2" />
                         </Grid>
-                        <Button x:Name="TornReseedButton" Classes="flat" HorizontalAlignment="Left" ToolTip.Tip="{l:T Effects.ReseedTip}">
+                        <Button x:Name="TornReseedButton" Classes="flat" HorizontalAlignment="Left" ToolTip.Tip="{l:T Effects.ReseedTip}" AutomationProperties.Name="{l:T Effects.ReseedTip}">
                             <TextBlock Text="{l:T Effects.Reseed}" />
                         </Button>
                     </StackPanel>

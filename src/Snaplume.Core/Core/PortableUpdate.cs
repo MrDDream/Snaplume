@@ -23,7 +23,7 @@ public static class PortableUpdate
     public static string Install(string zip, string currentFolder, string version, string executableName)
     {
         currentFolder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(currentFolder));
-        var parent = Path.GetDirectoryName(currentFolder) ?? throw new IOException($"Pas de dossier parent pour {currentFolder}");
+        var parent = Path.GetDirectoryName(currentFolder) ?? throw new IOException(Loc.T("Errors.NoParentFolder", currentFolder));
         var target = FreeFolder(parent, "Snaplume-" + FileOps.SanitizeFileName(version));
         // Extracted under a temporary name, then renamed: a half-extracted folder never looks like a version.
         var staging = FreeFolder(parent, Path.GetFileName(target) + ".part");
@@ -31,7 +31,7 @@ public static class PortableUpdate
         {
             Extract(zip, staging);
             if (!File.Exists(Path.Combine(staging, executableName)))
-                throw new InvalidDataException($"{executableName} absent de {Path.GetFileName(zip)}");
+                throw new InvalidDataException(Loc.T("Errors.MissingInArchive", executableName, Path.GetFileName(zip)));
             var marker = Path.Combine(staging, Marker);
             if (!File.Exists(marker)) File.WriteAllBytes(marker, Array.Empty<byte>());
             foreach (var name in UserFiles)
@@ -57,7 +57,7 @@ public static class PortableUpdate
     {
         using var archive = ZipFile.OpenRead(zip);
         var files = archive.Entries.Where(e => !string.IsNullOrEmpty(e.Name)).ToList();
-        if (files.Count == 0) throw new InvalidDataException($"{Path.GetFileName(zip)} est vide");
+        if (files.Count == 0) throw new InvalidDataException(Loc.T("Errors.ArchiveEmpty", Path.GetFileName(zip)));
         var root = CommonTopFolder(files.Select(e => e.FullName.Replace('\\', '/')));
         var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(destination)) + Path.DirectorySeparatorChar;
         Directory.CreateDirectory(full);

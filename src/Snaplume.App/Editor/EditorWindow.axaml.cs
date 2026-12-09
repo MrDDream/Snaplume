@@ -373,6 +373,7 @@ public partial class EditorWindow : Window
         };
         swatch.Classes.Add("swatch");
         ToolTip.SetTip(swatch, name);
+        AutomationProperties.SetName(swatch, name);
         swatch.Click += (_, _) => click();
         return swatch;
     }
@@ -608,6 +609,7 @@ public partial class EditorWindow : Window
                 };
                 button.Classes.Add("flat");
                 ToolTip.SetTip(button, stamp.Name);
+                AutomationProperties.SetName(button, stamp.Name);
                 var id = stamp.Id;
                 button.Click += (_, _) =>
                 {
@@ -687,6 +689,7 @@ public partial class EditorWindow : Window
         apply.Classes.Add("tile");
         apply[!BackgroundProperty] = new DynamicResourceExtension("TileBrush");
         ToolTip.SetTip(apply, preset.Description);
+        AutomationProperties.SetName(apply, preset.Description);
         apply.Click += (_, _) => ApplyPreset(preset);
 
         var remove = new Button
@@ -700,6 +703,7 @@ public partial class EditorWindow : Window
         ((IconPath)remove.Content)[!IconPath.DataProperty] = new DynamicResourceExtension("IconClose");
         remove.Classes.Add("flat");
         ToolTip.SetTip(remove, Loc.T("Preset.RemoveTip"));
+        AutomationProperties.SetName(remove, Loc.T("Preset.RemoveTip"));
         remove.Click += (_, _) =>
         {
             ToolPresets.Remove(preset);
@@ -883,6 +887,7 @@ public partial class EditorWindow : Window
         var button = new Button { Padding = new Thickness(2), Margin = new Thickness(4, 0, 0, 0), Focusable = false, Content = dot };
         button.Classes.Add("flat");
         ToolTip.SetTip(button, Loc.T("Effects.CustomColorTip"));
+        AutomationProperties.SetName(button, Loc.T("Effects.CustomColorTip"));
         button.Click += async (_, _) =>
         {
             var current = isBorder ? _document.Effects.BorderColor : _document.Effects.Background;
