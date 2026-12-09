@@ -141,11 +141,18 @@
 
     <Border Background="#F01F1F1F" BorderBrush="#4B4B4B" BorderThickness="1" CornerRadius="10" Padding="10,4,6,8"
             PointerPressed="OnDrag" ToolTip.Tip="{l:T Recording.DragTip}">
-        <Grid RowDefinitions="Auto,Auto">
+        <!-- Wide enough while recording (pause and stop only) for the meter, the title and the time side by side -->
+        <Grid RowDefinitions="Auto,Auto" MinWidth="300">
             <!-- Title, time and close -->
             <Grid ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,4">
                 <TextBlock x:Name="TitleText" Grid.ColumnSpan="3" Text="{l:T Recording.BarTitle}" Foreground="#E0E0E0"
                            FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="70,0" />
+                <!-- Level of the microphone while recording it, in the room the title leaves on the left -->
+                <Border x:Name="MicMeter" Width="44" Height="6" CornerRadius="3" Background="#4B4B4B" VerticalAlignment="Center"
+                        HorizontalAlignment="Left" Margin="2,0,0,0" IsVisible="False" ClipToBounds="True"
+                        ToolTip.Tip="{l:T Recording.MicLevel}" AutomationProperties.Name="{l:T Recording.MicLevel}">
+                    <Border x:Name="MicMeterFill" HorizontalAlignment="Left" Width="0" CornerRadius="3" Background="#43A047" />
+                </Border>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
                     <Ellipse x:Name="RecordDot" Width="8" Height="8" Fill="#E53935" VerticalAlignment="Center" Margin="0,0,5,0"
                              IsVisible="False" />
@@ -161,7 +168,7 @@
                 </Button>
             </Grid>
 
-            <StackPanel Grid.Row="1" Orientation="Horizontal">
+            <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center">
                 <!-- Before the recording -->
                 <Button x:Name="RecordButton" Classes="record" Click="OnRecord" ToolTip.Tip="{l:T Recording.RecordTip}" AutomationProperties.Name="{l:T Recording.RecordTip}" />
                 <StackPanel x:Name="OptionsPanel" Orientation="Horizontal">

@@ -1201,5 +1201,8 @@
   "Gallery.Size.Large": "Grandi",
   "Gallery.NoFavorite": "Nessuna acquisizione preferita",
   "Gallery.NoFavoriteHint": "Ctrl+D aggiunge l'acquisizione selezionata ai preferiti (anche nel menu del clic destro).",
-  "Gallery.NoMatchFilterHint": "Scegli «Tutto» per mostrare tutte le acquisizioni."
+  "Gallery.NoMatchFilterHint": "Scegli «Tutto» per mostrare tutte le acquisizioni.",
+  "Settings.Video.ShowCursor": "Mostra il puntatore del mouse",
+  "Settings.Video.ShowCursorDescription": "Il puntatore appare nelle registrazioni.",
+  "Recording.MicLevel": "Livello del microfono"
 }

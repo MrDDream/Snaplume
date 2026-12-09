@@ -1201,5 +1201,8 @@
   "Gallery.Size.Large": "Groß",
   "Gallery.NoFavorite": "Keine Favoriten",
   "Gallery.NoFavoriteHint": "Strg+D fügt die ausgewählte Aufnahme zu den Favoriten hinzu (auch im Kontextmenü).",
-  "Gallery.NoMatchFilterHint": "Wählen Sie „Alle“, um alle Aufnahmen anzuzeigen."
+  "Gallery.NoMatchFilterHint": "Wählen Sie „Alle“, um alle Aufnahmen anzuzeigen.",
+  "Settings.Video.ShowCursor": "Mauszeiger anzeigen",
+  "Settings.Video.ShowCursorDescription": "Der Zeiger erscheint in den Aufnahmen.",
+  "Recording.MicLevel": "Mikrofonpegel"
 }

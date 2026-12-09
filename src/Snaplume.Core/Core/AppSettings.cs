@@ -97,6 +97,8 @@ public sealed class AppSettings
     /// <summary>Microphone id (see IScreenRecorderFactory.Microphones), empty for the system's default one.</summary>
     public string VideoMicrophoneDevice { get; set; } = "";
     public bool VideoShowClicks { get; set; }
+    /// <summary>The mouse pointer is drawn in the recordings.</summary>
+    public bool VideoShowCursor { get; set; } = true;
     /// <summary>The video zooms in briefly around each mouse click.</summary>
     public bool VideoClickZoom { get; set; }
     public int VideoFramerate { get; set; } = 30;

@@ -454,8 +454,13 @@ public sealed class VideoService
 
         _elapsed.Restart();
         _bar?.SetCanPause(_recording.CanPause);
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-        _timer.Tick += (_, _) => _bar?.SetRecording(_elapsed.Elapsed);
+        // Ten times a second: often enough for the microphone meter.
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+        _timer.Tick += (_, _) =>
+        {
+            _bar?.SetRecording(_elapsed.Elapsed);
+            _bar?.SetMicrophoneLevel(_recording?.MicrophoneLevel);
+        };
         _timer.Start();
         _bar?.SetRecording(TimeSpan.Zero);
     }
@@ -476,7 +481,8 @@ public sealed class VideoService
             camera,
             Settings.VideoMicrophoneDevice,
             Settings.VideoClickZoom && platform.Has(PlatformFeatures.ClickZoom),
-            _plan?.Encoding);
+            _plan?.Encoding,
+            Settings.VideoShowCursor);
 
         _starting = new CancellationTokenSource();
         IScreenRecording recording;

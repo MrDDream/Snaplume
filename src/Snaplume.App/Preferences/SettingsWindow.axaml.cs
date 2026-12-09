@@ -99,6 +99,7 @@ public partial class SettingsWindow : Window
         MicrophoneCheck.IsCheckedChanged += (_, _) => MicrophoneOptions.IsEnabled = MicrophoneCheck.IsChecked == true;
         MicrophoneOptions.IsEnabled = settings.VideoMicrophone;
         _ = LoadMicrophonesAsync(settings.VideoMicrophoneDevice);
+        CursorVideoCheck.IsChecked = settings.VideoShowCursor;
         ClicksCheck.IsChecked = settings.VideoShowClicks;
         ZoomCheck.IsChecked = settings.VideoClickZoom;
         var framerates = Framerates.Select(f => new ChoiceItem(f, Loc.T("Settings.Video.FramerateValue", f))).ToList();
@@ -597,6 +598,7 @@ public partial class SettingsWindow : Window
         Take(s => s.VideoSystemAudio, (s, v) => s.VideoSystemAudio = v);
         Take(s => s.VideoMicrophone, (s, v) => s.VideoMicrophone = v);
         Take(s => s.VideoMicrophoneDevice, (s, v) => s.VideoMicrophoneDevice = v);
+        Take(s => s.VideoShowCursor, (s, v) => s.VideoShowCursor = v);
         Take(s => s.VideoShowClicks, (s, v) => s.VideoShowClicks = v);
         Take(s => s.VideoClickZoom, (s, v) => s.VideoClickZoom = v);
         Take(s => s.VideoFramerate, (s, v) => s.VideoFramerate = v);
@@ -741,6 +743,7 @@ public partial class SettingsWindow : Window
         Result.VideoSystemAudio = SystemAudioCheck.IsChecked == true;
         Result.VideoMicrophone = MicrophoneCheck.IsChecked == true;
         if (_microphonesLoaded) Result.VideoMicrophoneDevice = (MicrophoneDeviceBox.SelectedItem as ChoiceItem)?.Value as string ?? "";
+        Result.VideoShowCursor = CursorVideoCheck.IsChecked == true;
         Result.VideoShowClicks = ClicksCheck.IsChecked == true;
         // Kept as it was where the system cannot zoom (the row is disabled).
         if (ZoomRow.IsEnabled) Result.VideoClickZoom = ZoomCheck.IsChecked == true;

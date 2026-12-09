@@ -19,7 +19,8 @@ internal static unsafe class Gst
     public const int SeekFlagFlush = 1, SeekFlagAccurate = 2, SeekFlagKeyUnit = 4;
     public const int MapRead = 1;
 
-    public const int MessageEos = 1 << 0, MessageError = 1 << 1, MessageWarning = 1 << 2, MessageDurationChanged = 1 << 18;
+    public const int MessageEos = 1 << 0, MessageError = 1 << 1, MessageWarning = 1 << 2, MessageElement = 1 << 15,
+        MessageDurationChanged = 1 << 18;
 
     /// <summary>GstMessage.type, after the 64-byte GstMiniObject header (LP64).</summary>
     public const int MessageTypeOffset = 64;
@@ -71,6 +72,9 @@ internal static unsafe class Gst
     [DllImport(Core)] public static extern IntPtr gst_sample_get_buffer(IntPtr sample);
     [DllImport(Core)] public static extern IntPtr gst_sample_get_caps(IntPtr sample);
     [DllImport(Core)] public static extern IntPtr gst_caps_get_structure(IntPtr caps, uint index);
+    [DllImport(Core)] public static extern IntPtr gst_message_get_structure(IntPtr message);
+    [DllImport(Core)] public static extern IntPtr gst_structure_get_name(IntPtr structure);
+    [DllImport(Core)] public static extern IntPtr gst_structure_to_string(IntPtr structure);
     [DllImport(Core)] public static extern int gst_structure_get_int(IntPtr structure, [MarshalAs(UnmanagedType.LPUTF8Str)] string field, out int value);
     [DllImport(Core)] public static extern int gst_buffer_map(IntPtr buffer, MapInfo* info, int flags);
     [DllImport(Core)] public static extern void gst_buffer_unmap(IntPtr buffer, MapInfo* info);

@@ -179,7 +179,7 @@ public interface IGlobalHotkeys : IDisposable
 /// <see cref="RecordingEncoding.Default"/>, MP4 H.264 at the recorder's usual quality.
 /// </param>
 public sealed record RecordingOptions(PixelRect Area, bool SystemAudio, bool Microphone, bool ShowClicks, int Framerate, WebcamOptions? Webcam,
-    string MicrophoneDevice = "", bool ClickZoom = false, RecordingEncoding? Encoding = null);
+    string MicrophoneDevice = "", bool ClickZoom = false, RecordingEncoding? Encoding = null, bool ShowCursor = true);
 
 /// <summary>How the recorder encodes the picture of the MP4 file.</summary>
 /// <param name="Codec">H.264, or HEVC when <see cref="IScreenRecorderFactory.CanRecord"/> says the recorder can.</param>
@@ -246,6 +246,12 @@ public interface IScreenRecording : IDisposable
     /// could not start and the recorder fell back to it.
     /// </summary>
     VideoCodec Codec => VideoCodec.H264;
+
+    /// <summary>
+    /// Loudness of the microphone just now, 0 (silence) to 1 (loudest), for a meter; null when the recorder cannot
+    /// measure it or the microphone is not recorded.
+    /// </summary>
+    double? MicrophoneLevel => null;
 
     bool CanPause { get; }
     void Pause();

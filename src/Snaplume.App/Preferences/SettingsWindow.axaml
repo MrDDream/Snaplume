@@ -446,6 +446,15 @@
                     <Border Classes="card">
                         <StackPanel>
                             <Border Classes="row">
+                                <DockPanel>
+                                    <ToggleSwitch Name="CursorVideoCheck" DockPanel.Dock="Right" />
+                                    <StackPanel>
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Video.ShowCursor}" />
+                                        <TextBlock Classes="row-description" Text="{l:T Settings.Video.ShowCursorDescription}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row">
                                 <DockPanel Name="ClicksRow" Classes="dimmable">
                                     <ToggleSwitch Name="ClicksCheck" DockPanel.Dock="Right" />
                                     <StackPanel>

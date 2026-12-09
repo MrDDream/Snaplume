@@ -1221,5 +1221,8 @@
   "Gallery.Size.Large": "كبيرة",
   "Gallery.NoFavorite": "لا توجد لقطات مفضلة",
   "Gallery.NoFavoriteHint": "يضيف Ctrl+D اللقطة المحددة إلى المفضلة (وكذلك من قائمة النقر بزر الماوس الأيمن).",
-  "Gallery.NoMatchFilterHint": "اختر «الكل» لعرض جميع اللقطات."
+  "Gallery.NoMatchFilterHint": "اختر «الكل» لعرض جميع اللقطات.",
+  "Settings.Video.ShowCursor": "إظهار مؤشر الماوس",
+  "Settings.Video.ShowCursorDescription": "يظهر المؤشر في التسجيلات.",
+  "Recording.MicLevel": "مستوى الميكروفون"
 }

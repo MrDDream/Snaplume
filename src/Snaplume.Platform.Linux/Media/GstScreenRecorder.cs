@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Snaplume.Capturing;
 using Snaplume.Core;
 using Snaplume.Platform.Linux.Interop;
@@ -67,14 +68,14 @@ internal sealed class GstScreenRecorderFactory : IScreenRecorderFactory
         int width, height;
         if (_wayland)
         {
-            cast = await ScreenCastSession.StartAsync(showCursor: true, cancel).ConfigureAwait(false);
+            cast = await ScreenCastSession.StartAsync(options.ShowCursor, cancel).ConfigureAwait(false);
             source = new PipeWireSource(cast.FileDescriptor, cast.Stream.Node, cast.Stream.Width, cast.Stream.Height);
             (width, height) = (cast.Stream.Width & ~1, cast.Stream.Height & ~1);
         }
         else
         {
             var area = RecordingPipeline.EvenArea(options.Area);
-            source = new X11AreaSource(area, ShowPointer: true);
+            source = new X11AreaSource(area, options.ShowCursor);
             (width, height) = (area.Width, area.Height);
         }
 
@@ -105,7 +106,8 @@ internal sealed class GstScreenRecorderFactory : IScreenRecorderFactory
 
         GstRecording Start(string encoder, WebcamPlacement? camera) =>
             GstRecording.Start(RecordingPipeline.Build(source, options.Framerate, encoder, audioEncoder,
-                options.SystemAudio, options.Microphone, camera, width, height, zoom, encoding), outputPath, microphoneDevice);
+                options.SystemAudio, options.Microphone, camera, width, height, zoom, encoding,
+                meterMicrophone: options.Microphone && GStreamerRuntime.Has("level")), outputPath, microphoneDevice);
 
         try
         {
@@ -170,6 +172,9 @@ internal sealed class GstRecording : IScreenRecording
     private IntPtr _crop;
     private bool _stopping;
     private bool _paused;
+    /// <summary>Peak of the microphone, 0 to 1, as last measured (written by the bus thread); NaN without meter.</summary>
+    private double _level = double.NaN;
+    private long _levelTime;
 
     private GstRecording(IntPtr pipeline)
     {
@@ -183,6 +188,17 @@ internal sealed class GstRecording : IScreenRecording
     public bool WebcamDropped { get; set; }
     public VideoCodec Codec { get; set; } = VideoCodec.H264;
     public bool CanPause => true;
+
+    /// <summary>Null without level element, or when no measure came for a while (paused, microphone silent or gone).</summary>
+    public double? MicrophoneLevel
+    {
+        get
+        {
+            var level = Volatile.Read(ref _level);
+            if (double.IsNaN(level) || Environment.TickCount64 - Volatile.Read(ref _levelTime) > 1000) return double.IsNaN(level) ? null : 0;
+            return level;
+        }
+    }
 
     /// <param name="microphoneDevice">Sound server name of the microphone, empty for the default one.</param>
     /// <exception cref="InvalidOperationException">The pipeline could not be built or started.</exception>
@@ -268,24 +284,28 @@ internal sealed class GstRecording : IScreenRecording
         var stopDeadline = long.MaxValue;
         while (true)
         {
-            var message = Gst.gst_bus_timed_pop_filtered(_bus, 200_000_000UL, Gst.MessageEos | Gst.MessageError | Gst.MessageWarning);
-            if (message == IntPtr.Zero)
+            // Checked on every turn: the level messages keep coming while the end is awaited.
+            lock (_gate)
             {
-                lock (_gate)
-                {
-                    if (_stopping && stopDeadline == long.MaxValue) stopDeadline = Environment.TickCount64 + (long)FinishTimeout.TotalMilliseconds;
-                }
-                if (Environment.TickCount64 > stopDeadline)
-                {
-                    failure = "the end of the recording was not confirmed in time; the file may be incomplete";
-                    break;
-                }
-                continue;
+                if (_stopping && stopDeadline == long.MaxValue) stopDeadline = Environment.TickCount64 + (long)FinishTimeout.TotalMilliseconds;
             }
+            if (Environment.TickCount64 > stopDeadline)
+            {
+                failure = "the end of the recording was not confirmed in time; the file may be incomplete";
+                break;
+            }
+            var message = Gst.gst_bus_timed_pop_filtered(_bus, 200_000_000UL,
+                Gst.MessageEos | Gst.MessageError | Gst.MessageWarning | Gst.MessageElement);
+            if (message == IntPtr.Zero) continue;
             try
             {
                 int type = GStreamerRuntime.MessageType(message);
                 if (type == Gst.MessageEos) break;
+                if (type == Gst.MessageElement)
+                {
+                    ReadLevel(message);
+                    continue;
+                }
                 if (type == Gst.MessageWarning)
                 {
                     ErrorLog.Write("Avertissement GStreamer (enregistrement)", GStreamerRuntime.DescribeMessage(message, warning: true));
@@ -310,6 +330,32 @@ internal sealed class GstRecording : IScreenRecording
         {
             ErrorLog.Write("Fin de l'enregistrement", ex);
         }
+    }
+
+    /// <summary>Takes the peak of a "level" message of the microphone (other element messages are ignored).</summary>
+    private void ReadLevel(IntPtr message)
+    {
+        var structure = Gst.gst_message_get_structure(message);
+        if (structure == IntPtr.Zero || Marshal.PtrToStringUTF8(Gst.gst_structure_get_name(structure)) != "level") return;
+        if (Gst.TakeString(Gst.gst_structure_to_string(structure)) is not { } text || ParsePeak(text) is not { } decibels) return;
+        Volatile.Write(ref _level, AudioLevel.FromDecibels(decibels));
+        Volatile.Write(ref _levelTime, Environment.TickCount64);
+    }
+
+    /// <summary>
+    /// The loudest channel of the "peak" field of a level message, in dB: "peak=(GValueArray)&lt; -20.5, -21 &gt;", or
+    /// "{ ... }" as newer GStreamer versions print arrays. Null when absent.
+    /// </summary>
+    internal static double? ParsePeak(string structure)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(structure, @"(?:^|[\s,])peak=\([^)]*\)\s*[<{]([^>}]*)[>}]");
+        if (!match.Success) return null;
+        double? loudest = null;
+        foreach (var part in match.Groups[1].Value.Split(','))
+            if (double.TryParse(part.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value)
+                && !double.IsNaN(value))
+                loudest = loudest is { } l ? Math.Max(l, value) : value;
+        return loudest;
     }
 
     public void Pause()
