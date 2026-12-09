@@ -279,7 +279,14 @@ public sealed class VideoService
         Stop();
     }
 
-    private void TogglePause()
+    /// <summary>A recording is running and its source can pause (not every screen recorder can).</summary>
+    public bool CanPause => _recording is { CanPause: true } && !_stopping;
+
+    /// <summary>The running recording is paused.</summary>
+    public bool IsPaused => _paused && _recording != null;
+
+    /// <summary>Pauses the recording, or resumes it (the recording bar and the tray menu).</summary>
+    public void TogglePause()
     {
         if (_recording is not { CanPause: true } recording || _stopping) return;
         try

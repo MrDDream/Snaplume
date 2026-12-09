@@ -14,7 +14,6 @@ namespace Snaplume.Preferences;
 /// </summary>
 public partial class SettingsWindow : Window
 {
-    private static readonly int[] Delays = { 1, 2, 3, 5, 10, 15 };
     private static readonly int[] Framerates = { 15, 24, 30, 60 };
     /// <summary>Webcam sizes offered, in % of the width of the recorded area.</summary>
     private static readonly (int Percent, string Key)[] WebcamSizes =
@@ -85,7 +84,7 @@ public partial class SettingsWindow : Window
         WorkspaceCheck.IsChecked = settings.ShowPanelAfterCapture;
         StartupCheck.IsChecked = settings.StartWithSession;
         CursorCheck.IsChecked = settings.IncludeCursor;
-        var delays = Delays.Select(d => new ChoiceItem(d, Loc.Plural(d, "Common.Second", "Common.Seconds"))).ToList();
+        var delays = AppSettings.DelayChoices.Select(d => new ChoiceItem(d, Loc.Plural(d, "Common.Second", "Common.Seconds"))).ToList();
         DelayBox.ItemsSource = delays;
         DelayBox.SelectedItem = delays.FirstOrDefault(d => Equals(d.Value, settings.DelaySeconds)) ?? delays.First(d => Equals(d.Value, 3));
 

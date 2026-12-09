@@ -24,14 +24,30 @@ internal sealed unsafe class X11WindowLocator : IWindowLocator
         return new WindowSnapshot(windows);
     }
 
+    /// <remarks>
+    /// Chosen from the tray menu, the panel may have kept the focus: the window the user was working in is then the
+    /// top-most other one.
+    /// </remarks>
     public PixelRect? ForegroundWindowBounds()
     {
         var active = _x.GetLongs(_x.Root, _x.Atom("_NET_ACTIVE_WINDOW"), XA_WINDOW);
         if (active is not { Length: > 0 } || active[0] == 0) return null;
         var (w, h) = _x.RootSize();
+        var screen = new PixelRect(0, 0, w, h);
         lock (_x.Gate)
-            return Bounds(_x, active[0], new PixelRect(0, 0, w, h)) is { } bounds ? bounds : null;
+        {
+            if (!IsPanel(_x, active[0])) return Bounds(_x, active[0], screen) is { } bounds ? bounds : null;
+        }
+        var windows = List(_x, screen);
+        lock (_x.Gate)
+            return windows.FirstOrDefault(window => !IsPanel(_x, window.Id)) is { Id: not 0 } first ? first.Bounds : null;
     }
+
+    /// <summary>A panel, dock or taskbar of the desktop.</summary>
+    /// <remarks>The caller holds the connection lock.</remarks>
+    private static bool IsPanel(X11Connection x, nuint window) =>
+        X11Connection.GetLongsLocked(x.Display, window, x.Atom("_NET_WM_WINDOW_TYPE"), XA_ATOM) is { } type
+        && type.Contains(x.Atom("_NET_WM_WINDOW_TYPE_DOCK"));
 
     /// <summary>Visible windows of the current desktop, top-most first; Snaplume's own windows are left out.</summary>
     internal static List<X11Window> List(X11Connection x, PixelRect virtualBounds)

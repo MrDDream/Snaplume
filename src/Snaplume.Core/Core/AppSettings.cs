@@ -51,6 +51,12 @@ public sealed class AppSettings
     public bool ShowPanelAfterCapture { get; set; } = true;
     public bool IncludeCursor { get; set; }
     public int DelaySeconds { get; set; } = 3;
+    /// <summary>The timer delays offered (settings, tray menu), in seconds.</summary>
+    public static readonly int[] DelayChoices = [1, 2, 3, 5, 10, 15];
+
+    /// <summary>The delays of the tray menu: <see cref="DelayChoices"/> and the one chosen in the settings, if typed by hand.</summary>
+    public static IReadOnlyList<int> TimerChoices(int chosen) =>
+        DelayChoices.Append(chosen).Where(d => d > 0).Distinct().Order().ToList();
     /// <summary>Starts with the user session, in the tray (stored under its former name).</summary>
     [JsonPropertyName("StartWithWindows")]
     public bool StartWithSession { get; set; }

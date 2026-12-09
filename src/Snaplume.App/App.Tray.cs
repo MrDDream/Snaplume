@@ -88,13 +88,19 @@ public partial class App
             new(Loc.T(Platform.Has(PlatformFeatures.WindowDetection) ? "Tray.CaptureRegion" : "Tray.CaptureArea"),
                 OnUi(() => Capture(CaptureKind.Region))),
             new(Loc.T("Tray.CaptureScreen"), OnUi(() => Capture(CaptureKind.Screen))),
-            new(Loc.T("Tray.CaptureAllScreens"), OnUi(() => Capture(CaptureKind.AllScreens))),
-            new(Loc.T("Tray.RepeatLast"), OnUi(() => Capture(CaptureKind.RepeatLast))),
         };
+        // The window the user was in before opening the menu (the platform looks past the taskbar or panel).
+        if (Platform.Has(PlatformFeatures.ActiveWindow))
+            items.Add(new(Loc.T("Tray.CaptureActiveWindow"), OnUi(() => Capture(CaptureKind.ActiveWindow))));
+        items.Add(new(Loc.T("Tray.CaptureAllScreens"), OnUi(() => Capture(CaptureKind.AllScreens))));
+        items.Add(new(Loc.T("Tray.RepeatLast"), OnUi(() => Capture(CaptureKind.RepeatLast))));
         if (Platform.Has(PlatformFeatures.ScrollingCapture))
             items.Add(new(Loc.T("Tray.CaptureScrolling"), OnUi(() => Capture(CaptureKind.Scrolling))));
-        items.Add(new(Loc.T("Tray.CaptureDelayed"), Children: new[] { 3, 5, 10 }
-            .Select(seconds => new TrayMenuItem(Loc.Plural(seconds, "Common.Second", "Common.Seconds"), OnUi(() => Capture(CaptureKind.Region, seconds))))
+        // The delays of the settings, the one chosen there checked.
+        int chosen = Settings.DelaySeconds;
+        items.Add(new(Loc.T("Tray.CaptureDelayed"), Children: AppSettings.TimerChoices(chosen)
+            .Select(seconds => new TrayMenuItem(Loc.Plural(seconds, "Common.Second", "Common.Seconds"), OnUi(() => Capture(CaptureKind.Region, seconds)),
+                Checked: seconds == chosen))
             .ToList()));
         items.Add(new(Loc.T("Ocr.CaptureText"), OnUi(() => _ = Captures.CaptureTextAsync(settleMs: 200))));
         items.Add(new(Loc.T("Tray.ReadQr"), OnUi(() => _ = Captures.CaptureQrAsync(settleMs: 200))));
@@ -102,6 +108,8 @@ public partial class App
         items.Add(TrayMenuItem.Separator);
         // During a recording the first entry stops it.
         items.Add(new(Loc.T(recording ? "Tray.StopVideo" : "Tray.RecordVideo"), OnUi(() => _ = Videos.ToggleAsync(settleMs: 200))));
+        if (recording && Videos.CanPause)
+            items.Add(new(Loc.T(Videos.IsPaused ? "Tray.ResumeVideo" : "Tray.PauseVideo"), OnUi(Videos.TogglePause)));
         if (!recording)
             items.Add(new(Loc.T("Tray.RecordScreenVideo"), OnUi(() => _ = Videos.ToggleAsync(fullScreen: true, settleMs: 200))));
 
