@@ -11,6 +11,7 @@ namespace Snaplume.Tests;
 /// Format and compression of the recordings (Settings › Video): recorded directly or converted afterwards, the
 /// settings, the conversion of a finished recording (names, replacement, failures), the recorders' encodings.
 /// </summary>
+[Collection(ApplicationState.Name)]
 public class RecordingFormatTests
 {
     static RecordingFormatTests() => Loc.Initialize("fr");
