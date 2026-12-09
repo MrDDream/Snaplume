@@ -141,8 +141,6 @@
   "Settings.About.SettingsFolder": "Einstellungsordner",
   "Settings.About.ErrorLog": "Fehlerprotokoll",
   "Settings.About.NoErrors": "Es wurden keine Fehler protokolliert.",
-  "Settings.About.ProjectHeader": "Entwickler und Projekt",
-  "Settings.About.CreatedBy": "Entwickelt von {0}",
   "Settings.About.ViewOnGitHub": "Auf GitHub ansehen",
   "Settings.About.ReportBug": "Fehler melden",
   "Settings.About.ReportBugDescription": "Öffnet die Issues-Seite des Projekts auf GitHub, um einen Fehler zu melden oder eine Idee vorzuschlagen.",

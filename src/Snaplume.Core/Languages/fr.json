@@ -141,8 +141,6 @@
   "Settings.About.SettingsFolder": "Dossier des paramètres",
   "Settings.About.ErrorLog": "Journal des erreurs",
   "Settings.About.NoErrors": "Aucune erreur n'a été enregistrée.",
-  "Settings.About.ProjectHeader": "Créateur et projet",
-  "Settings.About.CreatedBy": "Créé par {0}",
   "Settings.About.ViewOnGitHub": "Voir sur GitHub",
   "Settings.About.ReportBug": "Signaler un bug",
   "Settings.About.ReportBugDescription": "Ouvre la page des issues du projet sur GitHub, pour signaler un bug ou proposer une idée.",

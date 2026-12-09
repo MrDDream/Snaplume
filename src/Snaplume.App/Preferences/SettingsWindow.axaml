@@ -633,34 +633,29 @@
                 <!-- About -->
                 <StackPanel Name="PageAbout" IsVisible="False">
                     <TextBlock Classes="page-title" Text="{l:T Settings.Nav.About}" />
+                    <!-- Project links are opened only on click (see ProjectLinks) -->
                     <Border Classes="card" Margin="0,10,0,14">
-                        <StackPanel Margin="18,16">
-                            <StackPanel Orientation="Horizontal">
-                                <Image Source="{StaticResource LogoImage}" Width="56" Height="56" />
-                                <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="Snaplume" FontSize="18" FontWeight="SemiBold" />
-                                    <TextBlock Name="VersionText" Foreground="{DynamicResource MutedTextBrush}" />
+                        <StackPanel Margin="18,16,18,8">
+                            <DockPanel>
+                                <Button Name="RepositoryButton" DockPanel.Dock="Right" VerticalAlignment="Top" Classes="flat outlined" Padding="7"
+                                        AutomationProperties.Name="GitHub" Click="OnOpenRepository">
+                                    <Path Data="{StaticResource IconGitHub}" Fill="{DynamicResource IconBrush}" Width="18" Height="18" Stretch="Uniform" />
+                                </Button>
+                                <StackPanel Orientation="Horizontal">
+                                    <Image Source="{StaticResource LogoImage}" Width="56" Height="56" />
+                                    <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="Snaplume" FontSize="18" FontWeight="SemiBold" />
+                                        <TextBlock Name="VersionText" Foreground="{DynamicResource MutedTextBrush}" />
+                                        <TextBlock Name="LicenseText" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
                                 </StackPanel>
-                            </StackPanel>
+                            </DockPanel>
                             <TextBlock TextWrapping="Wrap" Margin="0,14,0,0" Text="{l:T Settings.About.Description}" />
                             <WrapPanel Margin="0,14,0,0">
-                                <Button Content="{l:T Settings.About.SettingsFolder}" Classes="flat outlined" Margin="0,0,8,0" Click="OnOpenSettingsFolder" />
-                                <Button Content="{l:T Settings.About.ErrorLog}" Classes="flat outlined" Click="OnOpenErrorLog" />
+                                <Button Content="{l:T Settings.About.SettingsFolder}" Classes="flat outlined" Margin="0,0,8,8" Click="OnOpenSettingsFolder" />
+                                <Button Content="{l:T Settings.About.ErrorLog}" Classes="flat outlined" Margin="0,0,8,8" Click="OnOpenErrorLog" />
                             </WrapPanel>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Creator and project: links opened only on click (see ProjectLinks) -->
-                    <TextBlock Classes="card-header" Text="{l:T Settings.About.ProjectHeader}" />
-                    <Border Classes="card" Margin="0,0,0,14">
-                        <StackPanel Margin="18,16,18,8">
-                            <TextBlock Name="AuthorText" FontWeight="SemiBold" />
-                            <TextBlock Name="LicenseText" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource MutedTextBrush}" />
-                            <WrapPanel Margin="0,12,0,0">
-                                <Button Name="RepositoryButton" Classes="flat outlined" Margin="0,0,8,8" Padding="8,0" VerticalAlignment="Stretch"
-                                        AutomationProperties.Name="GitHub" Click="OnOpenRepository">
-                                    <Path Data="{StaticResource IconGitHub}" Fill="{DynamicResource IconBrush}" Width="15" Height="15" Stretch="Uniform" />
-                                </Button>
+                            <WrapPanel>
                                 <Button Content="{l:T Settings.About.ReportBug}" ToolTip.Tip="{l:T Settings.About.ReportBugDescription}"
                                         Classes="flat outlined" Margin="0,0,8,8" Click="OnOpenIssues" />
                                 <Button Name="CopySystemInfoButton" Content="{l:T Settings.About.CopySystemInfo}" ToolTip.Tip="{l:T Settings.About.SystemInfoDescription}"

@@ -123,7 +123,6 @@ public partial class SettingsWindow : Window
         SnippingCheck.IsChecked = settings.ReplaceSnippingShortcut;
 
         VersionText.Text = Loc.T("Settings.About.Version", AppVersion);
-        AuthorText.Text = Loc.T("Settings.About.CreatedBy", ProjectLinks.AuthorName);
         ToolTip.SetTip(RepositoryButton, Loc.T("Settings.About.ViewOnGitHub") + "\n" + ProjectLinks.Repository.Replace("https://", ""));
         LicenseText.Text = Loc.T("Settings.About.License", ProjectLinks.CopyrightYear, ProjectLinks.AuthorName);
         AutoUpdateCheck.IsChecked = settings.CheckForUpdates;

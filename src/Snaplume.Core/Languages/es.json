@@ -141,8 +141,6 @@
   "Settings.About.SettingsFolder": "Carpeta de configuración",
   "Settings.About.ErrorLog": "Registro de errores",
   "Settings.About.NoErrors": "No se ha registrado ningún error.",
-  "Settings.About.ProjectHeader": "Creador y proyecto",
-  "Settings.About.CreatedBy": "Creado por {0}",
   "Settings.About.ViewOnGitHub": "Ver en GitHub",
   "Settings.About.ReportBug": "Informar de un error",
   "Settings.About.ReportBugDescription": "Abre la página de issues del proyecto en GitHub, para informar de un error o proponer una idea.",
