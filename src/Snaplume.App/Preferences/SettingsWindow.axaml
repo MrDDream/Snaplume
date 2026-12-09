@@ -641,6 +641,10 @@
                                     <Button Name="RepositoryButton" Classes="flat outlined" Padding="6" AutomationProperties.Name="GitHub" Click="OnOpenRepository">
                                         <Path Data="{StaticResource IconGitHub}" Fill="{DynamicResource IconBrush}" Width="17" Height="17" Margin="1" Stretch="Uniform" />
                                     </Button>
+                                    <Button Classes="flat outlined" Padding="6" ToolTip.Tip="{l:T Settings.About.ReleaseNotes}"
+                                            AutomationProperties.Name="{l:T Settings.About.ReleaseNotes}" Click="OnOpenReleaseNotes">
+                                        <Path Classes="icon" Data="{StaticResource IconReleaseNotes}" />
+                                    </Button>
                                     <Button Classes="flat outlined" Padding="6" ToolTip.Tip="{l:T Settings.About.ReportBugDescription}"
                                             AutomationProperties.Name="{l:T Settings.About.ReportBug}" Click="OnOpenIssues">
                                         <Path Classes="icon" Data="{StaticResource IconBug}" />

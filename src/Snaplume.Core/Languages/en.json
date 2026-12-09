@@ -149,6 +149,7 @@
   "Settings.About.Copied": "Copied ✓",
   "Settings.About.CopyFailed": "Copy failed",
   "Settings.About.License": "MIT license — © {0} {1} and Snaplume contributors",
+  "Settings.About.ReleaseNotes": "Release notes",
   "Settings.About.LicenseFile": "Read the MIT license",
   "Editor.Title": "Editor — Snaplume",
   "Editor.WindowTitle": "{0} — Snaplume Editor",

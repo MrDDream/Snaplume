@@ -382,6 +382,7 @@ public partial class SettingsWindow : Window
     private static string AppVersion => typeof(App).Assembly.GetName().Version?.ToString(3) ?? "";
 
     private void OnOpenRepository(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Repository);
+    private void OnOpenReleaseNotes(object? sender, RoutedEventArgs e) => OpenOrWarn(UpdateChecker.ReleasesPage);
     private void OnOpenIssues(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Issues);
     private void OnOpenLicense(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.License);
 
