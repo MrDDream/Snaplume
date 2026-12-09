@@ -228,7 +228,7 @@ public static class RecordingConversion
         {
             var info = await probe(recorded, cancel).ConfigureAwait(false);
             if (info == null || info.Duration <= TimeSpan.Zero || info.Width <= 0 || info.Height <= 0)
-                throw new InvalidDataException($"Vidéo illisible : {recorded}");
+                throw new InvalidDataException(Loc.T("Errors.UnreadableVideo", recorded));
             var settings = target.ToSettings(info.Duration);
             // Too long for the size: said before encoding anything.
             if (WebVideoExport.Plan(settings, info, out var refusal) == null) throw new WebExportException(refusal);

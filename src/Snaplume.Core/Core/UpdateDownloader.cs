@@ -51,7 +51,7 @@ public sealed class UpdateDownloader
         CancellationToken cancel)
     {
         var package = update.Package;
-        if (!UpdatePackages.IsPlainFileName(package.Name)) throw new InvalidDataException($"Nom de fichier refusé : {package.Name}");
+        if (!UpdatePackages.IsPlainFileName(package.Name)) throw new InvalidDataException(Loc.T("Errors.RefusedFileName", package.Name));
         using var http = CreateClient();
 
         var list = await DownloadTextAsync(http, update.Checksums.Url, UpdateRules, cancel).ConfigureAwait(false);
@@ -73,7 +73,7 @@ public sealed class UpdateDownloader
     public async Task<string> DownloadPinnedAsync(ReleaseAsset file, string expectedSha256, AddressRules rules, string folder,
         IProgress<long>? progress, CancellationToken cancel)
     {
-        if (!UpdatePackages.IsPlainFileName(file.Name)) throw new InvalidDataException($"Nom de fichier refusé : {file.Name}");
+        if (!UpdatePackages.IsPlainFileName(file.Name)) throw new InvalidDataException(Loc.T("Errors.RefusedFileName", file.Name));
         using var http = CreateClient();
         return await DownloadCheckedAsync(http, file, expectedSha256.ToLowerInvariant(), rules, folder, progress, cancel).ConfigureAwait(false);
     }
@@ -131,13 +131,13 @@ public sealed class UpdateDownloader
     /// <summary><see cref="PrivateFolder"/> in another parent folder (the tests).</summary>
     internal static string PrivateFolderIn(string parent, string name)
     {
-        if (!UpdatePackages.IsPlainFileName(name)) throw new ArgumentException($"Nom de dossier refusé : {name}", nameof(name));
+        if (!UpdatePackages.IsPlainFileName(name)) throw new ArgumentException(Loc.T("Errors.RefusedFileName", name), nameof(name));
         var folder = Path.Combine(parent, name);
         if (OperatingSystem.IsWindows())
         {
             Directory.CreateDirectory(folder);
             if (new DirectoryInfo(folder).Attributes.HasFlag(FileAttributes.ReparsePoint))
-                throw new IOException($"Dossier de téléchargement refusé (lien) : {folder}");
+                throw new IOException(Loc.T("Errors.RefusedDownloadFolder", folder));
             return folder;
         }
         PrepareFolder(parent);
@@ -160,9 +160,9 @@ public sealed class UpdateDownloader
         }
         const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
         var info = Directory.CreateDirectory(folder, OwnerOnly);
-        if (info.LinkTarget != null) throw new IOException($"Dossier de téléchargement refusé (lien symbolique) : {folder}");
+        if (info.LinkTarget != null) throw new IOException(Loc.T("Errors.RefusedDownloadFolder", folder));
         if ((info.UnixFileMode & (UnixFileMode.GroupWrite | UnixFileMode.OtherWrite)) != 0)
-            throw new IOException($"Dossier de téléchargement refusé (modifiable par d'autres utilisateurs) : {folder}");
+            throw new IOException(Loc.T("Errors.RefusedDownloadFolder", folder));
         // Fails (UnauthorizedAccessException) unless this user owns the folder.
         File.SetUnixFileMode(folder, OwnerOnly);
     }
@@ -221,7 +221,7 @@ public sealed class UpdateDownloader
         while ((read = await stream.ReadAsync(chunk, cancel).ConfigureAwait(false)) > 0)
         {
             body.Write(chunk, 0, read);
-            if (body.Length > MaxChecksumsBytes) throw new InvalidDataException("Liste des sommes de contrôle trop longue");
+            if (body.Length > MaxChecksumsBytes) throw new InvalidDataException(Loc.T("Errors.ChecksumListTooLong"));
         }
         return Encoding.UTF8.GetString(body.ToArray());
     }
@@ -242,7 +242,7 @@ public sealed class UpdateDownloader
         while ((read = await stream.ReadAsync(buffer, cancel).ConfigureAwait(false)) > 0)
         {
             received += read;
-            if (received > package.Size) throw new InvalidDataException($"{package.Name} dépasse la taille annoncée ({package.Size} octets)");
+            if (received > package.Size) throw new InvalidDataException(Loc.T("Errors.LargerThanAnnounced", package.Name, package.Size));
             hash.AppendData(buffer, 0, read);
             await target.WriteAsync(buffer.AsMemory(0, read), cancel).ConfigureAwait(false);
             // About every 256 KB, not for each block.
@@ -252,14 +252,14 @@ public sealed class UpdateDownloader
                 progress?.Report(received);
             }
         }
-        if (received != package.Size) throw new InvalidDataException($"Téléchargement incomplet de {package.Name} : {received} octets sur {package.Size}");
+        if (received != package.Size) throw new InvalidDataException(Loc.T("Errors.IncompleteDownload", package.Name, received, package.Size));
         return Convert.ToHexStringLower(hash.GetHashAndReset());
     }
 
     /// <summary>GET with the redirects followed by hand, each one checked against the allowed hosts.</summary>
     private static async Task<HttpResponseMessage> GetAsync(HttpClient http, Uri url, AddressRules rules, CancellationToken cancel)
     {
-        if (!rules.IsAllowed(url)) throw new InvalidDataException($"Adresse de téléchargement refusée : {url}");
+        if (!rules.IsAllowed(url)) throw new InvalidDataException(Loc.T("Errors.RefusedAddress", url));
         for (int redirects = 0; ; redirects++)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -271,7 +271,7 @@ public sealed class UpdateDownloader
                 if (location == null) throw new InvalidDataException("Redirection sans adresse");
                 if (redirects >= MaxRedirects) throw new InvalidDataException("Trop de redirections");
                 var next = location.IsAbsoluteUri ? location : new Uri(url, location);
-                if (!rules.IsAllowedRedirect(next)) throw new InvalidDataException($"Redirection refusée vers {next.Scheme}://{next.Authority}");
+                if (!rules.IsAllowedRedirect(next)) throw new InvalidDataException(Loc.T("Errors.RefusedRedirect", $"{next.Scheme}://{next.Authority}"));
                 url = next;
                 continue;
             }

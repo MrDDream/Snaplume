@@ -43,6 +43,90 @@ public class EditorWindowTests
         canvas.TranslatePoint(new Point(x, y), window) ?? throw new InvalidOperationException("Canvas not laid out");
 
     [AvaloniaFact]
+    public void Rotate_menu_turns_the_image_and_its_annotations()
+    {
+        var (window, canvas, folder) = Open(400, 260);
+        using (folder)
+        {
+            var document = canvas.Document!;
+            document.Annotations.Add(new RectangleAnnotation { Start = new(20, 30), End = new(120, 90) });
+            var button = window.FindControl<Button>("RotateButton")!;
+            button.Flyout!.ShowAt(button);
+            Dispatcher.UIThread.RunJobs();
+            // Kept with the test results to look at the layout; never committed.
+            ImageIO.Save(AvaloniaImages.ToPixelBuffer(window.CaptureRenderedFrame()!), Path.Combine(AppContext.BaseDirectory, "editor-rotate-menu.png"));
+            button.Flyout.Hide();
+
+            window.FindControl<MenuItem>("RotateRightItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal((260, 400), (document.BaseImage.Width, document.BaseImage.Height));
+            Assert.Equal(260, canvas.Bounds.Width);
+            Assert.Equal(new Point(230, 20), ((RectangleAnnotation)document.Annotations[0]).Start);
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            // The backdrop (and the white page under it) follows the new size, without effects too.
+            Assert.Equal(new Size(260, 400), window.FindControl<EffectsBackdrop>("Backdrop")!.Bounds.Size);
+            ImageIO.Save(AvaloniaImages.ToPixelBuffer(window.CaptureRenderedFrame()!), Path.Combine(AppContext.BaseDirectory, "editor-rotated.png"));
+
+            window.FindControl<MenuItem>("FlipVerticalItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new Point(230, 380), ((RectangleAnnotation)document.Annotations[0]).Start);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void Annotations_are_duplicated_copied_pasted_and_reordered()
+    {
+        var (window, canvas, folder) = Open(400, 260);
+        using (folder)
+        {
+            var document = canvas.Document!;
+            var box = new RectangleAnnotation { Start = new(20, 30), End = new(120, 90) };
+            var line = new LineAnnotation { Start = new(200, 20), End = new(300, 80) };
+            document.Annotations.Add(box);
+            document.Annotations.Add(line);
+            canvas.Select(box);
+
+            // Ctrl+D: a copy a bit further, selected, one undo step.
+            window.KeyPress(Key.D, RawInputModifiers.Control, PhysicalKey.D, "d");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(3, document.Annotations.Count);
+            var copy = Assert.IsType<RectangleAnnotation>(document.Annotations[2]);
+            Assert.NotSame(box, copy);
+            Assert.Equal(new Point(36, 46), copy.Start);
+            Assert.Same(copy, canvas.Selected);
+            window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, "z");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(2, document.Annotations.Count);
+
+            // Ctrl+Shift+Down / Up: below all the others, then above.
+            var first = document.Annotations[0];
+            canvas.Select(document.Annotations[1]);
+            window.KeyPress(Key.Down, RawInputModifiers.Control | RawInputModifiers.Shift, PhysicalKey.ArrowDown, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsType<LineAnnotation>(document.Annotations[0]);
+            Assert.Same(first, document.Annotations[1]);
+            window.KeyPress(Key.Up, RawInputModifiers.Control | RawInputModifiers.Shift, PhysicalKey.ArrowUp, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.IsType<LineAnnotation>(document.Annotations[1]);
+
+            // Ctrl+C on a selected annotation, Ctrl+V without an image: the annotation, twice further.
+            canvas.Select(document.Annotations[1]);
+            window.KeyPress(Key.C, RawInputModifiers.Control, PhysicalKey.C, "c");
+            Dispatcher.UIThread.RunJobs();
+            window.KeyPress(Key.V, RawInputModifiers.Control, PhysicalKey.V, "v");
+            Dispatcher.UIThread.RunJobs();
+            window.KeyPress(Key.V, RawInputModifiers.Control, PhysicalKey.V, "v");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(4, document.Annotations.Count);
+            Assert.Equal(new Point(216, 36), ((LineAnnotation)document.Annotations[2]).Start);
+            Assert.Equal(new Point(232, 52), ((LineAnnotation)document.Annotations[3]).Start);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void Window_lays_out_and_shows_the_capture()
     {
         var (window, canvas, folder) = Open();

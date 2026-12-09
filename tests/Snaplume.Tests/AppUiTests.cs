@@ -95,6 +95,52 @@ public class AppUiTests
     }
 
     [AvaloniaFact]
+    public async Task Gallery_searches_by_name_and_sorts()
+    {
+        using var themes = new Themes();
+        using var folder = new TempFolder();
+        var png = ImageIO.EncodePng(TestImages.Solid(16, 16, Avalonia.Media.Colors.SteelBlue));
+        foreach (var name in new[] { "Shot 2.png", "Shot 10.png", "Meeting.png" }) File.WriteAllBytes(folder.File(name), png);
+        AppServices.Settings = new AppSettings { WorkspaceFolder = folder.Path };
+
+        var gallery = new CaptureGallery();
+        var window = new Window { Width = 800, Height = 600, Content = gallery };
+        window.Resources["GalleryItemWidth"] = 150.0;
+        window.Resources["GalleryThumbnailHeight"] = 96.0;
+        window.Resources["GalleryTextAlignment"] = Avalonia.Media.TextAlignment.Center;
+        try
+        {
+            window.Show();
+            gallery.Reload();
+            var list = gallery.FindControl<ListBox>("CaptureList")!;
+            List<string> Names() => ((IEnumerable<CaptureItem>)list.ItemsSource!).Select(i => Path.GetFileName(i.Path)).ToList();
+            await QuickPanelTests.WaitForAsync(() => Names().Count == 3, timeoutMs: 15000);
+
+            gallery.Sort = GallerySort.Name;
+            Assert.Equal(["Meeting.png", "Shot 2.png", "Shot 10.png"], Names());
+            Assert.Equal("name", AppServices.Settings.GallerySort);
+
+            gallery.Search = " shot ";
+            Assert.Equal(["Shot 2.png", "Shot 10.png"], Names());
+            Assert.Equal(Loc.T("Gallery.Summary.Filtered", 2, Loc.Plural(3, "Gallery.Summary.One", "Gallery.Summary.Many")), gallery.SummaryText);
+
+            gallery.Search = "nothing";
+            Assert.Empty(Names());
+            Assert.True(gallery.FindControl<Control>("EmptyHint")!.IsVisible);
+            Assert.Equal(Loc.T("Gallery.NoMatch"), gallery.FindControl<TextBlock>("EmptyTitle")!.Text);
+
+            gallery.Search = "";
+            Assert.Equal(3, Names().Count);
+            Assert.False(gallery.FindControl<Control>("EmptyHint")!.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+            gallery.Detach();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Workspace_list_switches_once_the_arrow_keys_rest_or_with_enter()
     {
         using var themes = new Themes();
@@ -224,6 +270,72 @@ public class AppUiTests
         owner.Close();
         Assert.False(offer.IsVisible);
         Assert.Equal("99.0.0", AppServices.Settings.UpdateSkippedVersion);
+    }
+
+    [AvaloniaFact]
+    public void Settings_file_name_template_takes_tokens_at_the_caret_and_shows_an_example()
+    {
+        using var themes = new Themes();
+        var window = new SettingsWindow(new AppSettings { FileNameTemplate = "Shot_" });
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var box = window.FindControl<TextBox>("TemplateBox")!;
+            var tokens = window.FindControl<WrapPanel>("TemplateTokens")!.Children.OfType<Button>().ToList();
+            Assert.Equal(FileNameTemplate.Tokens, tokens.Select(b => (string)b.Content!));
+
+            box.CaretIndex = box.Text!.Length;
+            tokens.First(b => (string)b.Content! == "{counter}").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            box.CaretIndex = 0;
+            tokens.First(b => (string)b.Content! == "{year}").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("{year}Shot_{counter}", box.Text);
+            Assert.Equal("{year}".Length, box.CaretIndex);
+            Assert.Equal(Loc.T("Settings.General.FileNameExample", $"{DateTime.Now.Year}Shot_001.png"),
+                window.FindControl<TextBlock>("TemplateExample")!.Text);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [Fact]
+    public void Duplicate_shortcuts_are_found_with_every_action_that_uses_them()
+    {
+        Assert.True(Hotkey.TryParse("PrintScreen", out var print));
+        Assert.True(Hotkey.TryParse("Ctrl+Q", out var ctrlQ));
+        Assert.Null(SettingsWindow.FindDuplicate([print, default, ctrlQ, default]));
+        Assert.Equal([1, 3, 4], SettingsWindow.FindDuplicate([print, ctrlQ, default, ctrlQ, ctrlQ]));
+    }
+
+    [AvaloniaFact]
+    public void New_global_shortcuts_have_no_key_by_default_and_are_saved()
+    {
+        using var themes = new Themes();
+        var defaults = new AppSettings();
+        Assert.Equal("", defaults.HotkeyQr);
+        Assert.Equal("", defaults.HotkeyScrolling);
+        Assert.Equal("", defaults.HotkeyPauseRecording);
+        Assert.Equal("", defaults.HotkeyQuickPanel);
+
+        var current = new AppSettings();
+        var window = new SettingsWindow(current.Clone());
+        try
+        {
+            window.Result.HotkeyQr = "Ctrl+Alt+Q";
+            window.Result.HotkeyQuickPanel = "Ctrl+Alt+M";
+            var saved = current.Clone();
+            window.MergeInto(saved);
+            Assert.Equal("Ctrl+Alt+Q", saved.HotkeyQr);
+            Assert.Equal("Ctrl+Alt+M", saved.HotkeyQuickPanel);
+            Assert.Equal("", saved.HotkeyPauseRecording);
+        }
+        finally
+        {
+            window.Close();
+        }
     }
 
     [AvaloniaFact]

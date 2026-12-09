@@ -58,6 +58,8 @@
     <StreamGeometry x:Key="IconSave">M5,3 H16 L21,8 V21 H3 V3 Z M7,3 V8 H15 V3 M7,21 V14 H17 V21</StreamGeometry>
     <StreamGeometry x:Key="IconExport">M12,3 V15 M7,8 L12,3 L17,8 M4,14 V20 H20 V14</StreamGeometry>
     <StreamGeometry x:Key="IconCopy">M9,9 H20 V20 H9 Z M5,15 H4 V4 H15 V5</StreamGeometry>
+    <!-- Workspace: search the captures by name -->
+    <StreamGeometry x:Key="IconSearch">M4,10.5 A6.5,6.5 0 1 1 17,10.5 A6.5,6.5 0 1 1 4,10.5 Z M15.2,15.2 L20,20</StreamGeometry>
     <StreamGeometry x:Key="IconEdit">M4,20 L8,19 L19,8 L16,5 L5,16 Z M14,7 L17,10</StreamGeometry>
     <StreamGeometry x:Key="IconDelete">M4,7 H20 M10,11 V17 M14,11 V17 M6,7 L7,20 H17 L18,7 M9,7 V4 H15 V7</StreamGeometry>
     <StreamGeometry x:Key="IconUndo">M9,14 L4,9 L9,4 M4,9 H15 A5,5 0 0 1 15,19 H11</StreamGeometry>
@@ -81,6 +83,8 @@
     <StreamGeometry x:Key="IconPen">M3,17 C6,12 8,20 11,15 C14,10 15,17 18,13 L21,9</StreamGeometry>
     <StreamGeometry x:Key="IconStamp">M9,12 V8.5 A3,3 0 1 1 15,8.5 V12 M4.5,12 H19.5 V16.5 H4.5 Z M5,20 H19</StreamGeometry>
     <StreamGeometry x:Key="IconResize">M4,10 V4 H10 M4,4 L10.5,10.5 M20,14 V20 H14 M20,20 L13.5,13.5</StreamGeometry>
+    <!-- Editor: quarter turn (arc with an arrow) -->
+    <StreamGeometry x:Key="IconRotate">M19.5,12 A7.5,7.5 0 1 1 17.3,6.7 M18,2.5 V7 H13.5 M9,10 H15 V16 H9 Z</StreamGeometry>
     <StreamGeometry x:Key="IconCrop">M6,2 V18 H22 M2,6 H18 V22</StreamGeometry>
     <!-- Magnifier: small source area linked to a round lens -->
     <StreamGeometry x:Key="IconMagnifier">M3,15 H9 V21 H3 Z M8.5,15.5 L11.6,12.4 M15.5,3 A5.5,5.5 0 1 1 15.49,3 Z</StreamGeometry>

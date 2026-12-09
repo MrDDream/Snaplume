@@ -438,11 +438,15 @@ public sealed class CaptureService
     {
         var folder = Workspaces.ActiveFolder;
         var extension = Settings.ImageExtension;
-        var baseName = FileOps.SanitizeFileName(Settings.FileNamePrefix) + TimeStamp();
+        var template = Settings.FileNameTemplate;
+        var workspace = Workspaces.DisplayName(Workspaces.ActiveName);
+        var now = DateTime.Now;
         int quality = Settings.JpegQuality, webpQuality = Settings.WebpQuality;
         return Task.Run(() =>
         {
             Directory.CreateDirectory(folder);
+            // Named in the background: {counter} reads the folder.
+            var baseName = FileNameTemplate.Format(template, now, workspace, folder);
             var path = FileOps.UniquePath(folder, baseName, extension);
             ImageIO.Save(image, path, quality, webpQuality);
             return path;

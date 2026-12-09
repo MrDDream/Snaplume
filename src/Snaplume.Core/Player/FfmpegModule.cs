@@ -197,7 +197,7 @@ public static class FfmpegModule
         try
         {
             ExtractPrograms(zip, staging);
-            if (!File.Exists(ExecutableIn(staging))) throw new InvalidDataException($"bin/ffmpeg.exe absent de {Path.GetFileName(zip)}");
+            if (!File.Exists(ExecutableIn(staging))) throw new InvalidDataException(Loc.T("Errors.MissingInArchive", "bin/ffmpeg.exe", Path.GetFileName(zip)));
             File.WriteAllText(Path.Combine(staging, "version.txt"), version);
             bool hadOld = Directory.Exists(folder);
             if (hadOld) Directory.Move(folder, old);
@@ -243,7 +243,7 @@ public static class FfmpegModule
             var name = entry.FullName.Replace('\\', '/');
             if (name.EndsWith('/')) continue;
             var parts = name.Split('/');
-            if (parts.Any(p => p is "" or "." or ".." || p.Contains(':'))) throw new InvalidDataException($"Entrée refusée dans {Path.GetFileName(zip)} : {entry.FullName}");
+            if (parts.Any(p => p is "" or "." or ".." || p.Contains(':'))) throw new InvalidDataException(Loc.T("Errors.RefusedEntry", Path.GetFileName(zip), entry.FullName));
             // "<top>/bin/<file>" and "<top>/LICENSE.txt" only.
             string? relative = parts.Length switch
             {
@@ -253,9 +253,9 @@ public static class FfmpegModule
             };
             if (relative == null) continue;
             total += entry.Length;
-            if (total > MaxExtractedBytes) throw new InvalidDataException($"{Path.GetFileName(zip)} : contenu trop volumineux");
+            if (total > MaxExtractedBytes) throw new InvalidDataException(Loc.T("Errors.ArchiveTooLarge", Path.GetFileName(zip)));
             var path = Path.GetFullPath(Path.Combine(full, relative));
-            if (!path.StartsWith(full, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException($"Entrée refusée dans {Path.GetFileName(zip)} : {entry.FullName}");
+            if (!path.StartsWith(full, StringComparison.OrdinalIgnoreCase)) throw new InvalidDataException(Loc.T("Errors.RefusedEntry", Path.GetFileName(zip), entry.FullName));
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             entry.ExtractToFile(path, overwrite: false);
         }

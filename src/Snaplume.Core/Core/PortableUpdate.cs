@@ -66,7 +66,7 @@ public static class PortableUpdate
             var relative = entry.FullName.Replace('\\', '/')[root.Length..];
             var path = Path.GetFullPath(Path.Combine(full, relative.Replace('/', Path.DirectorySeparatorChar)));
             if (!path.StartsWith(full, StringComparison.OrdinalIgnoreCase) || Path.IsPathRooted(relative))
-                throw new InvalidDataException($"Entrée refusée dans {Path.GetFileName(zip)} : {entry.FullName}");
+                throw new InvalidDataException(Loc.T("Errors.RefusedEntry", Path.GetFileName(zip), entry.FullName));
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             entry.ExtractToFile(path, overwrite: false);
         }

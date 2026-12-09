@@ -216,13 +216,17 @@
                                 </StackPanel>
                             </Border>
                             <Border Classes="row">
-                                <DockPanel>
-                                    <TextBox Name="PrefixBox" DockPanel.Dock="Right" Width="170" VerticalAlignment="Center" />
-                                    <StackPanel>
-                                        <TextBlock Classes="row-title" Text="{l:T Settings.General.FileNamePrefix}" />
-                                        <TextBlock Name="PrefixExample" Classes="row-description" />
-                                    </StackPanel>
-                                </DockPanel>
+                                <StackPanel>
+                                    <DockPanel>
+                                        <TextBox Name="TemplateBox" DockPanel.Dock="Right" Width="240" VerticalAlignment="Center" />
+                                        <StackPanel>
+                                            <TextBlock Classes="row-title" Text="{l:T Settings.General.FileNameTemplate}" />
+                                            <TextBlock Name="TemplateExample" Classes="row-description" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <!-- Tokens, inserted at the caret (filled in by the code) -->
+                                    <WrapPanel Name="TemplateTokens" Margin="0,6,0,0" ItemSpacing="4" LineSpacing="4" />
+                                </StackPanel>
                             </Border>
                             <Border Classes="row last">
                                 <DockPanel>
@@ -604,10 +608,34 @@
                                     <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Video}" VerticalAlignment="Center" />
                                 </DockPanel>
                             </Border>
-                            <Border Classes="row last">
+                            <Border Classes="row">
                                 <DockPanel>
                                     <local:HotkeyBox Name="TextHotkey" DockPanel.Dock="Right" />
                                     <TextBlock Classes="row-title" Text="{l:T Ocr.CaptureText}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="QrHotkey" DockPanel.Dock="Right" />
+                                    <TextBlock Classes="row-title" Text="{l:T Tray.ReadQr}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <Border Name="ScrollingHotkeyRow" Classes="row">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="ScrollingHotkey" DockPanel.Dock="Right" />
+                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Scrolling}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="PauseHotkey" DockPanel.Dock="Right" />
+                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.PauseRecording}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row last">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="QuickPanelHotkey" DockPanel.Dock="Right" />
+                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.QuickPanel}" VerticalAlignment="Center" />
                                 </DockPanel>
                             </Border>
                         </StackPanel>

@@ -72,7 +72,7 @@ public static partial class UpdateChecker
             while ((read = await stream.ReadAsync(chunk, cancel)) > 0)
             {
                 body.Write(chunk, 0, read);
-                if (body.Length > MaxResponseBytes) throw new InvalidDataException("Réponse de GitHub trop longue");
+                if (body.Length > MaxResponseBytes) throw new InvalidDataException(Loc.T("Errors.GitHubAnswer"));
             }
         }
 
@@ -86,7 +86,7 @@ public static partial class UpdateChecker
     {
         using var json = JsonDocument.Parse(body);
         var root = json.RootElement;
-        if (root.ValueKind != JsonValueKind.Object) throw new InvalidDataException("Réponse de GitHub inattendue");
+        if (root.ValueKind != JsonValueKind.Object) throw new InvalidDataException(Loc.T("Errors.GitHubAnswer"));
         var tag = StringProperty(root, "tag_name");
         if (!TryParseVersion(tag, out var version, out var display)) throw new InvalidDataException($"Version inattendue : {tag}");
         var page = StringProperty(root, "html_url");

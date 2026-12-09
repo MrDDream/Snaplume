@@ -13,12 +13,40 @@ public sealed class WindowLocator : IWindowLocator
         WindowFinder.Create(virtualBounds, monitors);
 
     /// <summary>Visible bounds of the active window clipped to the virtual screen, absolute physical coordinates.</summary>
+    /// <remarks>
+    /// Chosen from the tray menu, the taskbar, its menu or Snaplume's hidden window is in front: the window the user was
+    /// working in is then the first one below it.
+    /// </remarks>
     public PixelRect? ForegroundWindowBounds()
     {
         var window = GetForegroundWindow();
+        if (window != IntPtr.Zero && (!IsWindowVisible(window) || ShellClasses.Contains(GetClassName(window)))) window = FirstUserWindow();
         if (window == IntPtr.Zero || WindowFinder.GetWindowBounds(window) is not PixelRect bounds) return null;
         var visible = bounds.Intersect(VirtualScreen());
         return visible.IsEmpty ? null : visible;
+    }
+
+    /// <summary>The taskbars, their overflow area, the desktop and popup menus: never "the active window".</summary>
+    private static readonly HashSet<string> ShellClasses = new(StringComparer.Ordinal)
+    {
+        "Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow", "TopLevelWindowForOverflowXamlIsland",
+        "Progman", "WorkerW", "#32768",
+    };
+
+    /// <summary>The top-most window an application shows (Z-order), outside the shell; zero if none.</summary>
+    private static IntPtr FirstUserWindow()
+    {
+        var found = IntPtr.Zero;
+        EnumWindows((hWnd, _) =>
+        {
+            if (!IsWindowVisible(hWnd) || IsIconic(hWnd)) return true;
+            if (DwmGetWindowAttribute(hWnd, DWMWA_CLOAKED, out int cloaked, sizeof(int)) == 0 && cloaked != 0) return true;
+            if ((GetWindowLong(hWnd, GWL_EXSTYLE) & (WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW)) != 0) return true;
+            if (ShellClasses.Contains(GetClassName(hWnd)) || WindowFinder.GetWindowBounds(hWnd) is not { Width: >= 8, Height: >= 8 }) return true;
+            found = hWnd;
+            return false;
+        }, IntPtr.Zero);
+        return found;
     }
 }
 

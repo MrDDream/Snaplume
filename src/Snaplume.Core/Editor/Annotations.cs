@@ -69,6 +69,12 @@ public abstract class Annotation
 
     public abstract void Translate(Vector offset);
 
+    /// <summary>
+    /// Follows a quarter turn or a mirror of the image: <paramref name="map"/> gives the new place of a point. Shapes
+    /// are mapped point by point; texts and stamps keep their size and stay upright, around their mapped center.
+    /// </summary>
+    public abstract void Transform(Func<Point, Point> map);
+
     /// <summary>Follows an image resize: positions scale per axis, sizes by the mean factor.</summary>
     public virtual void Scale(double sx, double sy) =>
         Thickness = Math.Clamp(Thickness * (sx + sy) / 2, MinThickness, MaxThickness);
@@ -164,6 +170,12 @@ public abstract class TwoPointAnnotation : Annotation
         Start = Scaled(Start, sx, sy);
         End = Scaled(End, sx, sy);
         base.Scale(sx, sy);
+    }
+
+    public override void Transform(Func<Point, Point> map)
+    {
+        Start = map(Start);
+        End = map(End);
     }
 }
 
@@ -503,6 +515,12 @@ public sealed class TextAnnotation : Annotation
 
     public override void Translate(Vector offset) => Position += offset;
 
+    public override void Transform(Func<Point, Point> map)
+    {
+        var bounds = GetBounds();
+        Position = map(bounds.Center) - new Vector(bounds.Width / 2, bounds.Height / 2);
+    }
+
     public override void Scale(double sx, double sy)
     {
         Position = Scaled(Position, sx, sy);
@@ -699,6 +717,12 @@ public sealed class StepAnnotation : Annotation
         if (Target is Point t) Target = t + offset;
     }
 
+    public override void Transform(Func<Point, Point> map)
+    {
+        Center = map(Center);
+        if (Target is Point t) Target = map(t);
+    }
+
     public override void Scale(double sx, double sy)
     {
         Center = Scaled(Center, sx, sy);
@@ -789,6 +813,12 @@ public sealed class FreehandAnnotation : Annotation
         _version++;
     }
 
+    public override void Transform(Func<Point, Point> map)
+    {
+        for (int i = 0; i < Points.Count; i++) Points[i] = map(Points[i]);
+        _version++;
+    }
+
     public override void Scale(double sx, double sy)
     {
         for (int i = 0; i < Points.Count; i++) Points[i] = Scaled(Points[i], sx, sy);
@@ -826,6 +856,16 @@ public sealed class StampAnnotation : BoxAnnotation
     {
         if (StampLibrary.Find(StampId) is { } stamp) stamp.Render(dc, GetRect());
         else dc.DrawRectangle(null, MissingPen, GetRect());
+    }
+
+    /// <summary>The stamp stays upright with its proportions: only its center follows.</summary>
+    public override void Transform(Func<Point, Point> map)
+    {
+        var rect = GetRect();
+        var center = map(rect.Center);
+        var half = new Vector(rect.Width / 2, rect.Height / 2);
+        Start = center - half;
+        End = center + half;
     }
 
     public override void MoveHandle(int index, Point position)

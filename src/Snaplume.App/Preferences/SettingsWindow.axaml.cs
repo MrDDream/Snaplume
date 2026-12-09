@@ -14,7 +14,6 @@ namespace Snaplume.Preferences;
 /// </summary>
 public partial class SettingsWindow : Window
 {
-    private static readonly int[] Delays = { 1, 2, 3, 5, 10, 15 };
     private static readonly int[] Framerates = { 15, 24, 30, 60 };
     /// <summary>Webcam sizes offered, in % of the width of the recorded area.</summary>
     private static readonly (int Percent, string Key)[] WebcamSizes =
@@ -68,7 +67,8 @@ public partial class SettingsWindow : Window
         ThemeBox.SelectedItem = themes.FirstOrDefault(t => Equals(t.Value, settings.Theme)) ?? themes[0];
 
         FolderBox.Text = settings.WorkspaceFolder;
-        PrefixBox.Text = settings.FileNamePrefix;
+        TemplateBox.Text = settings.FileNameTemplate;
+        BuildTemplateTokens();
         var formats = new List<ChoiceItem>
         {
             new("png", Loc.T("Settings.General.FormatPng")),
@@ -77,14 +77,14 @@ public partial class SettingsWindow : Window
         };
         FormatBox.ItemsSource = formats;
         FormatBox.SelectedItem = formats.FirstOrDefault(f => Equals(f.Value, settings.ImageFormat)) ?? formats[0];
-        PrefixBox.TextChanged += (_, _) => UpdatePrefixExample();
-        FormatBox.SelectionChanged += (_, _) => UpdatePrefixExample();
+        TemplateBox.TextChanged += (_, _) => UpdateTemplateExample();
+        FormatBox.SelectionChanged += (_, _) => UpdateTemplateExample();
         EditorCheck.IsChecked = settings.OpenEditorAfterCapture;
         ClipboardCheck.IsChecked = settings.CopyToClipboardAfterCapture;
         WorkspaceCheck.IsChecked = settings.ShowPanelAfterCapture;
         StartupCheck.IsChecked = settings.StartWithSession;
         CursorCheck.IsChecked = settings.IncludeCursor;
-        var delays = Delays.Select(d => new ChoiceItem(d, Loc.T(d == 1 ? "Common.Second" : "Common.Seconds", d))).ToList();
+        var delays = AppSettings.DelayChoices.Select(d => new ChoiceItem(d, Loc.Plural(d, "Common.Second", "Common.Seconds"))).ToList();
         DelayBox.ItemsSource = delays;
         DelayBox.SelectedItem = delays.FirstOrDefault(d => Equals(d.Value, settings.DelaySeconds)) ?? delays.First(d => Equals(d.Value, 3));
 
@@ -120,6 +120,10 @@ public partial class SettingsWindow : Window
         DelayedHotkey.Hotkey = Parse(settings.HotkeyDelayed);
         VideoHotkey.Hotkey = Parse(settings.HotkeyVideo);
         TextHotkey.Hotkey = Parse(settings.HotkeyText);
+        QrHotkey.Hotkey = Parse(settings.HotkeyQr);
+        ScrollingHotkey.Hotkey = Parse(settings.HotkeyScrolling);
+        PauseHotkey.Hotkey = Parse(settings.HotkeyPauseRecording);
+        QuickPanelHotkey.Hotkey = Parse(settings.HotkeyQuickPanel);
         SnippingCheck.IsChecked = settings.ReplaceSnippingShortcut;
 
         VersionText.Text = Loc.T("Settings.About.Version", AppVersion);
@@ -132,7 +136,7 @@ public partial class SettingsWindow : Window
         AdaptToPlatform();
         Nav.SelectionChanged += OnNavChanged;
         ShowPage(page ?? (_lastPage.Length > 0 ? _lastPage : nameof(PageGeneral)));
-        UpdatePrefixExample();
+        UpdateTemplateExample();
         _ = RefreshFfmpegAsync();
         Closed += (_, _) =>
         {
@@ -166,6 +170,7 @@ public partial class SettingsWindow : Window
             RegionHotkeyLabel.Text = Loc.T("Settings.Hotkeys.Area");
         }
         WindowHotkeyRow.IsVisible = platform.Has(PlatformFeatures.ActiveWindow);
+        ScrollingHotkeyRow.IsVisible = platform.Has(PlatformFeatures.ScrollingCapture);
 
         bool hotkeys = platform.Has(PlatformFeatures.GlobalHotkeys) && platform.Hotkeys.IsSupported;
         HotkeysUnsupported.IsVisible = !hotkeys;
@@ -194,6 +199,26 @@ public partial class SettingsWindow : Window
         Activate();
         return _closed.Task;
     }
+
+    /// <summary>The shortcut boxes of the page, in its order.</summary>
+    private HotkeyBox[] HotkeyBoxes() =>
+    [
+        RegionHotkey, ScreenHotkey, WindowHotkey, RepeatHotkey, DelayedHotkey, VideoHotkey, TextHotkey,
+        QrHotkey, ScrollingHotkey, PauseHotkey, QuickPanelHotkey,
+    ];
+
+    /// <summary>The action of a shortcut box: the title of its row.</summary>
+    private static string HotkeyLabel(HotkeyBox box) =>
+        (box.Parent as Panel)?.Children.OfType<TextBlock>().FirstOrDefault()?.Text ?? "";
+
+    /// <summary>The positions of the first shortcut used more than once (empty ones aside), or null.</summary>
+    public static IReadOnlyList<int>? FindDuplicate(IReadOnlyList<Hotkey> hotkeys) =>
+        hotkeys.Select((hotkey, index) => (hotkey, index))
+            .Where(h => !h.hotkey.IsEmpty)
+            .GroupBy(h => h.hotkey)
+            .FirstOrDefault(g => g.Count() > 1)?
+            .Select(h => h.index)
+            .ToList();
 
     private static Hotkey Parse(string text) => Hotkey.TryParse(text, out var hotkey) ? hotkey : default;
 
@@ -277,12 +302,41 @@ public partial class SettingsWindow : Window
         ContentScroller.Offset = default;
     }
 
-    private void UpdatePrefixExample()
+    private void UpdateTemplateExample()
     {
         var extension = (FormatBox.SelectedItem as ChoiceItem)?.Value as string ?? "png";
         // Built like the real file name (CaptureService); only the sentence around it is translated.
-        var fileName = $"{FileOps.SanitizeFileName(PrefixBox.Text ?? "")}{CaptureService.TimeStamp()}.{extension}";
-        PrefixExample.Text = Loc.T("Settings.General.FileNameExample", fileName);
+        var name = FileNameTemplate.Format(TemplateBox.Text, DateTime.Now, Workspaces.DisplayName(Workspaces.ActiveName));
+        TemplateExample.Text = Loc.T("Settings.General.FileNameExample", $"{name}.{extension}");
+    }
+
+    /// <summary>One small button per token of <see cref="FileNameTemplate"/>, which types it at the caret.</summary>
+    private void BuildTemplateTokens()
+    {
+        foreach (var token in FileNameTemplate.Tokens)
+        {
+            var button = new Button
+            {
+                Content = token,
+                Classes = { "flat", "outlined" },
+                Padding = new Avalonia.Thickness(6, 1),
+                FontSize = 12,
+            };
+            ToolTip.SetTip(button, Loc.T("Settings.General.Token." + token.Trim('{', '}')));
+            button.Click += (_, _) => InsertToken(token);
+            TemplateTokens.Children.Add(button);
+        }
+    }
+
+    private void InsertToken(string token)
+    {
+        var text = TemplateBox.Text ?? "";
+        int start = Math.Min(TemplateBox.SelectionStart, TemplateBox.SelectionEnd), end = Math.Max(TemplateBox.SelectionStart, TemplateBox.SelectionEnd);
+        start = Math.Clamp(start, 0, text.Length);
+        end = Math.Clamp(end, start, text.Length);
+        TemplateBox.Text = text[..start] + token + text[end..];
+        TemplateBox.CaretIndex = start + token.Length;
+        TemplateBox.Focus();
     }
 
     /// <summary>The folder typed, with %VARIABLES% (and ~ outside Windows) expanded and surrounding quotes removed.</summary>
@@ -518,7 +572,7 @@ public partial class SettingsWindow : Window
         }
 
         Take(s => s.WorkspaceFolder, (s, v) => s.WorkspaceFolder = v);
-        Take(s => s.FileNamePrefix, (s, v) => s.FileNamePrefix = v);
+        Take(s => s.FileNameTemplate, (s, v) => s.FileNameTemplate = v);
         Take(s => s.ImageFormat, (s, v) => s.ImageFormat = v);
         Take(s => s.OpenEditorAfterCapture, (s, v) => s.OpenEditorAfterCapture = v);
         Take(s => s.CopyToClipboardAfterCapture, (s, v) => s.CopyToClipboardAfterCapture = v);
@@ -547,6 +601,10 @@ public partial class SettingsWindow : Window
         Take(s => s.HotkeyDelayed, (s, v) => s.HotkeyDelayed = v);
         Take(s => s.HotkeyVideo, (s, v) => s.HotkeyVideo = v);
         Take(s => s.HotkeyText, (s, v) => s.HotkeyText = v);
+        Take(s => s.HotkeyQr, (s, v) => s.HotkeyQr = v);
+        Take(s => s.HotkeyScrolling, (s, v) => s.HotkeyScrolling = v);
+        Take(s => s.HotkeyPauseRecording, (s, v) => s.HotkeyPauseRecording = v);
+        Take(s => s.HotkeyQuickPanel, (s, v) => s.HotkeyQuickPanel = v);
         Take(s => s.ReplaceSnippingShortcut, (s, v) => s.ReplaceSnippingShortcut = v);
         Take(s => s.Language, (s, v) => s.Language = v);
         Take(s => s.Theme, (s, v) => s.Theme = v);
@@ -557,7 +615,8 @@ public partial class SettingsWindow : Window
 
     private async void OnOk(object? sender, RoutedEventArgs e)
     {
-        var boxes = new[] { RegionHotkey, ScreenHotkey, WindowHotkey, RepeatHotkey, DelayedHotkey, VideoHotkey, TextHotkey };
+        // Rows hidden on this system (active window, scrolling capture) are not registered: not checked either.
+        var boxes = HotkeyBoxes().Where(b => b.Parent?.Parent is Control { IsVisible: true }).ToList();
         // Shortcuts saved by an older version (or typed in settings.json) may lack a modifier.
         if (boxes.FirstOrDefault(b => !HotkeyBox.IsAllowed(b.Hotkey)) is { } invalid)
         {
@@ -567,11 +626,13 @@ public partial class SettingsWindow : Window
                 invalid.Hotkey.DisplayName), Loc.T("Settings.Title"), DialogButtons.Ok, DialogIcon.Warning);
             return;
         }
-        var hotkeys = boxes.Select(b => b.Hotkey).Where(h => !h.IsEmpty).ToList();
-        if (hotkeys.Count != hotkeys.Distinct().Count())
+        if (FindDuplicate(boxes.Select(b => b.Hotkey).ToList()) is { } duplicate)
         {
             ShowPage(nameof(PageHotkeys));
-            await Dialogs.ShowAsync(this, Loc.T("Settings.DuplicateHotkey"), Loc.T("Settings.Title"), DialogButtons.Ok, DialogIcon.Warning);
+            boxes[duplicate[^1]].Focus();
+            var actions = string.Join("\n", duplicate.Select(i => "• " + HotkeyLabel(boxes[i])));
+            await Dialogs.ShowAsync(this, Loc.T("Settings.DuplicateHotkeyNamed", boxes[duplicate[0]].Hotkey.DisplayName, actions),
+                Loc.T("Settings.Title"), DialogButtons.Ok, DialogIcon.Warning);
             return;
         }
 
@@ -579,7 +640,7 @@ public partial class SettingsWindow : Window
         if (await ValidateFolderAsync() is not { } folder) return;
 
         Result.WorkspaceFolder = folder;
-        Result.FileNamePrefix = PrefixBox.Text ?? "";
+        Result.FileNameTemplate = string.IsNullOrWhiteSpace(TemplateBox.Text) ? FileNameTemplate.Default : TemplateBox.Text.Trim();
         Result.ImageFormat = (FormatBox.SelectedItem as ChoiceItem)?.Value as string ?? "png";
         Result.OpenEditorAfterCapture = EditorCheck.IsChecked == true;
         Result.CopyToClipboardAfterCapture = ClipboardCheck.IsChecked == true;
@@ -605,6 +666,10 @@ public partial class SettingsWindow : Window
         Result.HotkeyDelayed = DelayedHotkey.Hotkey.ToString();
         Result.HotkeyVideo = VideoHotkey.Hotkey.ToString();
         Result.HotkeyText = TextHotkey.Hotkey.ToString();
+        Result.HotkeyQr = QrHotkey.Hotkey.ToString();
+        Result.HotkeyScrolling = ScrollingHotkey.Hotkey.ToString();
+        Result.HotkeyPauseRecording = PauseHotkey.Hotkey.ToString();
+        Result.HotkeyQuickPanel = QuickPanelHotkey.Hotkey.ToString();
         Result.ReplaceSnippingShortcut = SnippingCheck.IsChecked == true;
         Result.Language = (LanguageBox.SelectedItem as ChoiceItem)?.Value as string ?? "";
         Result.Theme = (ThemeBox.SelectedItem as ChoiceItem)?.Value as string ?? ThemeManager.Auto;

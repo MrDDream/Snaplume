@@ -1,3 +1,4 @@
+using Snaplume.Core;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -27,6 +28,30 @@ public partial class ShellLocalizationTests
     private static string LanguagesFolder => Path.Combine(RepositoryRoot, "src", "Snaplume.Core", "Languages");
 
     [Fact]
+    public void Arabic_counts_use_the_dual_and_the_forms_of_3_to_10_and_11_to_99()
+    {
+        Loc.Initialize("ar");
+        try
+        {
+            string Captures(long n) => Loc.Plural(n, "Gallery.Summary.One", "Gallery.Summary.Many");
+            Assert.Equal("1 لقطة", Captures(1));
+            Assert.Equal("لقطتان", Captures(2));
+            Assert.Equal("3 لقطات", Captures(3));
+            Assert.Equal("10 لقطات", Captures(10));
+            Assert.Equal("11 لقطة", Captures(11));
+            Assert.Equal("100 لقطة", Captures(100));
+            Assert.Equal("تم نقل 12 ملفًا إلى «A»", Loc.Plural(12, "Workspaces.MovedOne", "Workspaces.MovedMany", "A"));
+        }
+        finally
+        {
+            Loc.Initialize("fr");
+        }
+        // French and the others keep their two forms.
+        Assert.Equal("0 capture", Loc.Plural(0, "Gallery.Summary.One", "Gallery.Summary.Many"));
+        Assert.Equal("2 captures", Loc.Plural(2, "Gallery.Summary.One", "Gallery.Summary.Many"));
+    }
+
+    [Fact]
     public void TranslationsHaveTheSamePlaceholdersAsFrench()
     {
         var french = ReadLanguage(Path.Combine(LanguagesFolder, "fr.json"));
@@ -36,11 +61,40 @@ public partial class ShellLocalizationTests
             foreach (var (key, text) in texts)
             {
                 Assert.False(string.IsNullOrWhiteSpace(text), $"{language}: {key} is empty");
-                if (french.TryGetValue(key, out var reference))
+                // An extra plural form ("<key>#two") is checked against its key.
+                if (french.TryGetValue(key.Split('#')[0], out var reference))
                     // A translation may leave a value out (Arabic "one image" has no number), never use one French has not.
                     Assert.True(Placeholders(text).All(Placeholders(reference).Contains), $"{language}: {key} uses a placeholder French has not");
             }
         }
+    }
+
+    /// <summary>
+    /// An exception's message may reach a dialog ("The download failed: {0}"): it goes through Loc, not French text.
+    /// Only the exceptions that are logged and never shown keep a French message.
+    /// </summary>
+    [Fact]
+    public void Exception_messages_shown_to_the_user_are_translated()
+    {
+        var logOnly = new[] { "UpdateVerificationException", "JsonException" };
+        var french = new Regex(@"new (\w+)\(\$?""[^""]*[àâçéèêëîïôûùœÀÉÈ]");
+        var found = new List<string>();
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(RepositoryRoot, "src"), "*.cs", SearchOption.AllDirectories))
+        {
+            if (file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
+                || file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")) continue;
+            var lines = File.ReadAllLines(file);
+            for (int i = 0; i < lines.Length; i++)
+            {
+                foreach (Match match in french.Matches(lines[i]))
+                {
+                    var type = match.Groups[1].Value;
+                    if (type.EndsWith("Exception", StringComparison.Ordinal) && !logOnly.Contains(type))
+                        found.Add($"{Path.GetRelativePath(RepositoryRoot, file)}:{i + 1}: {type}");
+                }
+            }
+        }
+        Assert.Empty(found);
     }
 
     [Fact]

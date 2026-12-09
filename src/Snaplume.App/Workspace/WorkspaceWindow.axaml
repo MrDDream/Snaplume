@@ -142,6 +142,21 @@
             </DockPanel>
         </Border>
 
+        <!-- Search by name and order of the captures -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource GalleryBackgroundBrush}" Padding="12,10,12,2">
+            <DockPanel>
+                <ComboBox Name="SortBox" DockPanel.Dock="Right" MinWidth="170" Margin="8,0,0,0" ToolTip.Tip="{l:T Gallery.SortTip}"
+                          AutomationProperties.Name="{l:T Gallery.SortTip}"
+                          DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}" />
+                <TextBox Name="SearchBox" MaxWidth="320" HorizontalAlignment="Left" MinWidth="220" Watermark="{l:T Gallery.SearchWatermark}"
+                         AutomationProperties.Name="{l:T Gallery.SearchWatermark}" VerticalContentAlignment="Center">
+                    <TextBox.InnerLeftContent>
+                        <Path Classes="icon" Data="{StaticResource IconSearch}" Margin="8,0,0,0" Opacity="0.7" />
+                    </TextBox.InnerLeftContent>
+                </TextBox>
+            </DockPanel>
+        </Border>
+
         <local:CaptureGallery Name="Gallery" />
     </DockPanel>
 </local:CaptureHostWindow>

@@ -17,6 +17,9 @@ public sealed class EffectsBackdrop : Control
     private EffectsLayout? _drawnLayout;
     private bool _drawn;
 
+    /// <summary>Size of the image when the backdrop was last measured.</summary>
+    private (int Width, int Height) _measuredSize;
+
     public EffectsBackdrop()
     {
         IsHitTestVisible = false;
@@ -42,7 +45,10 @@ public sealed class EffectsBackdrop : Control
 
     private void OnDocumentChanged()
     {
-        if (_document == null || (_drawn && ReferenceEquals(_drawnLayout, _document.PreviewLayout))) return;
+        if (_document == null) return;
+        // Without effects the layout stays null: a new image size (turned, resized, cropped) must still be measured.
+        var size = (_document.BaseImage.Width, _document.BaseImage.Height);
+        if (_drawn && ReferenceEquals(_drawnLayout, _document.PreviewLayout) && size == _measuredSize) return;
         InvalidateMeasure();
         InvalidateVisual();
     }
@@ -50,6 +56,7 @@ public sealed class EffectsBackdrop : Control
     protected override Size MeasureOverride(Size availableSize)
     {
         if (_document == null) return default;
+        _measuredSize = (_document.BaseImage.Width, _document.BaseImage.Height);
         if (_document.PreviewLayout is { } layout) return new Size(layout.OutputWidth, layout.OutputHeight);
         return new Size(_document.BaseImage.Width, _document.BaseImage.Height);
     }

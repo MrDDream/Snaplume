@@ -252,6 +252,12 @@ public sealed class MagnifierAnnotation : TwoPointAnnotation
         base.Scale(sx, sy);
     }
 
+    public override void Transform(Func<Point, Point> map)
+    {
+        LensCenter = map(LensCenter);
+        base.Transform(map);
+    }
+
     /// <summary>The 4 corners of the source area, then the lens handle (see <see cref="LensHandle"/>).</summary>
     public override IReadOnlyList<Point> GetHandles()
     {

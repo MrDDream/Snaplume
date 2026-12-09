@@ -18,7 +18,14 @@ public sealed class AppSettings
     /// the sub-folders of <see cref="WorkspaceFolder"/>. Absent from older settings files: no custom folder.
     /// </summary>
     public Dictionary<string, string> WorkspaceFolders { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-    public string FileNamePrefix { get; set; } = "Capture_";
+    /// <summary>Name of the captures, with tokens (<see cref="Snaplume.Core.FileNameTemplate"/>).</summary>
+    public string FileNameTemplate { get; set; } = global::Snaplume.Core.FileNameTemplate.Default;
+    /// <summary>
+    /// Settings written before <see cref="FileNameTemplate"/>: the start of the names, followed by the date and time.
+    /// Read once, turned into a template by <see cref="Sanitize"/>, never written again.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FileNamePrefix { get; set; }
     /// <summary>"png", "jpg" or "webp".</summary>
     public string ImageFormat { get; set; } = "png";
     public int JpegQuality { get; set; } = 90;
@@ -34,6 +41,9 @@ public sealed class AppSettings
         _ => ".png",
     };
 
+    /// <summary>Order of the gallery: "newest", "oldest", "name" or "size" (<see cref="GalleryOrder"/>).</summary>
+    public string GallerySort { get; set; } = "newest";
+
     /// <summary>"Show the workspaces" of the quick panel: the side panel is open.</summary>
     public bool PanelWorkspacesOpen { get; set; }
 
@@ -44,6 +54,12 @@ public sealed class AppSettings
     public bool ShowPanelAfterCapture { get; set; } = true;
     public bool IncludeCursor { get; set; }
     public int DelaySeconds { get; set; } = 3;
+    /// <summary>The timer delays offered (settings, tray menu), in seconds.</summary>
+    public static readonly int[] DelayChoices = [1, 2, 3, 5, 10, 15];
+
+    /// <summary>The delays of the tray menu: <see cref="DelayChoices"/> and the one chosen in the settings, if typed by hand.</summary>
+    public static IReadOnlyList<int> TimerChoices(int chosen) =>
+        DelayChoices.Append(chosen).Where(d => d > 0).Distinct().Order().ToList();
     /// <summary>Starts with the user session, in the tray (stored under its former name).</summary>
     [JsonPropertyName("StartWithWindows")]
     public bool StartWithSession { get; set; }
@@ -56,6 +72,14 @@ public sealed class AppSettings
     public string HotkeyVideo { get; set; } = "Ctrl+Alt+PrintScreen";
     /// <summary>Text capture (OCR); none by default, PrintScreen combinations are all taken.</summary>
     public string HotkeyText { get; set; } = "";
+    /// <summary>Reads a QR code or barcode; none by default.</summary>
+    public string HotkeyQr { get; set; } = "";
+    /// <summary>Scrolling capture, where the platform has it; none by default.</summary>
+    public string HotkeyScrolling { get; set; } = "";
+    /// <summary>Pauses or resumes the running recording; none by default.</summary>
+    public string HotkeyPauseRecording { get; set; } = "";
+    /// <summary>Shows or hides the quick panel ("My captures"); none by default.</summary>
+    public string HotkeyQuickPanel { get; set; } = "";
     /// <summary>Win+Shift+S captures an area with Snaplume instead of opening the Snipping Tool (Windows).</summary>
     public bool ReplaceSnippingShortcut { get; set; }
     /// <summary>OCR language tag ("fr-FR"...), empty for the system language.</summary>
@@ -186,6 +210,28 @@ public sealed class AppSettings
         return settings;
     }
 
+    /// <summary>
+    /// The language saved in the settings, read without loading them (no migration, no side effect): for the answers
+    /// given before the application starts (--help). Empty for the system language.
+    /// </summary>
+    public static string PeekLanguage()
+    {
+        try
+        {
+            if (!File.Exists(SettingsFile)) return "";
+            using var document = JsonDocument.Parse(File.ReadAllText(SettingsFile));
+            return document.RootElement.ValueKind == JsonValueKind.Object
+                   && document.RootElement.TryGetProperty(nameof(Language), out var language)
+                   && language.ValueKind == JsonValueKind.String
+                ? language.GetString() ?? ""
+                : "";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return "";
+        }
+    }
+
     private static void BackUpUnreadableFile()
     {
         try
@@ -207,7 +253,10 @@ public sealed class AppSettings
         var defaults = new AppSettings();
         Language ??= defaults.Language;
         Theme ??= defaults.Theme;
-        FileNamePrefix ??= defaults.FileNamePrefix;
+        if (FileNamePrefix is { } prefix) FileNameTemplate = global::Snaplume.Core.FileNameTemplate.FromLegacyPrefix(prefix);
+        FileNamePrefix = null;
+        if (string.IsNullOrWhiteSpace(FileNameTemplate)) FileNameTemplate = defaults.FileNameTemplate;
+        GallerySort = GalleryOrder.Id(GalleryOrder.FromId(GallerySort));
         ImageFormat = ImageFormat is "png" or "jpg" or "webp" ? ImageFormat : defaults.ImageFormat;
         HotkeyRegion ??= defaults.HotkeyRegion;
         HotkeyScreen ??= defaults.HotkeyScreen;
@@ -216,6 +265,10 @@ public sealed class AppSettings
         HotkeyDelayed ??= defaults.HotkeyDelayed;
         HotkeyVideo ??= defaults.HotkeyVideo;
         HotkeyText ??= defaults.HotkeyText;
+        HotkeyQr ??= defaults.HotkeyQr;
+        HotkeyScrolling ??= defaults.HotkeyScrolling;
+        HotkeyPauseRecording ??= defaults.HotkeyPauseRecording;
+        HotkeyQuickPanel ??= defaults.HotkeyQuickPanel;
         OcrLanguage ??= defaults.OcrLanguage;
         UpdateNotifiedVersion ??= defaults.UpdateNotifiedVersion;
         UpdateSkippedVersion ??= defaults.UpdateSkippedVersion;

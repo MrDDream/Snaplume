@@ -909,6 +909,9 @@ public sealed class AnnotationCanvas : Control
         return origin + new Vector(Math.Sign(v.X) * d, Math.Sign(v.Y) * d);
     }
 
+    /// <summary>The topmost annotation at <paramref name="p"/> (image coordinates), or null.</summary>
+    public Annotation? AnnotationAt(Point p) => HitTestAll(p);
+
     private Annotation? HitTestAll(Point p)
     {
         if (_document == null) return null;

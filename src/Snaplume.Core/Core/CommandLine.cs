@@ -85,6 +85,8 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
                 case "--settings": settings = true; break;
                 case "--window": window = true; break;
                 case "--restarted": break;
+                // Answered before the application starts (Program.Main): nothing to do, nothing to log.
+                case "-h" or "--help" or "/?" or "-?" or "-v" or "--version": break;
                 default:
                     if (File.Exists(args[i]) && ImageIO.IsCapture(args[i])) editPath = Path.GetFullPath(args[i]);
                     else ErrorLog.Write("Ligne de commande", $"{args[i]} : argument ignoré");
@@ -92,6 +94,44 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
             }
         }
         return new CommandLine(tray, capture, delay, exit, editPath, record, duration, settings, text, workspace, window, qr);
+    }
+
+    /// <summary>Asks for the list of options (-h, --help, /?, -?).</summary>
+    public static bool WantsHelp(string[] args) =>
+        args.Any(a => a.ToLowerInvariant() is "-h" or "--help" or "/?" or "-?");
+
+    /// <summary>Asks for the version number (-v, --version).</summary>
+    public static bool WantsVersion(string[] args) =>
+        args.Any(a => a.ToLowerInvariant() is "-v" or "--version");
+
+    /// <summary>The options, one per line with their description in the active language (--help).</summary>
+    public static string HelpText(string version)
+    {
+        (string Option, string Key)[] options =
+        [
+            ("--capture region|screen|all|window|repeat", "Cli.Capture"),
+            ("--capture scrolling|text|qr", "Cli.CaptureMore"),
+            ("--delay N", "Cli.Delay"),
+            ("--record region|screen", "Cli.Record"),
+            ("--duration N", "Cli.Duration"),
+            ("--workspace NAME", "Cli.Workspace"),
+            ("--tray", "Cli.Tray"),
+            ("--window", "Cli.Window"),
+            ("--settings", "Cli.Settings"),
+            ("--exit", "Cli.Exit"),
+            ("FILE", "Cli.File"),
+            ("-h, --help", "Cli.Help"),
+            ("-v, --version", "Cli.Version"),
+        ];
+        int width = options.Max(o => o.Option.Length) + 2;
+        var text = new System.Text.StringBuilder();
+        text.AppendLine($"Snaplume {version}");
+        text.AppendLine(Loc.T("Cli.Usage", "snaplume [options] [FILE]"));
+        text.AppendLine();
+        foreach (var (option, key) in options) text.AppendLine("  " + option.PadRight(width) + Loc.T(key));
+        text.AppendLine();
+        text.Append(Loc.T("Cli.Running"));
+        return text.ToString();
     }
 
     /// <summary>The arguments with file paths made absolute, for the instance already running (other current folder).</summary>
