@@ -68,7 +68,8 @@ public partial class SettingsWindow : Window
         ThemeBox.SelectedItem = themes.FirstOrDefault(t => Equals(t.Value, settings.Theme)) ?? themes[0];
 
         FolderBox.Text = settings.WorkspaceFolder;
-        PrefixBox.Text = settings.FileNamePrefix;
+        TemplateBox.Text = settings.FileNameTemplate;
+        BuildTemplateTokens();
         var formats = new List<ChoiceItem>
         {
             new("png", Loc.T("Settings.General.FormatPng")),
@@ -77,8 +78,8 @@ public partial class SettingsWindow : Window
         };
         FormatBox.ItemsSource = formats;
         FormatBox.SelectedItem = formats.FirstOrDefault(f => Equals(f.Value, settings.ImageFormat)) ?? formats[0];
-        PrefixBox.TextChanged += (_, _) => UpdatePrefixExample();
-        FormatBox.SelectionChanged += (_, _) => UpdatePrefixExample();
+        TemplateBox.TextChanged += (_, _) => UpdateTemplateExample();
+        FormatBox.SelectionChanged += (_, _) => UpdateTemplateExample();
         EditorCheck.IsChecked = settings.OpenEditorAfterCapture;
         ClipboardCheck.IsChecked = settings.CopyToClipboardAfterCapture;
         WorkspaceCheck.IsChecked = settings.ShowPanelAfterCapture;
@@ -130,7 +131,7 @@ public partial class SettingsWindow : Window
         AdaptToPlatform();
         Nav.SelectionChanged += OnNavChanged;
         ShowPage(page ?? (_lastPage.Length > 0 ? _lastPage : nameof(PageGeneral)));
-        UpdatePrefixExample();
+        UpdateTemplateExample();
         _ = RefreshFfmpegAsync();
         Closed += (_, _) =>
         {
@@ -275,12 +276,41 @@ public partial class SettingsWindow : Window
         ContentScroller.Offset = default;
     }
 
-    private void UpdatePrefixExample()
+    private void UpdateTemplateExample()
     {
         var extension = (FormatBox.SelectedItem as ChoiceItem)?.Value as string ?? "png";
         // Built like the real file name (CaptureService); only the sentence around it is translated.
-        var fileName = $"{FileOps.SanitizeFileName(PrefixBox.Text ?? "")}{CaptureService.TimeStamp()}.{extension}";
-        PrefixExample.Text = Loc.T("Settings.General.FileNameExample", fileName);
+        var name = FileNameTemplate.Format(TemplateBox.Text, DateTime.Now, Workspaces.DisplayName(Workspaces.ActiveName));
+        TemplateExample.Text = Loc.T("Settings.General.FileNameExample", $"{name}.{extension}");
+    }
+
+    /// <summary>One small button per token of <see cref="FileNameTemplate"/>, which types it at the caret.</summary>
+    private void BuildTemplateTokens()
+    {
+        foreach (var token in FileNameTemplate.Tokens)
+        {
+            var button = new Button
+            {
+                Content = token,
+                Classes = { "flat", "outlined" },
+                Padding = new Avalonia.Thickness(6, 1),
+                FontSize = 12,
+            };
+            ToolTip.SetTip(button, Loc.T("Settings.General.Token." + token.Trim('{', '}')));
+            button.Click += (_, _) => InsertToken(token);
+            TemplateTokens.Children.Add(button);
+        }
+    }
+
+    private void InsertToken(string token)
+    {
+        var text = TemplateBox.Text ?? "";
+        int start = Math.Min(TemplateBox.SelectionStart, TemplateBox.SelectionEnd), end = Math.Max(TemplateBox.SelectionStart, TemplateBox.SelectionEnd);
+        start = Math.Clamp(start, 0, text.Length);
+        end = Math.Clamp(end, start, text.Length);
+        TemplateBox.Text = text[..start] + token + text[end..];
+        TemplateBox.CaretIndex = start + token.Length;
+        TemplateBox.Focus();
     }
 
     /// <summary>The folder typed, with %VARIABLES% (and ~ outside Windows) expanded and surrounding quotes removed.</summary>
@@ -488,7 +518,7 @@ public partial class SettingsWindow : Window
         }
 
         Take(s => s.WorkspaceFolder, (s, v) => s.WorkspaceFolder = v);
-        Take(s => s.FileNamePrefix, (s, v) => s.FileNamePrefix = v);
+        Take(s => s.FileNameTemplate, (s, v) => s.FileNameTemplate = v);
         Take(s => s.ImageFormat, (s, v) => s.ImageFormat = v);
         Take(s => s.OpenEditorAfterCapture, (s, v) => s.OpenEditorAfterCapture = v);
         Take(s => s.CopyToClipboardAfterCapture, (s, v) => s.CopyToClipboardAfterCapture = v);
@@ -549,7 +579,7 @@ public partial class SettingsWindow : Window
         if (await ValidateFolderAsync() is not { } folder) return;
 
         Result.WorkspaceFolder = folder;
-        Result.FileNamePrefix = PrefixBox.Text ?? "";
+        Result.FileNameTemplate = string.IsNullOrWhiteSpace(TemplateBox.Text) ? FileNameTemplate.Default : TemplateBox.Text.Trim();
         Result.ImageFormat = (FormatBox.SelectedItem as ChoiceItem)?.Value as string ?? "png";
         Result.OpenEditorAfterCapture = EditorCheck.IsChecked == true;
         Result.CopyToClipboardAfterCapture = ClipboardCheck.IsChecked == true;

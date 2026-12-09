@@ -227,6 +227,35 @@ public class AppUiTests
     }
 
     [AvaloniaFact]
+    public void Settings_file_name_template_takes_tokens_at_the_caret_and_shows_an_example()
+    {
+        using var themes = new Themes();
+        var window = new SettingsWindow(new AppSettings { FileNameTemplate = "Shot_" });
+        try
+        {
+            window.Show();
+            Dispatcher.UIThread.RunJobs();
+            var box = window.FindControl<TextBox>("TemplateBox")!;
+            var tokens = window.FindControl<WrapPanel>("TemplateTokens")!.Children.OfType<Button>().ToList();
+            Assert.Equal(FileNameTemplate.Tokens, tokens.Select(b => (string)b.Content!));
+
+            box.CaretIndex = box.Text!.Length;
+            tokens.First(b => (string)b.Content! == "{counter}").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            box.CaretIndex = 0;
+            tokens.First(b => (string)b.Content! == "{year}").RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("{year}Shot_{counter}", box.Text);
+            Assert.Equal("{year}".Length, box.CaretIndex);
+            Assert.Equal(Loc.T("Settings.General.FileNameExample", $"{DateTime.Now.Year}Shot_001.png"),
+                window.FindControl<TextBlock>("TemplateExample")!.Text);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void Settings_keep_what_changed_elsewhere_while_the_window_was_open()
     {
         using var themes = new Themes();

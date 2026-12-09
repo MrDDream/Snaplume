@@ -18,7 +18,14 @@ public sealed class AppSettings
     /// the sub-folders of <see cref="WorkspaceFolder"/>. Absent from older settings files: no custom folder.
     /// </summary>
     public Dictionary<string, string> WorkspaceFolders { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-    public string FileNamePrefix { get; set; } = "Capture_";
+    /// <summary>Name of the captures, with tokens (<see cref="Snaplume.Core.FileNameTemplate"/>).</summary>
+    public string FileNameTemplate { get; set; } = global::Snaplume.Core.FileNameTemplate.Default;
+    /// <summary>
+    /// Settings written before <see cref="FileNameTemplate"/>: the start of the names, followed by the date and time.
+    /// Read once, turned into a template by <see cref="Sanitize"/>, never written again.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? FileNamePrefix { get; set; }
     /// <summary>"png", "jpg" or "webp".</summary>
     public string ImageFormat { get; set; } = "png";
     public int JpegQuality { get; set; } = 90;
@@ -207,7 +214,9 @@ public sealed class AppSettings
         var defaults = new AppSettings();
         Language ??= defaults.Language;
         Theme ??= defaults.Theme;
-        FileNamePrefix ??= defaults.FileNamePrefix;
+        if (FileNamePrefix is { } prefix) FileNameTemplate = global::Snaplume.Core.FileNameTemplate.FromLegacyPrefix(prefix);
+        FileNamePrefix = null;
+        if (string.IsNullOrWhiteSpace(FileNameTemplate)) FileNameTemplate = defaults.FileNameTemplate;
         ImageFormat = ImageFormat is "png" or "jpg" or "webp" ? ImageFormat : defaults.ImageFormat;
         HotkeyRegion ??= defaults.HotkeyRegion;
         HotkeyScreen ??= defaults.HotkeyScreen;
