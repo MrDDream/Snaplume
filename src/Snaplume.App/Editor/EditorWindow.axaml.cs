@@ -43,6 +43,7 @@ public partial class EditorWindow : Window
     private static readonly double[] FontSizes = { 10, 12, 14, 16, 20, 24, 32, 40, 48, 64, 80 };
     /// <summary>Zoom factors of the magnifier offered in the properties bar.</summary>
     private static readonly double[] LensZooms = { 1.5, 2, 2.5, 3, 4 };
+    private static readonly double[] Opacities = { 1, 0.85, 0.7, 0.5, 0.3 };
 
     /// <summary>Colors offered for the background of the image effects; transparent stays see-through in PNG only.</summary>
     private static readonly (Color Color, string Name)[] EffectBackgrounds =
@@ -106,6 +107,8 @@ public partial class EditorWindow : Window
     };
     // Same order as the MagnifierShape enum.
     private static readonly string[] LensShapeNames = { Loc.T("Editor.Lens.Circle"), Loc.T("Editor.Lens.RoundedRect") };
+    /// <summary>In the order of <see cref="RedactMode"/>.</summary>
+    private static readonly string[] RedactModeNames = { Loc.T("Editor.Redact.Pixelate"), Loc.T("Editor.Redact.Blur"), Loc.T("Editor.Redact.Solid") };
 
     private static readonly Dictionary<EditorTool, string> PresetTitles = new()
     {
@@ -140,7 +143,7 @@ public partial class EditorWindow : Window
 
     private readonly EditorDocument _document = null!;
     /// <summary>Last color used with each tool (yellow highlighter, red arrows...).</summary>
-    private readonly Dictionary<EditorTool, Color> _toolColors = new() { [EditorTool.Highlight] = Palette[2].Color };
+    private readonly Dictionary<EditorTool, Color> _toolColors = new() { [EditorTool.Highlight] = Palette[2].Color, [EditorTool.Pixelate] = Colors.Black };
     private bool _ready;
     private bool _syncingUi;
     /// <summary>Kind of annotation the properties bar currently edits (selection or next drawn).</summary>
@@ -281,6 +284,8 @@ public partial class EditorWindow : Window
         FontSizeBox.SelectionChanged += (_, _) => OnFontSizeChanged();
         VariantBox.SelectionChanged += (_, _) => OnVariantChanged();
         LensZoomBox.SelectionChanged += (_, _) => OnLensZoomChanged();
+        OpacityBox.ItemsSource = Opacities.Select(o => o.ToString("P0", Loc.Culture)).ToList();
+        OpacityBox.SelectionChanged += (_, _) => OnOpacityChanged();
         FillBox.IsCheckedChanged += (_, _) => OnFillChanged();
         StampSizeSlider.ValueChanged += (_, e) =>
         {
@@ -430,11 +435,15 @@ public partial class EditorWindow : Window
         var kind = selected?.Kind ?? (tool is EditorTool.Select or EditorTool.Crop ? null : tool);
         _contextKind = kind;
 
-        ColorSection.IsVisible = kind is not (null or EditorTool.Pixelate or EditorTool.Spotlight or EditorTool.Stamp);
-        ThicknessSection.IsVisible = kind is not (null or EditorTool.Text or EditorTool.Spotlight or EditorTool.Highlight or EditorTool.Stamp);
+        // A hidden area has a color only as a solid box.
+        ColorSection.IsVisible = kind is not (null or EditorTool.Pixelate or EditorTool.Spotlight or EditorTool.Stamp)
+                                 || (kind == EditorTool.Pixelate && AnnotCanvas.CurrentStyle.Redact == RedactMode.Solid);
+        OpacitySection.IsVisible = kind is { } faded && Annotation.UsesOpacity(faded);
+        ThicknessSection.IsVisible = kind is not (null or EditorTool.Text or EditorTool.Spotlight or EditorTool.Highlight or EditorTool.Stamp)
+                                     && !(kind == EditorTool.Pixelate && AnnotCanvas.CurrentStyle.Redact == RedactMode.Solid);
         ThicknessLabel.Text = kind switch
         {
-            EditorTool.Pixelate => Loc.T("Editor.PixelSize"),
+            EditorTool.Pixelate => Loc.T(AnnotCanvas.CurrentStyle.Redact == RedactMode.Blur ? "Editor.BlurStrength" : "Editor.PixelSize"),
             EditorTool.Step => Loc.T("Editor.Size"),
             _ => Loc.T("Editor.Thickness"),
         };
@@ -448,18 +457,24 @@ public partial class EditorWindow : Window
             EditorTool.Magnifier => Loc.T("Editor.Connector"),
             _ => Loc.T("Editor.Fill"),
         };
-        VariantSection.IsVisible = kind is EditorTool.Arrow or EditorTool.Step or EditorTool.Magnifier;
-        if (kind != _variantKind && kind is EditorTool.Arrow or EditorTool.Step or EditorTool.Magnifier)
+        VariantSection.IsVisible = kind is EditorTool.Arrow or EditorTool.Step or EditorTool.Magnifier or EditorTool.Pixelate;
+        if (kind != _variantKind && kind is EditorTool.Arrow or EditorTool.Step or EditorTool.Magnifier or EditorTool.Pixelate)
         {
             _syncingUi = true;
             try
             {
                 _variantKind = kind;
-                VariantLabel.Text = kind == EditorTool.Arrow ? Loc.T("Editor.ArrowHeads") : Loc.T("Editor.Shape");
+                VariantLabel.Text = kind switch
+                {
+                    EditorTool.Arrow => Loc.T("Editor.ArrowHeads"),
+                    EditorTool.Pixelate => Loc.T("Editor.RedactMode"),
+                    _ => Loc.T("Editor.Shape"),
+                };
                 VariantBox.ItemsSource = kind switch
                 {
                     EditorTool.Arrow => ArrowHeadNames,
                     EditorTool.Magnifier => LensShapeNames,
+                    EditorTool.Pixelate => RedactModeNames,
                     _ => StepShapeNames,
                 };
             }
@@ -492,7 +507,9 @@ public partial class EditorWindow : Window
             if (_contextKind == EditorTool.Arrow) VariantBox.SelectedIndex = (int)style.Heads;
             else if (_contextKind == EditorTool.Step) VariantBox.SelectedIndex = (int)style.Shape;
             else if (_contextKind == EditorTool.Magnifier) VariantBox.SelectedIndex = (int)style.Lens;
+            else if (_contextKind == EditorTool.Pixelate) VariantBox.SelectedIndex = (int)style.Redact;
             LensZoomBox.SelectedIndex = Array.IndexOf(LensZooms, style.Zoom);
+            OpacityBox.SelectedIndex = NearestIndex(Opacities, style.Opacity);
         }
         finally
         {
@@ -564,7 +581,32 @@ public partial class EditorWindow : Window
         if (_contextKind == EditorTool.Arrow) ChangeStyle(s => s with { Heads = (ArrowHeads)index });
         else if (_contextKind == EditorTool.Step) ChangeStyle(s => s with { Shape = (StepShape)index });
         else if (_contextKind == EditorTool.Magnifier) ChangeStyle(s => s with { Lens = (MagnifierShape)index });
+        else if (_contextKind == EditorTool.Pixelate)
+        {
+            ChangeStyle(s => s with { Redact = (RedactMode)index });
+            // The color (solid box) or the strength (blur, pixels) is shown instead.
+            UpdateContext();
+        }
         AnnotCanvas.Focus();
+    }
+
+    private void OnOpacityChanged()
+    {
+        if (!_ready || _syncingUi || OpacityBox.SelectedIndex < 0) return;
+        double opacity = Opacities[OpacityBox.SelectedIndex];
+        ChangeStyle(s => s with { Opacity = opacity });
+        AnnotCanvas.Focus();
+    }
+
+    /// <summary>The entry closest to <paramref name="value"/> (a value typed in a file may not be in the list).</summary>
+    private static int NearestIndex(double[] values, double value)
+    {
+        int best = 0;
+        for (int i = 1; i < values.Length; i++)
+        {
+            if (Math.Abs(values[i] - value) < Math.Abs(values[best] - value)) best = i;
+        }
+        return best;
     }
 
     private void OnLensZoomChanged()

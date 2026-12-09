@@ -215,7 +215,7 @@
   "Editor.Tool.Spotlight": "Riflettore",
   "Editor.Tool.SpotlightTip": "Riflettore (O)",
   "Editor.Tool.Pixelate": "Pixela",
-  "Editor.Tool.PixelateTip": "Nascondi un’area (pixela) (B)",
+  "Editor.Tool.PixelateTip": "Nascondi un'area: pixela, sfoca o riquadro pieno (B)",
   "Editor.Tool.Crop": "Ritaglia",
   "Editor.Tool.CropTip": "Ritaglia (C)",
   "Editor.Hint.Select": "Fai clic su un'annotazione per modificarla · trascina per spostare · doppio clic su un testo per modificarlo",
@@ -231,7 +231,7 @@
   "Editor.Hint.Spotlight": "Trascina sull'area da lasciare chiara, il resto viene scurito",
   "Editor.Hint.Pixelate": "Trascina su un'informazione riservata · lo spessore regola la dimensione dei pixel",
   "Editor.Hint.Crop": "Traccia l'area da conservare · Ctrl+Z per annullare",
-  "Editor.Selection.Pixelate": "Pixelatura",
+  "Editor.Selection.Pixelate": "Area nascosta",
   "Editor.Selection.Step": "Numero",
   "Editor.Color.Red": "Rosso",
   "Editor.Color.Orange": "Arancione",
@@ -1126,5 +1126,11 @@
   "Errors.NoReadableImage": "Nessuno dei file selezionati è un'immagine leggibile.",
   "Errors.AlreadyExists": "{0} esiste già.",
   "Errors.SameAsSource": "La destinazione è il file di origine.",
-  "Errors.ExtractTooShort": "L'estratto è troppo breve."
+  "Errors.ExtractTooShort": "L'estratto è troppo breve.",
+  "Editor.Opacity": "Opacità",
+  "Editor.RedactMode": "Nascondi con",
+  "Editor.Redact.Pixelate": "Pixelatura",
+  "Editor.Redact.Blur": "Sfocatura",
+  "Editor.Redact.Solid": "Riquadro pieno",
+  "Editor.BlurStrength": "Intensità"
 }

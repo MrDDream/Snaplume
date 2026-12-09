@@ -58,6 +58,23 @@ public abstract class Annotation
     public Color Color { get; set; } = Colors.Red;
     public double Thickness { get; set; } = 4;
 
+    public const double MinOpacity = 0.1;
+    private double _opacity = 1;
+
+    /// <summary>
+    /// 1 = opaque, down to <see cref="MinOpacity"/>; written to the sidecar file only when below 1 (older versions draw
+    /// the annotation opaque). Not used by the areas that hide or shade (<see cref="UsesOpacity"/>).
+    /// </summary>
+    public double Opacity
+    {
+        get => _opacity;
+        set => _opacity = double.IsFinite(value) ? Math.Clamp(value, MinOpacity, 1) : 1;
+    }
+
+    /// <summary>False for the kinds whose look must not fade: hidden areas, the spotlight shade, magnifiers, stamps.</summary>
+    public static bool UsesOpacity(EditorTool kind) =>
+        kind is not (EditorTool.Pixelate or EditorTool.Spotlight or EditorTool.Magnifier or EditorTool.Stamp or EditorTool.Select or EditorTool.Crop);
+
     /// <summary>Tool that draws this kind of annotation (not stored, see <see cref="AnnotationJson"/>).</summary>
     public abstract EditorTool Kind { get; }
 
@@ -360,11 +377,39 @@ public sealed class HighlightAnnotation : BoxAnnotation
         dc.DrawRectangle(MakeBrush(0x66), null, GetRect());
 }
 
-/// <summary>Hides confidential information by pixelating the base image.</summary>
+/// <summary>How a hidden area hides what is below it.</summary>
+public enum RedactMode
+{
+    /// <summary>Blocks of the mean color (the only mode of older versions).</summary>
+    Pixelate,
+    /// <summary>A strong blur, too strong to read text back.</summary>
+    Blur,
+    /// <summary>A box of the annotation's color.</summary>
+    Solid,
+}
+
+/// <summary>
+/// Hides confidential information: pixelates the base image, blurs it, or covers it. Whatever the mode, the area is burnt
+/// into the base image kept on the disk (<see cref="EditorDocument.RedactedBase"/>), so an older version that only knows
+/// pixelation still hides it.
+/// </summary>
 public sealed class PixelateAnnotation : BoxAnnotation
 {
     /// <summary>Big enough blocks: small ones leave text guessable. (Also written to the sidecar file, as by older versions.)</summary>
     public int BlockSize => Math.Max(8, (int)Math.Round(Thickness * 2.5));
+
+    /// <summary>Strength of the blur (standard deviation in pixels): as strong as the blocks are big, never less than 8.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public int BlurSigma => BlockSize;
+
+    /// <summary>Written to the sidecar file only when it is not <see cref="RedactMode.Pixelate"/>.</summary>
+    public RedactMode Mode { get; set; }
+
+    /// <summary>The color of a solid box: always opaque.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public Color SolidColor => Color.FromArgb(255, Color.R, Color.G, Color.B);
+
+    public override bool IsValid() => base.IsValid() && Enum.IsDefined(Mode);
 
     public override EditorTool Kind => EditorTool.Pixelate;
 
@@ -385,8 +430,14 @@ public sealed class PixelateAnnotation : BoxAnnotation
     {
         var area = GetPixelArea(baseImage);
         if (area.Width < 1 || area.Height < 1) return;
-        using (dc.PushClip(new Rect(area.X, area.Y, area.Width, area.Height)))
-            dc.DrawImage(baseImage.PixelatedBitmap(BlockSize), baseImage.Bounds);
+        var rect = new Rect(area.X, area.Y, area.Width, area.Height);
+        if (Mode == RedactMode.Solid)
+        {
+            dc.DrawRectangle(new ImmutableSolidColorBrush(SolidColor), null, rect);
+            return;
+        }
+        using (dc.PushClip(rect))
+            dc.DrawImage(Mode == RedactMode.Blur ? baseImage.BlurredBitmap(BlurSigma) : baseImage.PixelatedBitmap(BlockSize), baseImage.Bounds);
     }
 }
 

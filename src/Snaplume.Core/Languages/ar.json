@@ -217,7 +217,7 @@
   "Editor.Tool.Spotlight": "تسليط الضوء",
   "Editor.Tool.SpotlightTip": "تسليط الضوء (O)",
   "Editor.Tool.Pixelate": "تمويه بالبكسلة",
-  "Editor.Tool.PixelateTip": "إخفاء منطقة (تمويه بالبكسلة) (B)",
+  "Editor.Tool.PixelateTip": "إخفاء منطقة: بكسلة أو تمويه أو مربع مصمت (B)",
   "Editor.Tool.Crop": "اقتصاص",
   "Editor.Tool.CropTip": "اقتصاص (C)",
   "Editor.Hint.Select": "انقر على تعليق توضيحي لتعديله · اسحب للنقل · انقر نقرًا مزدوجًا على نص لتحريره",
@@ -233,7 +233,7 @@
   "Editor.Hint.Spotlight": "اسحب فوق المنطقة المراد إبقاؤها مضيئة، وسيتم تعتيم الباقي",
   "Editor.Hint.Pixelate": "اسحب فوق معلومات سرية · يحدد السُمك حجم البكسلات",
   "Editor.Hint.Crop": "ارسم المنطقة المراد الاحتفاظ بها · Ctrl+Z للتراجع",
-  "Editor.Selection.Pixelate": "تمويه بالبكسلة",
+  "Editor.Selection.Pixelate": "منطقة مخفية",
   "Editor.Selection.Step": "رقم",
   "Editor.Color.Red": "أحمر",
   "Editor.Color.Orange": "برتقالي",
@@ -1144,5 +1144,11 @@
   "Errors.NoReadableImage": "لا يوجد بين الملفات المحددة صورة قابلة للقراءة.",
   "Errors.AlreadyExists": "{0} موجود بالفعل.",
   "Errors.SameAsSource": "الوجهة هي الملف الأصلي نفسه.",
-  "Errors.ExtractTooShort": "المقطع قصير جدًا."
+  "Errors.ExtractTooShort": "المقطع قصير جدًا.",
+  "Editor.Opacity": "العتامة",
+  "Editor.RedactMode": "الإخفاء بـ",
+  "Editor.Redact.Pixelate": "البكسلة",
+  "Editor.Redact.Blur": "التمويه",
+  "Editor.Redact.Solid": "مربع مصمت",
+  "Editor.BlurStrength": "الشدة"
 }

@@ -215,7 +215,7 @@
   "Editor.Tool.Spotlight": "Projecteur",
   "Editor.Tool.SpotlightTip": "Projecteur (O)",
   "Editor.Tool.Pixelate": "Pixeliser",
-  "Editor.Tool.PixelateTip": "Masquer une zone (pixeliser) (B)",
+  "Editor.Tool.PixelateTip": "Masquer une zone : pixeliser, flouter ou boîte pleine (B)",
   "Editor.Tool.Crop": "Recadrer",
   "Editor.Tool.CropTip": "Recadrer (C)",
   "Editor.Hint.Select": "Cliquez une annotation pour la modifier · glisser pour déplacer · double-clic sur un texte pour l'éditer",
@@ -231,7 +231,7 @@
   "Editor.Hint.Spotlight": "Glissez sur la zone à garder claire, le reste est assombri",
   "Editor.Hint.Pixelate": "Glissez sur une information confidentielle · l'épaisseur règle la taille des pixels",
   "Editor.Hint.Crop": "Tracez la zone à conserver · Ctrl+Z pour annuler",
-  "Editor.Selection.Pixelate": "Pixelisation",
+  "Editor.Selection.Pixelate": "Zone masquée",
   "Editor.Selection.Step": "Numéro",
   "Editor.Color.Red": "Rouge",
   "Editor.Color.Orange": "Orange",
@@ -1126,5 +1126,11 @@
   "Errors.NoReadableImage": "Aucun des fichiers choisis n'est une image lisible.",
   "Errors.AlreadyExists": "{0} existe déjà.",
   "Errors.SameAsSource": "La destination est le fichier d'origine.",
-  "Errors.ExtractTooShort": "L'extrait est trop court."
+  "Errors.ExtractTooShort": "L'extrait est trop court.",
+  "Editor.Opacity": "Opacité",
+  "Editor.RedactMode": "Masquer par",
+  "Editor.Redact.Pixelate": "Pixelisation",
+  "Editor.Redact.Blur": "Flou",
+  "Editor.Redact.Solid": "Boîte pleine",
+  "Editor.BlurStrength": "Intensité"
 }

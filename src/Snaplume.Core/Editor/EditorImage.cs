@@ -64,6 +64,15 @@ public sealed class EditorImage
         }
     }
 
+    /// <summary>
+    /// The whole image blurred (strength <paramref name="sigma"/>), computed once per strength like
+    /// <see cref="PixelatedBitmap"/> (and kept in the same cache, under a negative key).
+    /// </summary>
+    public Bitmap BlurredBitmap(int sigma) => PixelatedBitmap(-Math.Max(1, sigma));
+
+    /// <summary>Pixels of <see cref="BlurredBitmap"/> (burnt into the base image kept on disk).</summary>
+    public PixelBuffer BlurredPixels(int sigma) => PixelatedPixels(-Math.Max(1, sigma));
+
     /// <summary>Pixels of <see cref="PixelatedBitmap"/> (burnt into the base image kept on disk).</summary>
     public PixelBuffer PixelatedPixels(int block)
     {
@@ -89,7 +98,8 @@ public sealed class EditorImage
         _pixelatedOrder.Add(block);
         if (!_pixelated.TryGetValue(block, out var entry))
         {
-            entry = (Pixelate(Pixels, Math.Max(1, block)), null);
+            // A negative key is a blur of that strength.
+            entry = (block < 0 ? Blur(Pixels, -block) : Pixelate(Pixels, Math.Max(1, block)), null);
             _pixelated[block] = entry;
             while (_pixelatedOrder.Count > PixelatedCacheSize)
             {
@@ -100,6 +110,31 @@ public sealed class EditorImage
             }
         }
         return entry;
+    }
+
+    /// <summary>The image blurred (Gaussian, standard deviation <paramref name="sigma"/> pixels, edges repeated), opaque.</summary>
+    internal static PixelBuffer Blur(PixelBuffer source, int sigma)
+    {
+        var info = new SkiaSharp.SKImageInfo(source.Width, source.Height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Unpremul);
+        var result = new PixelBuffer(source.Width, source.Height);
+        unsafe
+        {
+            fixed (byte* input = source.Pixels)
+            fixed (byte* output = result.Pixels)
+            {
+                using var image = SkiaSharp.SKImage.FromPixels(info, (IntPtr)input, source.Stride);
+                // Raster surfaces draw premultiplied: the result is made opaque below anyway.
+                using var surface = SkiaSharp.SKSurface.Create(info.WithAlphaType(SkiaSharp.SKAlphaType.Premul), (IntPtr)output, result.Stride)
+                                    ?? throw new InvalidOperationException(Core.Loc.T("Errors.ImageFailed"));
+                using var filter = SkiaSharp.SKImageFilter.CreateBlur(sigma, sigma, SkiaSharp.SKShaderTileMode.Clamp);
+                using var paint = new SkiaSharp.SKPaint { ImageFilter = filter };
+                surface.Canvas.DrawImage(image, 0, 0, new SkiaSharp.SKSamplingOptions(SkiaSharp.SKFilterMode.Linear), paint);
+                surface.Canvas.Flush();
+            }
+        }
+        // Opaque like the pixelated image: a transparent corner of the capture is not left half-visible.
+        for (int i = 3; i < result.Pixels.Length; i += 4) result.Pixels[i] = 255;
+        return result;
     }
 
     /// <summary>Each block of the image replaced by its mean color, opaque.</summary>

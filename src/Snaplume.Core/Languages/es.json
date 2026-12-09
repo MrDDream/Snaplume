@@ -215,7 +215,7 @@
   "Editor.Tool.Spotlight": "Foco",
   "Editor.Tool.SpotlightTip": "Foco (O)",
   "Editor.Tool.Pixelate": "Pixelar",
-  "Editor.Tool.PixelateTip": "Ocultar una zona (pixelar) (B)",
+  "Editor.Tool.PixelateTip": "Ocultar una zona: pixelar, desenfocar o recuadro sólido (B)",
   "Editor.Tool.Crop": "Recortar",
   "Editor.Tool.CropTip": "Recortar (C)",
   "Editor.Hint.Select": "Haga clic en una anotación para modificarla · arrastre para moverla · doble clic en un texto para editarlo",
@@ -231,7 +231,7 @@
   "Editor.Hint.Spotlight": "Arrastre sobre el área que desea mantener iluminada; el resto se oscurece",
   "Editor.Hint.Pixelate": "Arrastre sobre la información confidencial · el grosor define el tamaño de los píxeles",
   "Editor.Hint.Crop": "Trace el área que desea conservar · Ctrl+Z para deshacer",
-  "Editor.Selection.Pixelate": "Pixelado",
+  "Editor.Selection.Pixelate": "Zona oculta",
   "Editor.Selection.Step": "Número",
   "Editor.Color.Red": "Rojo",
   "Editor.Color.Orange": "Naranja",
@@ -1126,5 +1126,11 @@
   "Errors.NoReadableImage": "Ninguno de los archivos seleccionados es una imagen legible.",
   "Errors.AlreadyExists": "{0} ya existe.",
   "Errors.SameAsSource": "El destino es el archivo de origen.",
-  "Errors.ExtractTooShort": "El fragmento es demasiado corto."
+  "Errors.ExtractTooShort": "El fragmento es demasiado corto.",
+  "Editor.Opacity": "Opacidad",
+  "Editor.RedactMode": "Ocultar con",
+  "Editor.Redact.Pixelate": "Pixelado",
+  "Editor.Redact.Blur": "Desenfoque",
+  "Editor.Redact.Solid": "Recuadro sólido",
+  "Editor.BlurStrength": "Intensidad"
 }

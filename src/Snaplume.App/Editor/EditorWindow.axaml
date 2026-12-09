@@ -220,6 +220,12 @@
                             <ComboBox x:Name="LensZoomBox" MinWidth="80" VerticalAlignment="Center" ToolTip.Tip="{l:T Editor.ZoomTip}" />
                         </StackPanel>
 
+                        <StackPanel x:Name="OpacitySection" Orientation="Horizontal">
+                            <Rectangle Classes="toolbar-separator" />
+                            <TextBlock Classes="property-label" Text="{l:T Editor.Opacity}" />
+                            <ComboBox x:Name="OpacityBox" MinWidth="80" VerticalAlignment="Center" AutomationProperties.Name="{l:T Editor.Opacity}" />
+                        </StackPanel>
+
                         <StackPanel x:Name="FillSection" Orientation="Horizontal">
                             <Rectangle Classes="toolbar-separator" />
                             <CheckBox x:Name="FillBox" Content="{l:T Editor.Fill}" VerticalAlignment="Center" Focusable="False"

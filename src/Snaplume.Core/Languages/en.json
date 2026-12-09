@@ -215,7 +215,7 @@
   "Editor.Tool.Spotlight": "Spotlight",
   "Editor.Tool.SpotlightTip": "Spotlight (O)",
   "Editor.Tool.Pixelate": "Pixelate",
-  "Editor.Tool.PixelateTip": "Hide an area (pixelate) (B)",
+  "Editor.Tool.PixelateTip": "Hide an area: pixelate, blur or solid box (B)",
   "Editor.Tool.Crop": "Crop",
   "Editor.Tool.CropTip": "Crop (C)",
   "Editor.Hint.Select": "Click an annotation to change it · drag to move it · double-click text to edit it",
@@ -231,7 +231,7 @@
   "Editor.Hint.Spotlight": "Drag over the area to keep bright; the rest is darkened",
   "Editor.Hint.Pixelate": "Drag over confidential information · thickness sets the pixel size",
   "Editor.Hint.Crop": "Draw the area to keep · Ctrl+Z to undo",
-  "Editor.Selection.Pixelate": "Pixelation",
+  "Editor.Selection.Pixelate": "Hidden area",
   "Editor.Selection.Step": "Step number",
   "Editor.Color.Red": "Red",
   "Editor.Color.Orange": "Orange",
@@ -1126,5 +1126,11 @@
   "Errors.NoReadableImage": "None of the selected files is a readable image.",
   "Errors.AlreadyExists": "{0} already exists.",
   "Errors.SameAsSource": "The destination is the source file.",
-  "Errors.ExtractTooShort": "The extract is too short."
+  "Errors.ExtractTooShort": "The extract is too short.",
+  "Editor.Opacity": "Opacity",
+  "Editor.RedactMode": "Hide with",
+  "Editor.Redact.Pixelate": "Pixelation",
+  "Editor.Redact.Blur": "Blur",
+  "Editor.Redact.Solid": "Solid box",
+  "Editor.BlurStrength": "Strength"
 }

@@ -46,8 +46,23 @@ public static class AnnotationRenderer
                 if (withMagnifiers) magnifier.Render(dc, baseImage, annotations, i, skip);
                 continue;
             }
-            annotation.Render(dc, baseImage);
+            RenderFaded(dc, baseImage, annotation);
         }
+    }
+
+    /// <summary>Draws an annotation with its <see cref="Annotation.Opacity"/> (the same on screen and in the saved image).</summary>
+    private static void RenderFaded(DrawingContext dc, EditorImage baseImage, Annotation annotation)
+    {
+        if (annotation.Opacity >= 1 || !Annotation.UsesOpacity(annotation.Kind))
+        {
+            annotation.Render(dc, baseImage);
+            return;
+        }
+        // A mask over the whole annotation fades it as one layer: with a plain opacity each part would fade on its own,
+        // and an arrow's head would show darker where it covers the shaft.
+        var bounds = Rects.Grow(annotation.GetBounds(), annotation.Thickness * 2 + 8);
+        var mask = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromArgb((byte)Math.Round(annotation.Opacity * 255), 0, 0, 0));
+        using (dc.PushOpacityMask(mask, bounds)) annotation.Render(dc, baseImage);
     }
 
     /// <summary>Draws one annotation of the document (the one being drawn or dragged), as <see cref="Render(DrawingContext, EditorImage, IReadOnlyList{Annotation})"/> would.</summary>
@@ -61,7 +76,7 @@ public static class AnnotationRenderer
         }
         else
         {
-            annotation.Render(dc, baseImage);
+            RenderFaded(dc, baseImage, annotation);
         }
     }
 
