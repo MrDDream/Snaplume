@@ -58,6 +58,11 @@ public partial class CaptureGallery : UserControl
     private bool _draggingOut;
     private PointerPressedEventArgs? _pressArgs;
     private ListBoxItem? _pressedSelectedItem;
+    /// <summary>The folder as last read, before the search: the search and the order apply again without reading it.</summary>
+    private List<FileEntry> _files = new();
+    private bool _unavailable;
+    private string _search = "";
+    private GallerySort _sort = GalleryOrder.FromId(AppServices.Settings.GallerySort);
 
     /// <summary>Selection or item count changed.</summary>
     public event Action? SelectionChanged;
@@ -127,11 +132,50 @@ public partial class CaptureGallery : UserControl
     /// <summary>Selected images, in gallery order (documents and printing leave the videos out).</summary>
     private List<string> SelectedImages => SelectedPathsInGalleryOrder.Where(ImageIO.IsImage).ToList();
 
+    /// <summary>Only the captures whose name contains these words are shown; empty for all.</summary>
+    public string Search
+    {
+        get => _search;
+        set
+        {
+            value = value?.Trim() ?? "";
+            if (value == _search) return;
+            _search = value;
+            if (!_refreshPending) Apply(_files, _unavailable);
+        }
+    }
+
+    /// <summary>Order of the captures, remembered in the settings.</summary>
+    public GallerySort Sort
+    {
+        get => _sort;
+        set
+        {
+            if (value == _sort) return;
+            _sort = value;
+            if (!_refreshPending) Apply(_files, _unavailable);
+            var settings = AppServices.Settings;
+            if (settings.GallerySort == GalleryOrder.Id(value)) return;
+            settings.GallerySort = GalleryOrder.Id(value);
+            try
+            {
+                settings.Save();
+            }
+            catch (Exception ex)
+            {
+                // The order still applies until Snaplume quits.
+                ErrorLog.Write("Enregistrement des paramètres", ex);
+            }
+        }
+    }
+
     public string SummaryText
     {
         get
         {
-            var text = Loc.Plural(_items.Count, "Gallery.Summary.One", "Gallery.Summary.Many");
+            var text = _search.Length > 0 && _files.Count > 0
+                ? Loc.T("Gallery.Summary.Filtered", _items.Count, Loc.Plural(_files.Count, "Gallery.Summary.One", "Gallery.Summary.Many"))
+                : Loc.Plural(_items.Count, "Gallery.Summary.One", "Gallery.Summary.Many");
             if (SelectedCount > 1) text = Loc.T("Gallery.Summary.Selected", text, SelectedCount);
             return text;
         }
@@ -317,18 +361,15 @@ public partial class CaptureGallery : UserControl
             if (!ImageIO.IsCapture(file.Name) || file.Attributes.HasFlag(FileAttributes.Hidden) || file.Name.StartsWith('.')) continue;
             files.Add(new FileEntry(file.FullName, file.CreationTime, file.CreationTimeUtc, file.LastWriteTimeUtc, file.Length));
         }
-        // Newest first; the name keeps the order stable for captures taken in the same second.
-        files.Sort((a, b) =>
-        {
-            int byDate = b.CreatedUtc.CompareTo(a.CreatedUtc);
-            return byDate != 0 ? byDate : string.Compare(a.Path, b.Path, StringComparison.OrdinalIgnoreCase);
-        });
+        // Ordered by Apply (GalleryOrder), with the search.
         return files;
     }
 
     private void Apply(List<FileEntry> files, bool unavailable)
     {
-        var items = new List<CaptureItem>(files.Count);
+        _files = files;
+        _unavailable = unavailable;
+        var all = new List<CaptureItem>(files.Count);
         foreach (var file in files)
         {
             if (!_cache.TryGetValue(file.Path, out var item))
@@ -343,11 +384,12 @@ public partial class CaptureGallery : UserControl
                 item.ThumbnailCurrent = false;
                 if (_loading.Remove(item, out var outdated)) outdated.Cancel();
             }
-            items.Add(item);
+            all.Add(item);
         }
-        if (_cache.Count > items.Count)
+        // The captures the search leaves out keep their thumbnails, for when it is cleared.
+        if (_cache.Count > all.Count)
         {
-            var present = new HashSet<CaptureItem>(items);
+            var present = new HashSet<CaptureItem>(all);
             foreach (var stale in _cache.Where(p => !present.Contains(p.Value)).ToList())
             {
                 _cache.Remove(stale.Key);
@@ -355,6 +397,9 @@ public partial class CaptureGallery : UserControl
             }
         }
 
+        var items = GalleryOrder.Arrange(files, f => f.Path, f => f.CreatedUtc, f => f.Length, _search, _sort)
+            .Select(f => _cache[f.Path])
+            .ToList();
         Synchronize(items);
         QueueThumbnailPass();
 
@@ -387,7 +432,12 @@ public partial class CaptureGallery : UserControl
         }
 
         EmptyHint.IsVisible = _items.Count == 0;
-        if (unavailable)
+        if (_items.Count == 0 && files.Count > 0)
+        {
+            EmptyTitle.Text = Loc.T("Gallery.NoMatch");
+            EmptyHintText.Text = Loc.T("Gallery.NoMatchHint");
+        }
+        else if (unavailable)
         {
             EmptyTitle.Text = Loc.T("Gallery.FolderUnavailable");
             EmptyHintText.Text = _folder;
@@ -550,9 +600,25 @@ public partial class CaptureGallery : UserControl
         if ((e.Source as Visual)?.FindAncestorOfType<ListBoxItem>(includeSelf: true) != null) EditSelection();
     }
 
-    public void EditSelection()
+    public void EditSelection() => _ = EditSelectionAsync();
+
+    private async Task EditSelectionAsync()
     {
-        foreach (var path in SelectedPaths.Take(10)) App.Instance.OpenEditor(path);
+        foreach (var path in await PathsToOpenAsync()) App.Instance.OpenEditor(path);
+    }
+
+    /// <summary>
+    /// The selected files to open: past <see cref="GalleryOrder.MaxOpenWithoutAsking"/>, the user is told that only the
+    /// first ones open, and may cancel (empty).
+    /// </summary>
+    private async Task<List<string>> PathsToOpenAsync()
+    {
+        var paths = SelectedPathsInGalleryOrder;
+        if (paths.Count <= GalleryOrder.MaxOpenWithoutAsking) return paths;
+        if (await Dialogs.ShowAsync(OwnerWindow, Loc.T("Gallery.OpenCapped", GalleryOrder.MaxOpenWithoutAsking, paths.Count), "Snaplume",
+                DialogButtons.OkCancel, DialogIcon.Question) != DialogResult.Ok)
+            return new List<string>();
+        return paths.Take(GalleryOrder.MaxOpenWithoutAsking).ToList();
     }
 
     /// <summary>Reads the text of the first selected image (OCR).</summary>
@@ -650,9 +716,9 @@ public partial class CaptureGallery : UserControl
         }
     }
 
-    private void OnOpenDefault(object? sender, RoutedEventArgs e)
+    private async void OnOpenDefault(object? sender, RoutedEventArgs e)
     {
-        foreach (var path in SelectedPaths.Take(10))
+        foreach (var path in await PathsToOpenAsync())
         {
             // Fails when no application is associated with the file type, for instance (logged by FileOps).
             if (FileOps.OpenWithDefaultApp(path)) continue;

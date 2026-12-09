@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using Snaplume.Core;
 using Snaplume.Platform;
 using Snaplume.Ui;
@@ -25,6 +26,7 @@ public partial class WorkspaceWindow : CaptureHostWindow
         Host(Gallery, WorkspaceList);
         if (WorkspaceMenuButton.Flyout is MenuFlyout activeMenu) activeMenu.Opening += OnActiveWorkspaceMenuOpening;
         ScrollingButton.IsVisible = Has(PlatformFeatures.ScrollingCapture);
+        SetUpSearchAndSort();
         UpdateState();
         if (Avalonia.Application.Current is App { Videos: { } videos }) OnRecordingChanged(videos.IsBusy);
     }
@@ -71,6 +73,58 @@ public partial class WorkspaceWindow : CaptureHostWindow
 
     private void OnDefaultFolderActive(object? sender, RoutedEventArgs e) =>
         _ = WorkspaceCommands.ChangeFolderAsync(this, Workspaces.ActiveName, toDefault: true);
+
+    // ---- Search and order ----
+
+    /// <summary>Typing waits for a pause before filtering (each change rebuilds the list).</summary>
+    private readonly DispatcherTimer _searchTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
+
+    private void SetUpSearchAndSort()
+    {
+        var sorts = new List<ChoiceItem>
+        {
+            new(GallerySort.Newest, Loc.T("Gallery.Sort.Newest")),
+            new(GallerySort.Oldest, Loc.T("Gallery.Sort.Oldest")),
+            new(GallerySort.Name, Loc.T("Gallery.Sort.Name")),
+            new(GallerySort.Size, Loc.T("Gallery.Sort.Size")),
+        };
+        SortBox.ItemsSource = sorts;
+        SortBox.SelectedItem = sorts.First(s => Equals(s.Value, Gallery.Sort));
+        SortBox.SelectionChanged += (_, _) =>
+        {
+            if (SortBox.SelectedItem is ChoiceItem { Value: GallerySort sort }) Gallery.Sort = sort;
+            UpdateState();
+        };
+        _searchTimer.Tick += (_, _) =>
+        {
+            _searchTimer.Stop();
+            Gallery.Search = SearchBox.Text ?? "";
+            UpdateState();
+        };
+        SearchBox.TextChanged += (_, _) =>
+        {
+            _searchTimer.Stop();
+            _searchTimer.Start();
+        };
+        // Ctrl+F: to the search box.
+        KeyDown += (_, e) =>
+        {
+            if (e.Key != Avalonia.Input.Key.F || e.KeyModifiers != Avalonia.Input.KeyModifiers.Control) return;
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+        };
+        // Escape clears the search first, then (empty) does what it did.
+        SearchBox.KeyDown += (_, e) =>
+        {
+            if (e.Key != Avalonia.Input.Key.Escape || string.IsNullOrEmpty(SearchBox.Text)) return;
+            SearchBox.Text = "";
+            _searchTimer.Stop();
+            Gallery.Search = "";
+            UpdateState();
+            e.Handled = true;
+        };
+    }
 
     // ---- Toolbar ----
 

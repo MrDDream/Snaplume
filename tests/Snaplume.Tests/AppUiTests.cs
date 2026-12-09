@@ -95,6 +95,52 @@ public class AppUiTests
     }
 
     [AvaloniaFact]
+    public async Task Gallery_searches_by_name_and_sorts()
+    {
+        using var themes = new Themes();
+        using var folder = new TempFolder();
+        var png = ImageIO.EncodePng(TestImages.Solid(16, 16, Avalonia.Media.Colors.SteelBlue));
+        foreach (var name in new[] { "Shot 2.png", "Shot 10.png", "Meeting.png" }) File.WriteAllBytes(folder.File(name), png);
+        AppServices.Settings = new AppSettings { WorkspaceFolder = folder.Path };
+
+        var gallery = new CaptureGallery();
+        var window = new Window { Width = 800, Height = 600, Content = gallery };
+        window.Resources["GalleryItemWidth"] = 150.0;
+        window.Resources["GalleryThumbnailHeight"] = 96.0;
+        window.Resources["GalleryTextAlignment"] = Avalonia.Media.TextAlignment.Center;
+        try
+        {
+            window.Show();
+            gallery.Reload();
+            var list = gallery.FindControl<ListBox>("CaptureList")!;
+            List<string> Names() => ((IEnumerable<CaptureItem>)list.ItemsSource!).Select(i => Path.GetFileName(i.Path)).ToList();
+            await QuickPanelTests.WaitForAsync(() => Names().Count == 3, timeoutMs: 15000);
+
+            gallery.Sort = GallerySort.Name;
+            Assert.Equal(["Meeting.png", "Shot 2.png", "Shot 10.png"], Names());
+            Assert.Equal("name", AppServices.Settings.GallerySort);
+
+            gallery.Search = " shot ";
+            Assert.Equal(["Shot 2.png", "Shot 10.png"], Names());
+            Assert.Equal(Loc.T("Gallery.Summary.Filtered", 2, Loc.Plural(3, "Gallery.Summary.One", "Gallery.Summary.Many")), gallery.SummaryText);
+
+            gallery.Search = "nothing";
+            Assert.Empty(Names());
+            Assert.True(gallery.FindControl<Control>("EmptyHint")!.IsVisible);
+            Assert.Equal(Loc.T("Gallery.NoMatch"), gallery.FindControl<TextBlock>("EmptyTitle")!.Text);
+
+            gallery.Search = "";
+            Assert.Equal(3, Names().Count);
+            Assert.False(gallery.FindControl<Control>("EmptyHint")!.IsVisible);
+        }
+        finally
+        {
+            window.Close();
+            gallery.Detach();
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Workspace_list_switches_once_the_arrow_keys_rest_or_with_enter()
     {
         using var themes = new Themes();

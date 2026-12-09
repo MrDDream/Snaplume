@@ -41,6 +41,9 @@ public sealed class AppSettings
         _ => ".png",
     };
 
+    /// <summary>Order of the gallery: "newest", "oldest", "name" or "size" (<see cref="GalleryOrder"/>).</summary>
+    public string GallerySort { get; set; } = "newest";
+
     /// <summary>"Show the workspaces" of the quick panel: the side panel is open.</summary>
     public bool PanelWorkspacesOpen { get; set; }
 
@@ -231,6 +234,7 @@ public sealed class AppSettings
         if (FileNamePrefix is { } prefix) FileNameTemplate = global::Snaplume.Core.FileNameTemplate.FromLegacyPrefix(prefix);
         FileNamePrefix = null;
         if (string.IsNullOrWhiteSpace(FileNameTemplate)) FileNameTemplate = defaults.FileNameTemplate;
+        GallerySort = GalleryOrder.Id(GalleryOrder.FromId(GallerySort));
         ImageFormat = ImageFormat is "png" or "jpg" or "webp" ? ImageFormat : defaults.ImageFormat;
         HotkeyRegion ??= defaults.HotkeyRegion;
         HotkeyScreen ??= defaults.HotkeyScreen;
