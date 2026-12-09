@@ -123,8 +123,8 @@ public partial class SettingsWindow : Window
         SnippingCheck.IsChecked = settings.ReplaceSnippingShortcut;
 
         VersionText.Text = Loc.T("Settings.About.Version", AppVersion);
-        AuthorText.Text = ProjectLinks.AuthorName;
-        RepositoryText.Text = ProjectLinks.Repository.Replace("https://", "");
+        AuthorText.Text = Loc.T("Settings.About.CreatedBy", ProjectLinks.AuthorName);
+        ToolTip.SetTip(RepositoryButton, ProjectLinks.Repository);
         LicenseText.Text = Loc.T("Settings.About.License", ProjectLinks.CopyrightYear, ProjectLinks.AuthorName);
         AutoUpdateCheck.IsChecked = settings.CheckForUpdates;
         if (settings.LastUpdateCheckUtc != default)
@@ -382,7 +382,6 @@ public partial class SettingsWindow : Window
 
     private static string AppVersion => typeof(App).Assembly.GetName().Version?.ToString(3) ?? "";
 
-    private void OnOpenAuthor(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Author);
     private void OnOpenRepository(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Repository);
     private void OnOpenIssues(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Issues);
     private void OnOpenWebsite(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Website);
@@ -404,7 +403,10 @@ public partial class SettingsWindow : Window
             ErrorLog.Write("Copie des infos système", ex);
             copied = false;
         }
-        SystemInfoStatus.Text = Loc.T(copied ? "Settings.About.Copied" : "Settings.About.CopyFailed");
+        // Said on the button itself for a moment, so that the card keeps its size.
+        CopySystemInfoButton.Content = Loc.T(copied ? "Settings.About.Copied" : "Settings.About.CopyFailed");
+        Avalonia.Threading.DispatcherTimer.RunOnce(() => CopySystemInfoButton.Content = Loc.T("Settings.About.CopySystemInfo"),
+            TimeSpan.FromSeconds(2));
     }
 
     /// <summary>Opens a file or a URI with its default application; FileOps logs the reason of a failure.</summary>

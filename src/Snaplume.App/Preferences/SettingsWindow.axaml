@@ -653,57 +653,19 @@
                     <!-- Creator and project: links opened only on click (see ProjectLinks) -->
                     <TextBlock Classes="card-header" Text="{l:T Settings.About.ProjectHeader}" />
                     <Border Classes="card" Margin="0,0,0,14">
-                        <StackPanel>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="{l:T Settings.About.AuthorProfile}"
-                                            Classes="flat outlined" Click="OnOpenAuthor" />
-                                    <StackPanel>
-                                        <TextBlock Classes="row-title" Text="{l:T Settings.About.CreatedBy}" />
-                                        <TextBlock Name="AuthorText" Classes="row-description" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="{l:T Settings.About.ViewOnGitHub}"
-                                            Classes="flat outlined" Click="OnOpenRepository" />
-                                    <StackPanel>
-                                        <TextBlock Classes="row-title" Text="{l:T Settings.About.SourceCode}" />
-                                        <TextBlock Name="RepositoryText" Classes="row-description" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="{l:T Settings.About.OpenIssues}"
-                                            Classes="flat outlined" Click="OnOpenIssues" />
-                                    <StackPanel>
-                                        <TextBlock Classes="row-title" Text="{l:T Settings.About.ReportBug}" />
-                                        <TextBlock Classes="row-description" Text="{l:T Settings.About.ReportBugDescription}" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <Button Name="CopySystemInfoButton" DockPanel.Dock="Right" VerticalAlignment="Center"
-                                            Content="{l:T Settings.About.Copy}" Classes="flat outlined" Click="OnCopySystemInfo" />
-                                    <StackPanel>
-                                        <TextBlock Classes="row-title" Text="{l:T Settings.About.SystemInfo}" />
-                                        <TextBlock Name="SystemInfoStatus" Classes="row-description" Text="{l:T Settings.About.SystemInfoDescription}" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row last">
-                                <StackPanel>
-                                    <TextBlock Name="LicenseText" Classes="row-title" />
-                                    <WrapPanel Margin="0,8,0,0">
-                                        <Button Content="{l:T Settings.About.Website}" Classes="flat outlined" Margin="0,0,8,0" Click="OnOpenWebsite" />
-                                        <Button Content="{l:T Settings.About.ReleaseNotes}" Classes="flat outlined" Margin="0,0,8,0" Click="OnOpenReleaseNotes" />
-                                        <Button Content="{l:T Settings.About.LicenseFile}" Classes="flat outlined" Click="OnOpenLicense" />
-                                    </WrapPanel>
-                                </StackPanel>
-                            </Border>
+                        <StackPanel Margin="18,16,18,8">
+                            <TextBlock Name="AuthorText" FontWeight="SemiBold" />
+                            <TextBlock Name="LicenseText" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource MutedTextBrush}" />
+                            <WrapPanel Margin="0,12,0,0">
+                                <Button Name="RepositoryButton" Content="{l:T Settings.About.ViewOnGitHub}" Classes="flat outlined" Margin="0,0,8,8" Click="OnOpenRepository" />
+                                <Button Content="{l:T Settings.About.ReportBug}" ToolTip.Tip="{l:T Settings.About.ReportBugDescription}"
+                                        Classes="flat outlined" Margin="0,0,8,8" Click="OnOpenIssues" />
+                                <Button Name="CopySystemInfoButton" Content="{l:T Settings.About.CopySystemInfo}" ToolTip.Tip="{l:T Settings.About.SystemInfoDescription}"
+                                        Classes="flat outlined" Margin="0,0,8,8" Click="OnCopySystemInfo" />
+                                <Button Content="{l:T Settings.About.Website}" Classes="flat outlined" Margin="0,0,8,8" Click="OnOpenWebsite" />
+                                <Button Content="{l:T Settings.About.ReleaseNotes}" Classes="flat outlined" Margin="0,0,8,8" Click="OnOpenReleaseNotes" />
+                                <Button Content="{l:T Settings.About.LicenseFile}" Classes="flat outlined" Margin="0,0,8,8" Click="OnOpenLicense" />
+                            </WrapPanel>
                         </StackPanel>
                     </Border>
 
