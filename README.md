@@ -182,7 +182,7 @@ Mouse: click play / pause · double-click full screen · <kbd>Wheel</kbd> ±10 s
 ## Command line
 
 ```text
-Snaplume.exe [--tray] [--capture region|screen|all|window|repeat|text|scrolling|qr] [--delay N]
+Snaplume.exe [--tray] [--capture region|screen|all|window|repeat|text|scrolling|qr|color|pin] [--delay N]
              [--workspace name] [--record region|screen] [--duration N] [--exit]
              [--settings] [--window] [file]
 Snaplume.exe --help | --version
@@ -191,7 +191,7 @@ Snaplume.exe --help | --version
 | Option | Effect |
 |---|---|
 | `--tray` | Start quietly in the notification area. |
-| `--capture <mode>` | Capture right away: `region`, `screen`, `all` screens, active `window`, `repeat` last region, `text` (OCR), `scrolling`, `qr` code. |
+| `--capture <mode>` | Capture right away: `region`, `screen`, `all` screens, active `window`, `repeat` last region, `text` (OCR), `scrolling`, `qr` code, `color` (copies the color of a pixel), `pin` (pins a region on the screen). |
 | `--delay N` | Wait N seconds before capturing. |
 | `--workspace name` | Save into this workspace (created if needed). |
 | `--record region\|screen` | Start a video recording. |

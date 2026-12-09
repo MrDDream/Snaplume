@@ -182,7 +182,7 @@ Souris : clic lecture / pause · double-clic plein écran · <kbd>Molette</kbd> 
 ## Ligne de commande
 
 ```text
-Snaplume.exe [--tray] [--capture region|screen|all|window|repeat|text|scrolling|qr] [--delay N]
+Snaplume.exe [--tray] [--capture region|screen|all|window|repeat|text|scrolling|qr|color|pin] [--delay N]
              [--workspace nom] [--record region|screen] [--duration N] [--exit]
              [--settings] [--window] [fichier]
 Snaplume.exe --help | --version
@@ -191,7 +191,7 @@ Snaplume.exe --help | --version
 | Option | Effet |
 |---|---|
 | `--tray` | Démarre discrètement dans la zone de notification. |
-| `--capture <mode>` | Capture immédiatement : `region` (zone), `screen` (écran), `all` (tous les écrans), `window` (fenêtre active), `repeat` (dernière zone), `text` (OCR), `scrolling` (défilante), `qr` (QR code). |
+| `--capture <mode>` | Capture immédiatement : `region` (zone), `screen` (écran), `all` (tous les écrans), `window` (fenêtre active), `repeat` (dernière zone), `text` (OCR), `scrolling` (défilante), `qr` (QR code), `color` (copie la couleur d'un pixel), `pin` (épingle une zone à l'écran). |
 | `--delay N` | Attend N secondes avant la capture. |
 | `--workspace nom` | Enregistre dans cet espace de travail (créé si besoin). |
 | `--record region\|screen` | Démarre un enregistrement vidéo. |
