@@ -442,6 +442,34 @@ public sealed class EditorDocument
         CommitChange(before);
     }
 
+    /// <summary>Turns the image by a quarter turn as one undo step; the annotations follow (texts stay upright).</summary>
+    /// <exception cref="InvalidDataException">The result, margins of the effects included, would be too big.</exception>
+    public void Rotate(bool clockwise)
+    {
+        double w = BaseImage.Width, h = BaseImage.Height;
+        var (outputWidth, outputHeight) = OutputSizeOf(BaseImage.Height, BaseImage.Width, Effects);
+        ImageIO.CheckSize(outputWidth, outputHeight);
+        // Computed first: running out of memory must leave the document and its history untouched.
+        var pixels = BaseImage.Pixels.Rotated90(clockwise);
+        ApplyTransform(pixels, clockwise ? p => new Point(h - p.Y, p.X) : p => new Point(p.Y, w - p.X));
+    }
+
+    /// <summary>Mirrors the image (left-right or top-bottom) as one undo step; the annotations follow.</summary>
+    public void Flip(bool horizontal)
+    {
+        double w = BaseImage.Width, h = BaseImage.Height;
+        var pixels = BaseImage.Pixels.Flipped(horizontal);
+        ApplyTransform(pixels, horizontal ? p => new Point(w - p.X, p.Y) : p => new Point(p.X, h - p.Y));
+    }
+
+    private void ApplyTransform(PixelBuffer pixels, Func<Point, Point> map)
+    {
+        var before = BeginChange();
+        SetBaseImage(new EditorImage(pixels));
+        foreach (var annotation in Annotations) annotation.Transform(map);
+        CommitChange(before);
+    }
+
     /// <summary>Size of the output for an image of this size with these effects (margins of the shadow included).</summary>
     public static (int Width, int Height) OutputSizeOf(int width, int height, ImageEffects effects)
     {

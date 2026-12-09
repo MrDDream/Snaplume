@@ -111,7 +111,7 @@ public class CoreTests
             var keys = Keys(code);
             Assert.Empty(reference.Except(keys));
             // Beyond French, only the extra plural forms of the language ("<key>#two"...), of a key French has.
-            Assert.Empty(keys.Except(reference).Where(key => !IsExtraPluralForm(code, key, reference)));
+            Assert.DoesNotContain(keys.Except(reference), key => !IsExtraPluralForm(code, key, reference));
         }
 
         static bool IsExtraPluralForm(string code, string key, HashSet<string> reference)

@@ -262,6 +262,10 @@ public partial class EditorWindow : Window
         RedoButton.Click += (_, _) => Redo();
         ReadTextButton.Click += (_, _) => ReadText();
         ResizeButton.Click += (_, _) => _ = ResizeAsync();
+        RotateRightItem.Click += (_, _) => Transform(() => _document.Rotate(clockwise: true), RotateRightItem);
+        RotateLeftItem.Click += (_, _) => Transform(() => _document.Rotate(clockwise: false), RotateLeftItem);
+        FlipHorizontalItem.Click += (_, _) => Transform(() => _document.Flip(horizontal: true), FlipHorizontalItem);
+        FlipVerticalItem.Click += (_, _) => Transform(() => _document.Flip(horizontal: false), FlipVerticalItem);
         CropButton.Click += (_, _) => SelectTool(EditorTool.Crop);
         InsertPasteItem.Click += (_, _) => _ = PasteImageAsync();
         InsertFileItem.Click += (_, _) => _ = InsertFromFileAsync();
@@ -1338,7 +1342,7 @@ public partial class EditorWindow : Window
     private void SetBusy(bool busy)
     {
         _busy = busy;
-        foreach (var button in new Button[] { SaveButton, CopyButton, ExportButton, PrintButton, EmailButton, ReadTextButton, ResizeButton, InsertButton })
+        foreach (var button in new Button[] { SaveButton, CopyButton, ExportButton, PrintButton, EmailButton, ReadTextButton, ResizeButton, RotateButton, InsertButton })
             button.IsEnabled = !busy;
     }
 
@@ -1591,6 +1595,29 @@ public partial class EditorWindow : Window
             }
             ZoomToFit(onlyShrink: true);
             InfoText.Text = Loc.T("Editor.Resized", dialog.NewWidth, dialog.NewHeight);
+        }
+        finally
+        {
+            EndCommand();
+        }
+    }
+
+    /// <summary>Turns or mirrors the image (one undo step, see <see cref="EditorDocument.Rotate"/>).</summary>
+    private void Transform(Action change, MenuItem item)
+    {
+        if (_busy || !EndPendingEdits() || !TryBeginCommand()) return;
+        AnnotCanvas.CancelOperation();
+        try
+        {
+            change();
+            ZoomToFit(onlyShrink: true);
+            InfoText.Text = $"{item.Header} — {_document.BaseImage.Width} × {_document.BaseImage.Height} px";
+        }
+        catch (Exception ex)
+        {
+            // Mostly not enough memory for a huge image; the document is left as it was.
+            ErrorLog.Write("Rotation de l'image", ex);
+            _ = Dialogs.ShowAsync(this, Loc.T("Editor.ResizeError", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
         }
         finally
         {

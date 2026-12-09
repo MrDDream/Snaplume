@@ -1047,5 +1047,11 @@
   "Errors.ImageFailed": "Das Bild konnte nicht erstellt werden",
   "Errors.ImageMemory": "Nicht genug Speicher für ein Bild mit {0} × {1} Pixeln",
   "Errors.NoInstaller": "Kein Installationsprogramm für diese Installationsart ({0})",
-  "Errors.NotOnThisSystem": "Auf diesem System nicht verfügbar"
+  "Errors.NotOnThisSystem": "Auf diesem System nicht verfügbar",
+  "Editor.Rotate": "Drehen",
+  "Editor.RotateTip": "Bild drehen oder spiegeln (Anmerkungen folgen)",
+  "Editor.RotateRight": "Nach rechts drehen (90°)",
+  "Editor.RotateLeft": "Nach links drehen (90°)",
+  "Editor.FlipHorizontal": "Horizontal spiegeln",
+  "Editor.FlipVertical": "Vertikal spiegeln"
 }

@@ -1047,5 +1047,11 @@
   "Errors.ImageFailed": "No se pudo crear la imagen",
   "Errors.ImageMemory": "Memoria insuficiente para una imagen de {0} × {1} píxeles",
   "Errors.NoInstaller": "No hay instalador para este tipo de instalación ({0})",
-  "Errors.NotOnThisSystem": "No disponible en este sistema"
+  "Errors.NotOnThisSystem": "No disponible en este sistema",
+  "Editor.Rotate": "Girar",
+  "Editor.RotateTip": "Girar o voltear la imagen (las anotaciones la siguen)",
+  "Editor.RotateRight": "Girar a la derecha (90°)",
+  "Editor.RotateLeft": "Girar a la izquierda (90°)",
+  "Editor.FlipHorizontal": "Voltear horizontalmente",
+  "Editor.FlipVertical": "Voltear verticalmente"
 }

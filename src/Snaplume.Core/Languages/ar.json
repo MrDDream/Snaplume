@@ -1065,5 +1065,11 @@
   "Errors.ImageFailed": "تعذّر إنشاء الصورة",
   "Errors.ImageMemory": "لا توجد ذاكرة كافية لصورة بحجم {0} × {1} بكسل",
   "Errors.NoInstaller": "لا يوجد مثبّت لهذا النوع من التثبيت ({0})",
-  "Errors.NotOnThisSystem": "غير متوفر على هذا النظام"
+  "Errors.NotOnThisSystem": "غير متوفر على هذا النظام",
+  "Editor.Rotate": "تدوير",
+  "Editor.RotateTip": "تدوير الصورة أو قلبها (تتبعها التعليقات التوضيحية)",
+  "Editor.RotateRight": "تدوير لليمين (90°)",
+  "Editor.RotateLeft": "تدوير لليسار (90°)",
+  "Editor.FlipHorizontal": "قلب أفقي",
+  "Editor.FlipVertical": "قلب عمودي"
 }

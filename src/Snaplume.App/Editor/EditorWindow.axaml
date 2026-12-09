@@ -120,6 +120,21 @@
                                 <TextBlock Classes="button-label" Text="{l:T Editor.Resize}" />
                             </StackPanel>
                         </Button>
+                        <Button x:Name="RotateButton" Classes="flat" ToolTip.Tip="{l:T Editor.RotateTip}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Classes="icon" Data="{DynamicResource IconRotate}" />
+                                <TextBlock Classes="button-label" Text="{l:T Editor.Rotate}" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                    <MenuItem x:Name="RotateRightItem" Header="{l:T Editor.RotateRight}" />
+                                    <MenuItem x:Name="RotateLeftItem" Header="{l:T Editor.RotateLeft}" />
+                                    <Separator />
+                                    <MenuItem x:Name="FlipHorizontalItem" Header="{l:T Editor.FlipHorizontal}" />
+                                    <MenuItem x:Name="FlipVerticalItem" Header="{l:T Editor.FlipVertical}" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
                         <Button x:Name="CropButton" Classes="flat" ToolTip.Tip="{l:T Editor.CropTip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconCrop}" />

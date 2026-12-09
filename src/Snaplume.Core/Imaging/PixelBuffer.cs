@@ -24,6 +24,40 @@ public sealed class PixelBuffer
     public int Stride => Width * 4;
     public byte[] Pixels { get; }
 
+    /// <summary>A copy turned by a quarter turn, clockwise or not (width and height swapped).</summary>
+    public PixelBuffer Rotated90(bool clockwise)
+    {
+        var result = new PixelBuffer(Height, Width);
+        var source = MemoryMarshal.Cast<byte, uint>(Pixels.AsSpan(0, Stride * Height));
+        var target = MemoryMarshal.Cast<byte, uint>(result.Pixels.AsSpan(0, result.Stride * result.Height));
+        int w = Width, h = Height;
+        for (int y = 0; y < h; y++)
+        {
+            var row = source.Slice(y * w, w);
+            for (int x = 0; x < w; x++)
+            {
+                // Clockwise: (x, y) goes to (h - 1 - y, x); counterclockwise: to (y, w - 1 - x). The new width is h.
+                int tx = clockwise ? h - 1 - y : y, ty = clockwise ? x : w - 1 - x;
+                target[ty * h + tx] = row[x];
+            }
+        }
+        return result;
+    }
+
+    /// <summary>A mirrored copy: left and right swapped (horizontal) or top and bottom (vertical).</summary>
+    public PixelBuffer Flipped(bool horizontal)
+    {
+        var result = new PixelBuffer(Width, Height);
+        for (int y = 0; y < Height; y++)
+        {
+            var row = Pixels.AsSpan(y * Stride, Stride);
+            var target = result.Pixels.AsSpan((horizontal ? y : Height - 1 - y) * Stride, Stride);
+            row.CopyTo(target);
+            if (horizontal) MemoryMarshal.Cast<byte, uint>(target).Reverse();
+        }
+        return result;
+    }
+
     /// <summary>True when every pixel has an alpha of 255 (no transparency to keep or to composite).</summary>
     public bool IsOpaque()
     {

@@ -43,6 +43,39 @@ public class EditorWindowTests
         canvas.TranslatePoint(new Point(x, y), window) ?? throw new InvalidOperationException("Canvas not laid out");
 
     [AvaloniaFact]
+    public void Rotate_menu_turns_the_image_and_its_annotations()
+    {
+        var (window, canvas, folder) = Open(400, 260);
+        using (folder)
+        {
+            var document = canvas.Document!;
+            document.Annotations.Add(new RectangleAnnotation { Start = new(20, 30), End = new(120, 90) });
+            var button = window.FindControl<Button>("RotateButton")!;
+            button.Flyout!.ShowAt(button);
+            Dispatcher.UIThread.RunJobs();
+            // Kept with the test results to look at the layout; never committed.
+            ImageIO.Save(AvaloniaImages.ToPixelBuffer(window.CaptureRenderedFrame()!), Path.Combine(AppContext.BaseDirectory, "editor-rotate-menu.png"));
+            button.Flyout.Hide();
+
+            window.FindControl<MenuItem>("RotateRightItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal((260, 400), (document.BaseImage.Width, document.BaseImage.Height));
+            Assert.Equal(260, canvas.Bounds.Width);
+            Assert.Equal(new Point(230, 20), ((RectangleAnnotation)document.Annotations[0]).Start);
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            // The backdrop (and the white page under it) follows the new size, without effects too.
+            Assert.Equal(new Size(260, 400), window.FindControl<EffectsBackdrop>("Backdrop")!.Bounds.Size);
+            ImageIO.Save(AvaloniaImages.ToPixelBuffer(window.CaptureRenderedFrame()!), Path.Combine(AppContext.BaseDirectory, "editor-rotated.png"));
+
+            window.FindControl<MenuItem>("FlipVerticalItem")!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new Point(230, 380), ((RectangleAnnotation)document.Annotations[0]).Start);
+            window.Close();
+        }
+    }
+
+    [AvaloniaFact]
     public void Window_lays_out_and_shows_the_capture()
     {
         var (window, canvas, folder) = Open();
