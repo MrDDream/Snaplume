@@ -79,6 +79,14 @@ public partial class WorkspaceWindow : CaptureHostWindow
     /// <summary>Typing waits for a pause before filtering (each change rebuilds the list).</summary>
     private readonly DispatcherTimer _searchTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
 
+    /// <summary>Size of the gallery items of this window (the quick panel keeps its own, small).</summary>
+    private void ApplyThumbnailSize(GalleryThumbnailSize size)
+    {
+        var (width, height) = GalleryOrder.Dimensions(size);
+        Resources["GalleryItemWidth"] = width;
+        Resources["GalleryThumbnailHeight"] = height;
+    }
+
     private void SetUpSearchAndSort()
     {
         var sorts = new List<ChoiceItem>
@@ -88,6 +96,41 @@ public partial class WorkspaceWindow : CaptureHostWindow
             new(GallerySort.Name, Loc.T("Gallery.Sort.Name")),
             new(GallerySort.Size, Loc.T("Gallery.Sort.Size")),
         };
+        var filters = new List<ChoiceItem>
+        {
+            new(GalleryFilter.All, Loc.T("Gallery.Filter.All")),
+            new(GalleryFilter.Images, Loc.T("Gallery.Filter.Images")),
+            new(GalleryFilter.Videos, Loc.T("Gallery.Filter.Videos")),
+            new(GalleryFilter.Favorites, Loc.T("Gallery.Filter.Favorites")),
+        };
+        FilterBox.ItemsSource = filters;
+        FilterBox.SelectedItem = filters.First(f => Equals(f.Value, Gallery.Filter));
+        FilterBox.SelectionChanged += (_, _) =>
+        {
+            if (FilterBox.SelectedItem is ChoiceItem { Value: GalleryFilter filter }) Gallery.Filter = filter;
+            UpdateState();
+        };
+
+        var sizes = new List<ChoiceItem>
+        {
+            new(GalleryThumbnailSize.Small, Loc.T("Gallery.Size.Small")),
+            new(GalleryThumbnailSize.Medium, Loc.T("Gallery.Size.Medium")),
+            new(GalleryThumbnailSize.Large, Loc.T("Gallery.Size.Large")),
+        };
+        var size = GalleryOrder.SizeFromId(AppServices.Settings.GalleryThumbnailSize);
+        ApplyThumbnailSize(size);
+        SizeBox.ItemsSource = sizes;
+        SizeBox.SelectedItem = sizes.First(s => Equals(s.Value, size));
+        SizeBox.SelectionChanged += (_, _) =>
+        {
+            if (SizeBox.SelectedItem is not ChoiceItem { Value: GalleryThumbnailSize chosen }) return;
+            ApplyThumbnailSize(chosen);
+            Gallery.ReloadThumbnails();
+            var settings = AppServices.Settings;
+            settings.GalleryThumbnailSize = GalleryOrder.Id(chosen);
+            settings.TrySave();
+        };
+
         SortBox.ItemsSource = sorts;
         SortBox.SelectedItem = sorts.First(s => Equals(s.Value, Gallery.Sort));
         SortBox.SelectionChanged += (_, _) =>

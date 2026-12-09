@@ -62,6 +62,12 @@ public partial class CaptureGallery : UserControl
     private List<FileEntry> _files = new();
     private bool _unavailable;
     private string _search = "";
+    private GalleryFilter _filter = GalleryFilter.All;
+    /// <summary>File names of the favorite captures of the folder, read with it.</summary>
+    private HashSet<string> _favorites = new(PathRules.Comparer);
+
+    /// <summary>A gallery changed favorites in a folder: the others showing it read it again.</summary>
+    private static event Action<CaptureGallery, string>? FavoritesChanged;
     private GallerySort _sort = GalleryOrder.FromId(AppServices.Settings.GallerySort);
 
     /// <summary>Selection or item count changed.</summary>
@@ -108,6 +114,7 @@ public partial class CaptureGallery : UserControl
         {
             captures.CaptureSaved += OnCaptureSaved;
             Workspaces.Changed += OnWorkspacesChanged;
+            FavoritesChanged += OnFavoritesChanged;
             _attached = true;
             Reload();
         }
@@ -145,6 +152,18 @@ public partial class CaptureGallery : UserControl
         }
     }
 
+    /// <summary>Only the images, the videos or the favorites are shown (for the session).</summary>
+    public GalleryFilter Filter
+    {
+        get => _filter;
+        set
+        {
+            if (value == _filter) return;
+            _filter = value;
+            if (!_refreshPending) Apply(_files, _unavailable);
+        }
+    }
+
     /// <summary>Order of the captures, remembered in the settings.</summary>
     public GallerySort Sort
     {
@@ -166,7 +185,7 @@ public partial class CaptureGallery : UserControl
     {
         get
         {
-            var text = _search.Length > 0 && _files.Count > 0
+            var text = (_search.Length > 0 || _filter != GalleryFilter.All) && _files.Count > 0
                 ? Loc.T("Gallery.Summary.Filtered", _items.Count, Loc.Plural(_files.Count, "Gallery.Summary.One", "Gallery.Summary.Many"))
                 : Loc.Plural(_items.Count, "Gallery.Summary.One", "Gallery.Summary.Many");
             if (SelectedCount > 1) text = Loc.T("Gallery.Summary.Selected", text, SelectedCount);
@@ -206,6 +225,7 @@ public partial class CaptureGallery : UserControl
     {
         if (_attached && Avalonia.Application.Current is App { Captures: { } captures }) captures.CaptureSaved -= OnCaptureSaved;
         Workspaces.Changed -= OnWorkspacesChanged;
+        FavoritesChanged -= OnFavoritesChanged;
         _attached = false;
         _refreshTimer.Stop();
         _watcherRestartTimer.Stop();
@@ -221,6 +241,11 @@ public partial class CaptureGallery : UserControl
         _pendingSelection = path;
         Refresh();
     });
+
+    private void OnFavoritesChanged(CaptureGallery source, string folder)
+    {
+        if (source != this && PathRules.SamePath(folder, _folder)) ScheduleRefresh();
+    }
 
     private void OnWorkspacesChanged()
     {
@@ -335,27 +360,44 @@ public partial class CaptureGallery : UserControl
         int run = ++_refreshRun;
         var folder = _folder;
         List<FileEntry> files;
+        HashSet<string> favorites;
         bool unavailable = false;
         try
         {
-            files = await Task.Run(() => ReadFolder(folder));
+            (files, favorites) = await Task.Run(() => (ReadFolder(folder), ReadFavorites(folder)));
         }
         catch (Exception ex)
         {
             // Network folder lost, access denied...: show it empty rather than failing.
             ErrorLog.Write($"Lecture du dossier {folder}", ex);
             files = new List<FileEntry>();
+            favorites = new HashSet<string>(PathRules.Comparer);
             unavailable = true;
         }
         // A newer refresh is on its way, or the gallery shows another folder now: this reading is never applied.
         if (run != _refreshRun || !PathRules.SamePath(folder, _folder)) return;
         try
         {
+            _favorites = favorites;
             Apply(files, unavailable);
         }
         catch (Exception ex)
         {
             ErrorLog.Write($"Affichage du dossier {folder}", ex);
+        }
+    }
+
+    /// <summary>The favorites of the folder; none rather than an error (the captures matter more).</summary>
+    private static HashSet<string> ReadFavorites(string folder)
+    {
+        try
+        {
+            return SidecarFiles.FavoritesIn(folder);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write($"Favoris du dossier {folder}", ex);
+            return new HashSet<string>(PathRules.Comparer);
         }
     }
 
@@ -392,6 +434,7 @@ public partial class CaptureGallery : UserControl
                 item.ThumbnailCurrent = false;
                 if (_loading.Remove(item, out var outdated)) outdated.Cancel();
             }
+            item.IsFavorite = _favorites.Contains(Path.GetFileName(file.Path));
             all.Add(item);
         }
         // The captures the search leaves out keep their thumbnails, for when it is cleared.
@@ -405,7 +448,8 @@ public partial class CaptureGallery : UserControl
             }
         }
 
-        var items = GalleryOrder.Arrange(files, f => f.Path, f => f.CreatedUtc, f => f.Length, _search, _sort)
+        var items = GalleryOrder.Arrange(files, f => f.Path, f => f.CreatedUtc, f => f.Length, _search, _sort,
+                _filter, f => _cache[f.Path].IsFavorite)
             .Select(f => _cache[f.Path])
             .ToList();
         Synchronize(items);
@@ -442,8 +486,11 @@ public partial class CaptureGallery : UserControl
         EmptyHint.IsVisible = _items.Count == 0;
         if (_items.Count == 0 && files.Count > 0)
         {
-            EmptyTitle.Text = Loc.T("Gallery.NoMatch");
-            EmptyHintText.Text = Loc.T("Gallery.NoMatchHint");
+            // Without search, only the filter leaves them out.
+            bool byFilter = _search.Length == 0 && _filter != GalleryFilter.All;
+            EmptyTitle.Text = Loc.T(byFilter && _filter == GalleryFilter.Favorites ? "Gallery.NoFavorite" : "Gallery.NoMatch");
+            EmptyHintText.Text = Loc.T(!byFilter ? "Gallery.NoMatchHint"
+                : _filter == GalleryFilter.Favorites ? "Gallery.NoFavoriteHint" : "Gallery.NoMatchFilterHint");
         }
         else if (unavailable)
         {
@@ -589,6 +636,18 @@ public partial class CaptureGallery : UserControl
         if (!cancellation.IsCancellationRequested && item.Modified == modified && _cache.ContainsKey(item.Path)) QueueThumbnailPass();
     }
 
+    /// <summary>The thumbnails are read again at the new size (the current ones stay shown meanwhile).</summary>
+    public void ReloadThumbnails()
+    {
+        foreach (var item in _cache.Values)
+        {
+            item.ThumbnailCurrent = false;
+            item.ThumbnailFailures = 0;
+            if (_loading.Remove(item, out var loading)) loading.Cancel();
+        }
+        QueueThumbnailPass();
+    }
+
     /// <summary>Size of the thumbnail area in device pixels.</summary>
     private (int Width, int Height) ThumbnailBox()
     {
@@ -652,6 +711,34 @@ public partial class CaptureGallery : UserControl
     }
 
     private const int MaxPinnedAtOnce = 8;
+
+    private void OnToggleFavorite(object? sender, RoutedEventArgs e) => ToggleFavoriteOfSelection();
+
+    /// <summary>Marks the selected captures as favorites, or unmarks them when they all are.</summary>
+    public void ToggleFavoriteOfSelection()
+    {
+        var items = SelectedItems.ToList();
+        if (items.Count == 0) return;
+        bool favorite = !items.All(i => i.IsFavorite);
+        try
+        {
+            foreach (var item in items)
+            {
+                SidecarFiles.SetFavorite(item.Path, favorite);
+                item.IsFavorite = favorite;
+                if (favorite) _favorites.Add(item.Name);
+                else _favorites.Remove(item.Name);
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Favoris", ex);
+            Message?.Invoke(Loc.T("Gallery.Favorite.Failed"));
+        }
+        // Unmarked captures leave the favorites shown.
+        if (_filter == GalleryFilter.Favorites) Apply(_files, _unavailable);
+        FavoritesChanged?.Invoke(this, _folder);
+    }
 
     /// <summary>"Create a document" dialog with the selected images.</summary>
     public void CreateDocumentFromSelection()
@@ -855,6 +942,7 @@ public partial class CaptureGallery : UserControl
                 var (basePath, jsonPath) = SidecarFiles.PathsOf(path);
                 sidecars.Add(basePath);
                 sidecars.Add(jsonPath);
+                sidecars.Add(SidecarFiles.FavoritePath(path));
             }
             catch (Exception ex)
             {
@@ -918,6 +1006,8 @@ public partial class CaptureGallery : UserControl
         bool hasImage = SelectedPaths.Any(ImageIO.IsImage);
         ReadTextMenu.IsEnabled = ReadQrMenu.IsEnabled = PinMenu.IsEnabled = CreateDocumentMenu.IsEnabled = PrintMenu.IsEnabled = hasImage;
         EmailMenu.IsEnabled = SelectedCount > 0;
+        FavoriteMenu.IsEnabled = SelectedCount > 0;
+        FavoriteMenu.Header = Loc.T(SelectedCount > 0 && SelectedItems.All(i => i.IsFavorite) ? "Gallery.Menu.Unfavorite" : "Gallery.Menu.Favorite");
     }
 
     /// <summary>True when the capture is open in an editor or in the video player.</summary>
@@ -950,6 +1040,7 @@ public partial class CaptureGallery : UserControl
             case Key.F2: RenameSelection(); break;
             case Key.C when e.KeyModifiers == KeyModifiers.Control: CopySelection(); break;
             case Key.P when e.KeyModifiers == KeyModifiers.Control: PrintSelection(); break;
+            case Key.D when e.KeyModifiers == KeyModifiers.Control: ToggleFavoriteOfSelection(); break;
             default: return;
         }
         e.Handled = true;

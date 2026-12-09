@@ -1206,5 +1206,20 @@
   "Redact.Found.One": "أُخفيت منطقة واحدة. هذا اقتراح: تحقّق من الصورة، فقد يفوت التعرّف على النص بعض النص أو يقرأه خطأً. Ctrl+Z يزيلها.",
   "Redact.Found.Many": "أُخفيت {0} منطقة. هذه اقتراحات: تحقّق من الصورة، فقد يفوت التعرّف على النص بعض النص أو يقرأه خطأً. Ctrl+Z يزيلها.",
   "Redact.Found.Many#two": "أُخفيت منطقتان. هذه اقتراحات: تحقّق من الصورة، فقد يفوت التعرّف على النص بعض النص أو يقرأه خطأً. Ctrl+Z يزيلهما.",
-  "Redact.Found.Many#few": "أُخفيت {0} مناطق. هذه اقتراحات: تحقّق من الصورة، فقد يفوت التعرّف على النص بعض النص أو يقرأه خطأً. Ctrl+Z يزيلها."
+  "Redact.Found.Many#few": "أُخفيت {0} مناطق. هذه اقتراحات: تحقّق من الصورة، فقد يفوت التعرّف على النص بعض النص أو يقرأه خطأً. Ctrl+Z يزيلها.",
+  "Gallery.Menu.Favorite": "إضافة إلى المفضلة",
+  "Gallery.Menu.Unfavorite": "إزالة من المفضلة",
+  "Gallery.Favorite.Failed": "تعذّر تغيير المفضلة",
+  "Gallery.FilterTip": "اللقطات المعروضة",
+  "Gallery.Filter.All": "الكل",
+  "Gallery.Filter.Images": "الصور",
+  "Gallery.Filter.Videos": "الفيديوهات",
+  "Gallery.Filter.Favorites": "المفضلة",
+  "Gallery.SizeTip": "حجم الصور المصغّرة",
+  "Gallery.Size.Small": "صغيرة",
+  "Gallery.Size.Medium": "متوسطة",
+  "Gallery.Size.Large": "كبيرة",
+  "Gallery.NoFavorite": "لا توجد لقطات مفضلة",
+  "Gallery.NoFavoriteHint": "يضيف Ctrl+D اللقطة المحددة إلى المفضلة (وكذلك من قائمة النقر بزر الماوس الأيمن).",
+  "Gallery.NoMatchFilterHint": "اختر «الكل» لعرض جميع اللقطات."
 }

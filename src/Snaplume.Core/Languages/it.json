@@ -1186,5 +1186,20 @@
   "Redact.NothingFound": "Nessun indirizzo e-mail, numero di carta, IBAN o numero di telefono trovato. Il riconoscimento del testo può non vederne alcuni: controlla l'immagine.",
   "Redact.AlreadyHidden": "I dati sensibili trovati sono già nascosti.",
   "Redact.Found.One": "{0} area nascosta. È un suggerimento: controlla l'immagine, il riconoscimento del testo può non vedere o leggere male del testo. Ctrl+Z la rimuove.",
-  "Redact.Found.Many": "{0} aree nascoste. Sono suggerimenti: controlla l'immagine, il riconoscimento del testo può non vedere o leggere male del testo. Ctrl+Z le rimuove."
+  "Redact.Found.Many": "{0} aree nascoste. Sono suggerimenti: controlla l'immagine, il riconoscimento del testo può non vedere o leggere male del testo. Ctrl+Z le rimuove.",
+  "Gallery.Menu.Favorite": "Aggiungi ai preferiti",
+  "Gallery.Menu.Unfavorite": "Rimuovi dai preferiti",
+  "Gallery.Favorite.Failed": "Impossibile modificare i preferiti",
+  "Gallery.FilterTip": "Acquisizioni mostrate",
+  "Gallery.Filter.All": "Tutto",
+  "Gallery.Filter.Images": "Immagini",
+  "Gallery.Filter.Videos": "Video",
+  "Gallery.Filter.Favorites": "Preferiti",
+  "Gallery.SizeTip": "Dimensione delle miniature",
+  "Gallery.Size.Small": "Piccole",
+  "Gallery.Size.Medium": "Medie",
+  "Gallery.Size.Large": "Grandi",
+  "Gallery.NoFavorite": "Nessuna acquisizione preferita",
+  "Gallery.NoFavoriteHint": "Ctrl+D aggiunge l'acquisizione selezionata ai preferiti (anche nel menu del clic destro).",
+  "Gallery.NoMatchFilterHint": "Scegli «Tutto» per mostrare tutte le acquisizioni."
 }

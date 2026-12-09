@@ -139,11 +139,17 @@
             </DockPanel>
         </Border>
 
-        <!-- Search by name and order of the captures -->
+        <!-- Search by name, kind of capture, order and size of the thumbnails -->
         <Border DockPanel.Dock="Top" Background="{DynamicResource GalleryBackgroundBrush}" Padding="12,10,12,2">
             <DockPanel>
+                <ComboBox Name="SizeBox" DockPanel.Dock="Right" MinWidth="110" Margin="8,0,0,0" ToolTip.Tip="{l:T Gallery.SizeTip}"
+                          AutomationProperties.Name="{l:T Gallery.SizeTip}"
+                          DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}" />
                 <ComboBox Name="SortBox" DockPanel.Dock="Right" MinWidth="170" Margin="8,0,0,0" ToolTip.Tip="{l:T Gallery.SortTip}"
                           AutomationProperties.Name="{l:T Gallery.SortTip}"
+                          DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}" />
+                <ComboBox Name="FilterBox" DockPanel.Dock="Right" MinWidth="120" Margin="8,0,0,0" ToolTip.Tip="{l:T Gallery.FilterTip}"
+                          AutomationProperties.Name="{l:T Gallery.FilterTip}"
                           DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}" />
                 <TextBox Name="SearchBox" MaxWidth="320" HorizontalAlignment="Left" MinWidth="220" PlaceholderText="{l:T Gallery.SearchWatermark}"
                          AutomationProperties.Name="{l:T Gallery.SearchWatermark}" VerticalContentAlignment="Center">

@@ -12,6 +12,23 @@ public enum GallerySort
     Size,
 }
 
+/// <summary>Which captures the gallery shows (for the session only).</summary>
+public enum GalleryFilter
+{
+    All,
+    Images,
+    Videos,
+    Favorites,
+}
+
+/// <summary>Size of the gallery thumbnails (<see cref="AppSettings.GalleryThumbnailSize"/>).</summary>
+public enum GalleryThumbnailSize
+{
+    Small,
+    Medium,
+    Large,
+}
+
 /// <summary>Search and order of the gallery, apart from its display.</summary>
 public static class GalleryOrder
 {
@@ -23,17 +40,38 @@ public static class GalleryOrder
     public static GallerySort FromId(string? id) =>
         Enum.TryParse<GallerySort>(id, ignoreCase: true, out var sort) && Enum.IsDefined(sort) ? sort : GallerySort.Newest;
 
+    public static string Id(GalleryThumbnailSize size) => size.ToString().ToLowerInvariant();
+
+    public static GalleryThumbnailSize SizeFromId(string? id) =>
+        Enum.TryParse<GalleryThumbnailSize>(id, ignoreCase: true, out var size) && Enum.IsDefined(size) ? size : GalleryThumbnailSize.Medium;
+
+    /// <summary>Width of a gallery item and height of its thumbnail, in device-independent pixels.</summary>
+    public static (double ItemWidth, double ThumbnailHeight) Dimensions(GalleryThumbnailSize size) => size switch
+    {
+        GalleryThumbnailSize.Small => (150, 96),
+        GalleryThumbnailSize.Large => (280, 182),
+        _ => (200, 130),
+    };
+
     /// <summary>
-    /// The items whose file name contains every word of <paramref name="search"/> (case and accents ignored), in the
-    /// <paramref name="sort"/> order; equal items keep the file name order, so the list never jumps.
+    /// The items whose file name contains every word of <paramref name="search"/> (case and accents ignored) and that
+    /// pass the <paramref name="filter"/>, in the <paramref name="sort"/> order; equal items keep the file name order, so
+    /// the list never jumps.
     /// </summary>
     public static List<T> Arrange<T>(IEnumerable<T> items, Func<T, string> path, Func<T, DateTime> created, Func<T, long> size,
-        string? search, GallerySort sort)
+        string? search, GallerySort sort, GalleryFilter filter = GalleryFilter.All, Func<T, bool>? favorite = null)
     {
         var words = (search ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var compare = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
         const System.Globalization.CompareOptions loose =
             System.Globalization.CompareOptions.IgnoreCase | System.Globalization.CompareOptions.IgnoreNonSpace;
+        items = filter switch
+        {
+            GalleryFilter.Images => items.Where(i => !Imaging.ImageIO.IsVideo(path(i))),
+            GalleryFilter.Videos => items.Where(i => Imaging.ImageIO.IsVideo(path(i))),
+            GalleryFilter.Favorites => items.Where(i => favorite?.Invoke(i) == true),
+            _ => items,
+        };
         var kept = words.Length == 0
             ? items
             : items.Where(i =>

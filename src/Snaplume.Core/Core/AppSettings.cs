@@ -44,6 +44,9 @@ public sealed class AppSettings
     /// <summary>Order of the gallery: "newest", "oldest", "name" or "size" (<see cref="GalleryOrder"/>).</summary>
     public string GallerySort { get; set; } = "newest";
 
+    /// <summary>Thumbnails of the workspaces window: "small", "medium" or "large" (the quick panel keeps small ones).</summary>
+    public string GalleryThumbnailSize { get; set; } = "medium";
+
     /// <summary>"Show the workspaces" of the quick panel: the side panel is open.</summary>
     public bool PanelWorkspacesOpen { get; set; }
 
@@ -281,6 +284,7 @@ public sealed class AppSettings
         FileNamePrefix = null;
         if (string.IsNullOrWhiteSpace(FileNameTemplate)) FileNameTemplate = defaults.FileNameTemplate;
         GallerySort = GalleryOrder.Id(GalleryOrder.FromId(GallerySort));
+        GalleryThumbnailSize = GalleryOrder.Id(GalleryOrder.SizeFromId(GalleryThumbnailSize));
         ImageFormat = ImageFormat is "png" or "jpg" or "webp" ? ImageFormat : defaults.ImageFormat;
         HotkeyRegion ??= defaults.HotkeyRegion;
         HotkeyScreen ??= defaults.HotkeyScreen;

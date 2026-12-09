@@ -1186,5 +1186,20 @@
   "Redact.NothingFound": "Aucune adresse e-mail, aucun numéro de carte, IBAN ou numéro de téléphone trouvé. La reconnaissance de texte peut en manquer : vérifiez l'image.",
   "Redact.AlreadyHidden": "Les données sensibles trouvées sont déjà masquées.",
   "Redact.Found.One": "{0} zone masquée. C'est une suggestion : vérifiez l'image, la reconnaissance de texte peut manquer ou mal lire du texte. Ctrl+Z la retire.",
-  "Redact.Found.Many": "{0} zones masquées. Ce sont des suggestions : vérifiez l'image, la reconnaissance de texte peut manquer ou mal lire du texte. Ctrl+Z les retire."
+  "Redact.Found.Many": "{0} zones masquées. Ce sont des suggestions : vérifiez l'image, la reconnaissance de texte peut manquer ou mal lire du texte. Ctrl+Z les retire.",
+  "Gallery.Menu.Favorite": "Ajouter aux favoris",
+  "Gallery.Menu.Unfavorite": "Retirer des favoris",
+  "Gallery.Favorite.Failed": "Impossible de modifier les favoris",
+  "Gallery.FilterTip": "Captures affichées",
+  "Gallery.Filter.All": "Tout",
+  "Gallery.Filter.Images": "Images",
+  "Gallery.Filter.Videos": "Vidéos",
+  "Gallery.Filter.Favorites": "Favoris",
+  "Gallery.SizeTip": "Taille des vignettes",
+  "Gallery.Size.Small": "Petites",
+  "Gallery.Size.Medium": "Moyennes",
+  "Gallery.Size.Large": "Grandes",
+  "Gallery.NoFavorite": "Aucune capture favorite",
+  "Gallery.NoFavoriteHint": "Ctrl+D ajoute la capture sélectionnée aux favoris (aussi dans le menu du clic droit).",
+  "Gallery.NoMatchFilterHint": "Choisissez « Tout » pour afficher toutes les captures."
 }

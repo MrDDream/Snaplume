@@ -1186,5 +1186,20 @@
   "Redact.NothingFound": "No e-mail address, card number, IBAN or phone number was found. Text recognition can miss some: check the image.",
   "Redact.AlreadyHidden": "The sensitive data found is already hidden.",
   "Redact.Found.One": "{0} area hidden. It is a suggestion: check the image, text recognition can miss or misread some text. Ctrl+Z removes it.",
-  "Redact.Found.Many": "{0} areas hidden. They are suggestions: check the image, text recognition can miss or misread some text. Ctrl+Z removes them."
+  "Redact.Found.Many": "{0} areas hidden. They are suggestions: check the image, text recognition can miss or misread some text. Ctrl+Z removes them.",
+  "Gallery.Menu.Favorite": "Add to favorites",
+  "Gallery.Menu.Unfavorite": "Remove from favorites",
+  "Gallery.Favorite.Failed": "Could not change the favorites",
+  "Gallery.FilterTip": "Screenshots shown",
+  "Gallery.Filter.All": "All",
+  "Gallery.Filter.Images": "Images",
+  "Gallery.Filter.Videos": "Videos",
+  "Gallery.Filter.Favorites": "Favorites",
+  "Gallery.SizeTip": "Size of the thumbnails",
+  "Gallery.Size.Small": "Small",
+  "Gallery.Size.Medium": "Medium",
+  "Gallery.Size.Large": "Large",
+  "Gallery.NoFavorite": "No favorite screenshot",
+  "Gallery.NoFavoriteHint": "Ctrl+D adds the selected screenshot to the favorites (right-click menu too).",
+  "Gallery.NoMatchFilterHint": "Choose \"All\" to show every screenshot."
 }

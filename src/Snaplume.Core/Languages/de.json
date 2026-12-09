@@ -1186,5 +1186,20 @@
   "Redact.NothingFound": "Keine E-Mail-Adresse, Kartennummer, IBAN oder Telefonnummer gefunden. Die Texterkennung kann etwas übersehen: Prüfen Sie das Bild.",
   "Redact.AlreadyHidden": "Die gefundenen sensiblen Daten sind bereits verborgen.",
   "Redact.Found.One": "{0} Bereich verborgen. Das ist ein Vorschlag: Prüfen Sie das Bild, die Texterkennung kann Text übersehen oder falsch lesen. Strg+Z entfernt ihn.",
-  "Redact.Found.Many": "{0} Bereiche verborgen. Das sind Vorschläge: Prüfen Sie das Bild, die Texterkennung kann Text übersehen oder falsch lesen. Strg+Z entfernt sie."
+  "Redact.Found.Many": "{0} Bereiche verborgen. Das sind Vorschläge: Prüfen Sie das Bild, die Texterkennung kann Text übersehen oder falsch lesen. Strg+Z entfernt sie.",
+  "Gallery.Menu.Favorite": "Zu Favoriten hinzufügen",
+  "Gallery.Menu.Unfavorite": "Aus Favoriten entfernen",
+  "Gallery.Favorite.Failed": "Favoriten konnten nicht geändert werden",
+  "Gallery.FilterTip": "Angezeigte Aufnahmen",
+  "Gallery.Filter.All": "Alle",
+  "Gallery.Filter.Images": "Bilder",
+  "Gallery.Filter.Videos": "Videos",
+  "Gallery.Filter.Favorites": "Favoriten",
+  "Gallery.SizeTip": "Größe der Miniaturen",
+  "Gallery.Size.Small": "Klein",
+  "Gallery.Size.Medium": "Mittel",
+  "Gallery.Size.Large": "Groß",
+  "Gallery.NoFavorite": "Keine Favoriten",
+  "Gallery.NoFavoriteHint": "Strg+D fügt die ausgewählte Aufnahme zu den Favoriten hinzu (auch im Kontextmenü).",
+  "Gallery.NoMatchFilterHint": "Wählen Sie „Alle“, um alle Aufnahmen anzuzeigen."
 }
