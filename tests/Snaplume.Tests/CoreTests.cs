@@ -82,11 +82,11 @@ public class CoreTests
     [Fact]
     public void Project_links_point_to_the_project_over_https()
     {
-        foreach (var link in new[] { ProjectLinks.Author, ProjectLinks.Repository, ProjectLinks.Issues, ProjectLinks.License, ProjectLinks.Website })
+        foreach (var link in new[] { ProjectLinks.Repository, ProjectLinks.Issues, ProjectLinks.License })
         {
             var uri = new Uri(link);
             Assert.Equal("https", uri.Scheme);
-            Assert.True(link.StartsWith("https://github.com/MrDDream", StringComparison.Ordinal) || uri.Host == "mrddream.github.io", link);
+            Assert.StartsWith("https://github.com/MrDDream", link);
         }
         Assert.StartsWith(ProjectLinks.Repository + "/", UpdateChecker.ReleasesPage);
     }

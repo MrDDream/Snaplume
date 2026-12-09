@@ -124,7 +124,7 @@ public partial class SettingsWindow : Window
 
         VersionText.Text = Loc.T("Settings.About.Version", AppVersion);
         AuthorText.Text = Loc.T("Settings.About.CreatedBy", ProjectLinks.AuthorName);
-        ToolTip.SetTip(RepositoryButton, ProjectLinks.Repository);
+        ToolTip.SetTip(RepositoryButton, Loc.T("Settings.About.ViewOnGitHub") + "\n" + ProjectLinks.Repository.Replace("https://", ""));
         LicenseText.Text = Loc.T("Settings.About.License", ProjectLinks.CopyrightYear, ProjectLinks.AuthorName);
         AutoUpdateCheck.IsChecked = settings.CheckForUpdates;
         if (settings.LastUpdateCheckUtc != default)
@@ -384,8 +384,6 @@ public partial class SettingsWindow : Window
 
     private void OnOpenRepository(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Repository);
     private void OnOpenIssues(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Issues);
-    private void OnOpenWebsite(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.Website);
-    private void OnOpenReleaseNotes(object? sender, RoutedEventArgs e) => OpenOrWarn(UpdateChecker.ReleasesPage);
     private void OnOpenLicense(object? sender, RoutedEventArgs e) => OpenOrWarn(ProjectLinks.License);
 
     /// <summary>Copies what a bug report needs (version, system, session, language), ready to paste into an issue.</summary>

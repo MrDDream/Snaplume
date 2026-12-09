@@ -95,6 +95,8 @@
 
     <!-- Settings navigation: keyboard and information -->
     <StreamGeometry x:Key="IconKeyboard">M3,7 H21 V17 H3 Z M6,10 H7 M10,10 H11 M14,10 H15 M18,10 H18.5 M7,14 H17</StreamGeometry>
+    <!-- GitHub mark (filled, not a line icon), as on the website -->
+    <StreamGeometry x:Key="IconGitHub">M 12 0.5 a 11.5 11.5 0 0 0 -3.64 22.41 c 0.58 0.1 0.79 -0.25 0.79 -0.56 v -2 c -3.2 0.7 -3.88 -1.37 -3.88 -1.37 -0.52 -1.33 -1.28 -1.69 -1.28 -1.69 -1.05 -0.71 0.08 -0.7 0.08 -0.7 1.16 0.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36 0.96 0.1 -0.75 0.4 -1.26 0.73 -1.55 -2.55 -0.29 -5.24 -1.28 -5.24 -5.69 0 -1.26 0.45 -2.28 1.19 -3.09 -0.12 -0.29 -0.52 -1.46 0.11 -3.05 0 0 0.97 -0.31 3.17 1.18 a 10.9 10.9 0 0 1 5.77 0 c 2.2 -1.49 3.17 -1.18 3.17 -1.18 0.63 1.59 0.23 2.76 0.11 3.05 0.74 0.81 1.19 1.83 1.19 3.09 0 4.42 -2.69 5.39 -5.26 5.68 0.41 0.36 0.78 1.06 0.78 2.14 v 3.17 c 0 0.31 0.21 0.67 0.8 0.56 A 11.5 11.5 0 0 0 12 0.5 Z</StreamGeometry>
     <StreamGeometry x:Key="IconInfo">M12,3 A9,9 0 1 1 11.99,3 Z M12,11 V17 M12,7.5 V8</StreamGeometry>
     <!-- Drop-down chevron (menus of the quick panel), 9x5 -->
     <StreamGeometry x:Key="IconChevronDown">M0,0 L4.5,4.5 L9,0</StreamGeometry>

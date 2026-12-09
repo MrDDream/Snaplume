@@ -151,8 +151,6 @@
   "Settings.About.Copied": "Copié ✓",
   "Settings.About.CopyFailed": "Échec de la copie",
   "Settings.About.License": "Licence MIT — © {0} {1} et les contributeurs de Snaplume",
-  "Settings.About.Website": "Site web",
-  "Settings.About.ReleaseNotes": "Notes de version",
   "Settings.About.LicenseFile": "Licence",
   "Editor.Title": "Éditeur — Snaplume",
   "Editor.WindowTitle": "{0} — Éditeur Snaplume",

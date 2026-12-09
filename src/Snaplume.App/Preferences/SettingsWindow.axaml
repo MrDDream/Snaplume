@@ -657,13 +657,14 @@
                             <TextBlock Name="AuthorText" FontWeight="SemiBold" />
                             <TextBlock Name="LicenseText" TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource MutedTextBrush}" />
                             <WrapPanel Margin="0,12,0,0">
-                                <Button Name="RepositoryButton" Content="{l:T Settings.About.ViewOnGitHub}" Classes="flat outlined" Margin="0,0,8,8" Click="OnOpenRepository" />
+                                <Button Name="RepositoryButton" Classes="flat outlined" Margin="0,0,8,8" Padding="8,0" VerticalAlignment="Stretch"
+                                        AutomationProperties.Name="GitHub" Click="OnOpenRepository">
+                                    <Path Data="{StaticResource IconGitHub}" Fill="{DynamicResource IconBrush}" Width="15" Height="15" Stretch="Uniform" />
+                                </Button>
                                 <Button Content="{l:T Settings.About.ReportBug}" ToolTip.Tip="{l:T Settings.About.ReportBugDescription}"
                                         Classes="flat outlined" Margin="0,0,8,8" Click="OnOpenIssues" />
                                 <Button Name="CopySystemInfoButton" Content="{l:T Settings.About.CopySystemInfo}" ToolTip.Tip="{l:T Settings.About.SystemInfoDescription}"
                                         Classes="flat outlined" Margin="0,0,8,8" Click="OnCopySystemInfo" />
-                                <Button Content="{l:T Settings.About.Website}" Classes="flat outlined" Margin="0,0,8,8" Click="OnOpenWebsite" />
-                                <Button Content="{l:T Settings.About.ReleaseNotes}" Classes="flat outlined" Margin="0,0,8,8" Click="OnOpenReleaseNotes" />
                                 <Button Content="{l:T Settings.About.LicenseFile}" Classes="flat outlined" Margin="0,0,8,8" Click="OnOpenLicense" />
                             </WrapPanel>
                         </StackPanel>

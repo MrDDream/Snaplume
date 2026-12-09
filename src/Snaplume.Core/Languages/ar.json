@@ -151,8 +151,6 @@
   "Settings.About.Copied": "تم النسخ ✓",
   "Settings.About.CopyFailed": "فشل النسخ",
   "Settings.About.License": "ترخيص MIT — © {0} {1} والمساهمون في Snaplume",
-  "Settings.About.Website": "الموقع الإلكتروني",
-  "Settings.About.ReleaseNotes": "ملاحظات الإصدار",
   "Settings.About.LicenseFile": "الترخيص",
   "Editor.Title": "المحرر — Snaplume",
   "Editor.WindowTitle": "{0} — محرر Snaplume",

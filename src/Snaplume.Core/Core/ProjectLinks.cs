@@ -9,11 +9,9 @@ namespace Snaplume.Core;
 public static class ProjectLinks
 {
     public const string AuthorName = "MrDDream";
-    public const string Author = "https://github.com/MrDDream";
     public const string Repository = "https://github.com/MrDDream/Snaplume";
     public const string Issues = Repository + "/issues";
     public const string License = Repository + "/blob/main/LICENSE";
-    public const string Website = "https://mrddream.github.io/Snaplume/";
     /// <summary>Year of the copyright notice, as in the LICENSE file.</summary>
     public const int CopyrightYear = 2026;
 
