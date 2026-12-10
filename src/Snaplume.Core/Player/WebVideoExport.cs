@@ -89,7 +89,18 @@ public static class WebVideoExport
         var format = settings.Format;
         var availability = Availability(format, tools.CanTranscode, ffmpeg, OperatingSystem.IsWindows());
         if (!availability.IsAvailable) throw new WebExportException(availability.Reason);
-        var duration = settings.End - settings.Start;
+        var edit = settings.Edit();
+        if (edit is { Parts.Count: 0 }) throw new WebExportException(Loc.T("Player.Web.NothingLeft"));
+        // The system's encoders take a part as it is: cuts, speed and silence are made by ffmpeg.
+        var route = availability.Route;
+        if (edit != null && route == WebEncoderRoute.System)
+        {
+            if (ffmpeg == null || FfmpegWebArguments.Choose(format, ffmpeg.Encoders, OperatingSystem.IsWindows()) == null)
+                throw new WebExportException(Loc.T("Player.Web.EditNeedsFfmpeg"));
+            route = WebEncoderRoute.Ffmpeg;
+        }
+        if (edit?.Mute == true) info = info with { HasAudio = false };
+        var duration = settings.OutputDuration;
         var plan = Plan(settings, info, out var refusal) ?? throw new WebExportException(refusal);
 
         var full = Path.GetFullPath(destination);
@@ -100,7 +111,7 @@ public static class WebVideoExport
             for (int attempt = 1; ; attempt++)
             {
                 cancel.ThrowIfCancellationRequested();
-                if (availability.Route == WebEncoderRoute.System)
+                if (route == WebEncoderRoute.System)
                 {
                     await tools.TranscodeAsync(source, temp, settings.Start, settings.End,
                         plan.ToTranscode(WebFormats.SystemCodec(format)!.Value, settings.TargetBytes != null), progress, cancel).ConfigureAwait(false);
@@ -108,7 +119,7 @@ public static class WebVideoExport
                 else
                 {
                     await FfmpegWebEncoder.EncodeAsync(runner, ffmpeg!, format, plan, settings.TargetBytes != null, source, temp,
-                        settings.Start, settings.End, info.HasAudio, progress, cancel).ConfigureAwait(false);
+                        settings.Start, settings.End, info.HasAudio, progress, cancel, edit).ConfigureAwait(false);
                 }
                 if (settings.TargetBytes is not { } target) break;
                 long size = new FileInfo(temp).Length;
@@ -133,8 +144,9 @@ public static class WebVideoExport
     public static WebEncodePlan? Plan(WebExportSettings settings, VideoInfo info, out string refusal)
     {
         refusal = "";
+        if (settings.Mute) info = info with { HasAudio = false };
         if (settings.TargetBytes is not { } target) return WebExportPlanner.PlanForQuality(settings.Format, settings.Quality, info);
-        var result = WebExportPlanner.PlanForTarget(settings.Format, target, settings.End - settings.Start, info);
+        var result = WebExportPlanner.PlanForTarget(settings.Format, target, settings.OutputDuration, info);
         if (result.Plan == null) refusal = Loc.T("Player.Web.TooLong", Megabytes(target), FormatDuration(result.MaxDuration));
         return result.Plan;
     }

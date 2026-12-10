@@ -66,6 +66,20 @@
             <ComboBox x:Name="QualityBox" HorizontalAlignment="Stretch" />
         </StackPanel>
 
+        <!-- Cuts, speed, sound: made by ffmpeg (greyed without it) -->
+        <StackPanel x:Name="EditPanel" Margin="0,0,0,12">
+            <TextBlock Classes="label" Text="{l:T Player.Web.Edit}" />
+            <Grid ColumnDefinitions="*,Auto">
+                <CheckBox x:Name="MuteBox" Content="{l:T Player.Web.Mute}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                    <TextBlock Text="{l:T Player.Web.Speed}" VerticalAlignment="Center" />
+                    <ComboBox x:Name="SpeedBox" Width="96" AutomationProperties.Name="{l:T Player.Web.Speed}" />
+                </StackPanel>
+            </Grid>
+            <TextBlock x:Name="CutsNote" Classes="note" Margin="0,4,0,0" IsVisible="False" />
+            <TextBlock x:Name="EditNote" Classes="note" Margin="0,4,0,0" IsVisible="False" Text="{l:T Player.Web.EditNeedsFfmpeg}" />
+        </StackPanel>
+
         <TextBlock x:Name="SummaryText" Foreground="{DynamicResource MutedTextBrush}" TextWrapping="Wrap" />
         <TextBlock x:Name="ErrorText" Foreground="{DynamicResource ErrorTextBrush}" Margin="0,8,0,0" IsVisible="False" TextWrapping="Wrap" />
 

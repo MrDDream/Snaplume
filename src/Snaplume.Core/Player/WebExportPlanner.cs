@@ -127,7 +127,24 @@ public static class SizeTargets
 /// <param name="End">End of that part (clamped to the length of the video).</param>
 /// <param name="TargetBytes">Largest file accepted, or null for <paramref name="Quality"/>.</param>
 /// <param name="TargetId">The size chosen (<see cref="SizeTargets"/>), part of the file name.</param>
-public sealed record WebExportSettings(TimeSpan Start, TimeSpan End, WebFormat Format, WebQuality Quality, long? TargetBytes, string TargetId);
+/// <param name="Cuts">Passages cut in the player, left out (absolute times; those outside the part are ignored).</param>
+/// <param name="Mute">Without the sound.</param>
+/// <param name="Speed">Played faster or slower (<see cref="VideoCuts.Speeds"/>).</param>
+public sealed record WebExportSettings(TimeSpan Start, TimeSpan End, WebFormat Format, WebQuality Quality, long? TargetBytes, string TargetId,
+    IReadOnlyList<VideoCut>? Cuts = null, bool Mute = false, double Speed = 1)
+{
+    /// <summary>The edit to make (ffmpeg only), or null when the part is exported as it is.</summary>
+    public VideoEdit? Edit()
+    {
+        var parts = VideoCuts.Kept(Cuts ?? [], Start, End);
+        bool cut = parts.Count != 1 || parts[0].Start != TimeSpan.Zero || parts[0].End != End - Start;
+        if (!cut && !Mute && Speed == 1) return null;
+        return new VideoEdit(parts, Speed, Mute);
+    }
+
+    /// <summary>Length of the file made: the part, less the passages cut, at the speed.</summary>
+    public TimeSpan OutputDuration => Edit()?.OutputDuration ?? End - Start;
+}
 
 /// <summary>How a video is encoded: size, frame rate, and either bit rates (a size is aimed at) or a quality.</summary>
 /// <param name="VideoBitrate">

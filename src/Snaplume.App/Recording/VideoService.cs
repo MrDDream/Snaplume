@@ -45,6 +45,8 @@ public sealed class VideoService
     private IScreenRecording? _recording;
     private RecordingControlBar? _bar;
     private RecordingFrame? _frame;
+    /// <summary>The keys pressed, shown in the video (<see cref="AppSettings.VideoKeystrokes"/>).</summary>
+    private KeystrokeOverlay? _keys;
     private DispatcherTimer? _timer;
     private TaskCompletionSource<string?>? _completion;
     /// <summary>Cancels a start waiting for the system (permission dialog of the portal).</summary>
@@ -224,6 +226,7 @@ public sealed class VideoService
         _timer?.Stop();
         _elapsed.Stop();
         _bar?.SetFinishing();
+        HideKeys();
         try
         {
             _recording.Stop();
@@ -463,6 +466,26 @@ public sealed class VideoService
         };
         _timer.Start();
         _bar?.SetRecording(TimeSpan.Zero);
+        ShowKeys(area);
+    }
+
+    /// <summary>Starts showing the keys pressed in the recorded area, when the setting and the system allow it.</summary>
+    private void ShowKeys(PixelRect area)
+    {
+        HideKeys();
+        var mode = KeystrokeModes.Parse(Settings.VideoKeystrokes);
+        var platform = Platform;
+        if (mode == KeystrokeMode.Off || !platform.Has(PlatformFeatures.Keystrokes) || platform.Keystrokes is not { } source) return;
+        var overlay = new KeystrokeOverlay(area, mode);
+        if (overlay.Start(source)) _keys = overlay;
+        else overlay.Stop();
+    }
+
+    private void HideKeys()
+    {
+        var keys = _keys;
+        _keys = null;
+        keys?.Stop();
     }
 
     /// <summary>Asks the platform to record into a new temporary file (<see cref="RecordingsFolder"/>).</summary>
@@ -761,6 +784,7 @@ public sealed class VideoService
         _bar = null;
         _frame?.Close();
         _frame = null;
+        HideKeys();
         var recording = _recording;
         _recording = null;
         try

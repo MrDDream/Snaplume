@@ -24,6 +24,11 @@ public sealed class SidecarData
     public long BaseFileLength { get; set; }
     /// <summary>Effects of the whole image (version 2); absent in older files. Checked with <see cref="ImageEffects.IsValid"/>.</summary>
     public ImageEffects? Effects { get; set; }
+    /// <summary>
+    /// Watermark of the saved image, drawn again at each save (the base image is kept without it); absent in older files
+    /// and when there is none. Older versions skip it, and save the image without it.
+    /// </summary>
+    public Watermark? Watermark { get; set; }
     /// <summary>Read as-is from the file: null items are possible, see <see cref="Annotation.IsValid"/>.</summary>
     public List<Annotation?>? Annotations { get; set; } = new();
 }
@@ -51,14 +56,30 @@ public static class AnnotationJson
         [nameof(TextAnnotation.Italic)] = false,
         [nameof(TextAnnotation.Align)] = TextAlign.Start,
         [nameof(TextAnnotation.OutlineColor)] = null,
+        [nameof(LineAnnotation.Control)] = null,
+        [nameof(TextAnnotation.Tail)] = null,
+        [nameof(StampAnnotation.ImageData)] = null,
+    };
+
+    /// <summary>The same for the effects: the backdrop added in 1.5.</summary>
+    private static readonly Dictionary<string, object?> OptionalEffectDefaults = new()
+    {
+        [nameof(ImageEffects.Frame)] = 0.0,
+        [nameof(ImageEffects.FrameEnd)] = null,
+        [nameof(ImageEffects.FrameAngle)] = ImageEffects.None.FrameAngle,
+        [nameof(ImageEffects.FrameRatio)] = FrameRatio.Free,
     };
 
     private static void OmitDefaults(JsonTypeInfo info)
     {
-        if (info.Kind != JsonTypeInfoKind.Object || !typeof(Annotation).IsAssignableFrom(info.Type)) return;
+        if (info.Kind != JsonTypeInfoKind.Object) return;
+        var defaults = typeof(Annotation).IsAssignableFrom(info.Type) ? OptionalDefaults
+            : info.Type == typeof(ImageEffects) ? OptionalEffectDefaults
+            : null;
+        if (defaults == null) return;
         foreach (var property in info.Properties)
         {
-            if (OptionalDefaults.TryGetValue(property.Name, out var fallback))
+            if (defaults.TryGetValue(property.Name, out var fallback))
                 property.ShouldSerialize = (_, value) => !Equals(value, fallback);
         }
     }

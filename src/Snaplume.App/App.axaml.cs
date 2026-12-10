@@ -36,10 +36,20 @@ public partial class App : Application
 
     public static App Instance => (App)Current!;
 
+    /// <summary>
+    /// "Capture the window" is offered: the system gives the active window, or lets the user pick one in its own dialog
+    /// (Wayland screenshot portal).
+    /// </summary>
+    public static bool CanCaptureWindow(IPlatform platform) =>
+        platform.Has(PlatformFeatures.ActiveWindow) || platform.Screen is IInteractiveCapture;
+
     public AppSettings Settings => AppServices.Settings;
     public IPlatform Platform => AppServices.Platform;
     public CaptureService Captures { get; private set; } = null!;
     public VideoService Videos { get; private set; } = null!;
+    /// <summary>Reads the text of the captures for the gallery's search.</summary>
+    public TextIndex Texts { get; private set; } = null!;
+    public Capturing.IntervalCapture Intervals { get; private set; } = null!;
     /// <summary>Conversions of the recordings that follow them (Settings › Video › Video format).</summary>
     public RecordingConverter Conversions { get; private set; } = null!;
     public ITray? Tray { get; private set; }
@@ -139,11 +149,23 @@ public partial class App : Application
         }
         var unavailableFolder = EnsureWorkspaceFolder();
         Captures = new CaptureService(this);
+        Captures.CaptureSaved += path => _lastCapture = path;
+        Texts = new TextIndex(() => Captures.IsBusy || Videos?.IsBusy == true || Intervals?.IsRunning == true);
+        Captures.CaptureSaved += path => Dispatcher.UIThread.Post(() => Texts.Add(path));
+        Workspaces.Changed += () => Texts.Restart();
         Videos = new VideoService(this);
+        Intervals = new Capturing.IntervalCapture(this);
         Conversions = new RecordingConverter(this);
         CreateTray();
         HotkeyBox.FocusChanged += OnHotkeyBoxFocusChanged;
         RegisterHotkeys(showWarnings: true);
+        StartCleanup();
+        // Thumbnails kept between sessions; the least used go first past the limit.
+        ThumbnailStore.Folder = ThumbnailStore.DefaultFolder();
+        UserStamps.Folder = UserStamps.DefaultFolder();
+        _ = Task.Run(() => ThumbnailStore.Trim());
+        // The text of the captures is read once Snaplume has settled.
+        DispatcherTimer.RunOnce(() => Texts.Restart(), TimeSpan.FromSeconds(30));
         if (unavailableFolder != null)
         {
             Tray?.ShowWarning(Loc.T("App.FolderUnavailableTitle"),
@@ -168,6 +190,7 @@ public partial class App : Application
             Dispatcher.UIThread.Post(() => HandleArgs(parsed, startup: false));
         });
         _ = Task.Run(VideoService.DeleteStaleTempFiles);
+        _ = Task.Run(() => TempExports.CleanOld(TimeSpan.FromDays(1)));
 
         HandleArgs(CommandLine.Parse(args), startup: true);
         StartUpdateChecks();
@@ -340,7 +363,11 @@ public partial class App : Application
         if (args.Workspace != null) SelectWorkspace(args.Workspace);
         bool exit = args.Exit && startup;
 
-        if (args.Capture is CaptureKind mode)
+        if (args.IntervalSeconds > 0)
+        {
+            _ = RunCommandLineIntervalAsync(args, exit);
+        }
+        else if (args.Capture is CaptureKind mode)
         {
             _ = RunCommandLineCaptureAsync(mode, args, exit);
         }
@@ -398,40 +425,148 @@ public partial class App : Application
         }
     }
 
-    /// <summary>"--capture screen --exit" allows scripting captures.</summary>
+    /// <summary>Exit code of Snaplume: 1 after a command-line capture that failed (a cancelled one is not a failure).</summary>
+    private int _exitCode;
+
+    /// <summary>Quits after a command line run with "--exit", with exit code 1 if it failed: scripts can tell.</summary>
+    private void ExitAfterCommandLine(bool failed)
+    {
+        if (failed) _exitCode = 1;
+        ExitApp();
+    }
+
+    /// <summary>
+    /// "--capture screen --exit" allows scripting captures; "--region x,y,w,h" takes that area without the selection,
+    /// "--output", "--format" and "--clipboard" say where the capture goes. An area off the screens is refused (exit
+    /// code 2, like a wrong option).
+    /// </summary>
     private async Task RunCommandLineCaptureAsync(CaptureKind mode, CommandLine args, bool exit)
     {
+        bool failed = false;
         try
         {
-            await Captures.CaptureAsync(mode, args.DelaySeconds, settleMs: 100, quiet: args.Exit);
+            if (args.Region is { } region && !CaptureTarget.FitsOn(region, Platform.Screen.Monitors.Select(m => m.Bounds)))
+            {
+                RefuseCommandLine(Loc.T("Cli.Error.RegionOffScreen", $"{region.X},{region.Y},{region.Width},{region.Height}"), exit);
+                return;
+            }
+            var shot = await Captures.CaptureForCommandLineAsync(mode, args.DelaySeconds, args.Target, args.Region, quiet: args.Exit);
+            if (shot == SeriesShot.AreaLost)
+            {
+                RefuseCommandLine(Loc.T("Cli.Error.RegionOffScreen", $"{args.Region?.X},{args.Region?.Y},{args.Region?.Width},{args.Region?.Height}"), exit);
+                return;
+            }
+            failed = Captures.LastCaptureFailed;
         }
         catch (Exception ex)
         {
             ErrorLog.Write("Ligne de commande : capture", ex);
+            failed = true;
         }
-        if (exit) ExitApp();
+        if (exit) ExitAfterCommandLine(failed);
     }
+
+    /// <summary>A command line that cannot be run as asked: said, and with "--exit", exit code 2.</summary>
+    private void RefuseCommandLine(string message, bool exit)
+    {
+        ErrorLog.Write("Ligne de commande", message);
+        Tray?.ShowError(Loc.T("Capture.Failed"), message);
+        if (!exit) return;
+        _exitCode = 2;
+        ExitApp();
+    }
+
+    /// <summary>
+    /// "--interval 10 --count 30 [--capture screen] [--exit]": a series of captures (the mode of the last series without
+    /// "--capture", the count of the last one without "--count"); with "--exit", Snaplume quits once it is over.
+    /// </summary>
+    private async Task RunCommandLineIntervalAsync(CommandLine args, bool exit)
+    {
+        bool failed = false;
+        try
+        {
+            var mode = args.Capture ?? IntervalModes.Parse(Settings.IntervalMode);
+            int count = args.Count > 0 ? args.Count : Settings.IntervalCount;
+            if (args.DelaySeconds > 0) await Task.Delay(TimeSpan.FromSeconds(args.DelaySeconds));
+            await Intervals.RunAsync(mode, args.IntervalSeconds, count);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Ligne de commande : captures à intervalle", ex);
+            failed = true;
+        }
+        if (exit) ExitAfterCommandLine(failed);
+    }
+
+    /// <summary>Opens the interval capture dialog, then runs the series asked for; stops the series running instead.</summary>
+    public async Task ToggleIntervalAsync(bool ask = true)
+    {
+        if (Intervals.IsRunning)
+        {
+            Intervals.Stop();
+            return;
+        }
+        if (_intervalDialog != null)
+        {
+            _intervalDialog.Activate();
+            return;
+        }
+        (CaptureKind Mode, int Seconds, int Count)? series;
+        if (ask)
+        {
+            _intervalDialog = new Capturing.IntervalDialog(Settings);
+            try
+            {
+                series = await _intervalDialog.ShowAsync(null);
+            }
+            finally
+            {
+                _intervalDialog = null;
+            }
+        }
+        else
+        {
+            series = (IntervalModes.Parse(Settings.IntervalMode), Settings.IntervalSeconds, Settings.IntervalCount);
+        }
+        if (series is not { } chosen || IsExiting) return;
+        try
+        {
+            // The dialog must be gone from the screen before the first capture.
+            await Task.Delay(200);
+            await Intervals.RunAsync(chosen.Mode, chosen.Seconds, chosen.Count);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Captures à intervalle", ex);
+        }
+    }
+
+    private Capturing.IntervalDialog? _intervalDialog;
 
     /// <summary>"--capture text|qr --exit": quits once the result window is closed (or the selection cancelled).</summary>
     private async Task RunCommandLineWindowAsync(Task<Window?> capture, bool exit)
     {
         Window? window = null;
+        bool failed = false;
         try
         {
             window = await capture;
+            failed = window == null && Captures.LastCaptureFailed;
         }
         catch (Exception ex)
         {
             ErrorLog.Write("Ligne de commande : capture de texte ou de code", ex);
+            failed = true;
         }
         if (!exit) return;
-        if (window == null) ExitApp();
+        if (window == null) ExitAfterCommandLine(failed);
         else window.Closed += (_, _) => ExitApp();
     }
 
     /// <summary>"--capture color": the color is copied; with "--exit", Snaplume then quits, as after "--capture region --exit".</summary>
     private async Task RunCommandLineColorAsync(bool exit)
     {
+        bool failed = false;
         try
         {
             await Captures.PickColorAsync(settleMs: 100);
@@ -439,13 +574,15 @@ public partial class App : Application
         catch (Exception ex)
         {
             ErrorLog.Write("Ligne de commande : pipette", ex);
+            failed = true;
         }
-        if (exit) ExitApp();
+        if (exit) ExitAfterCommandLine(failed);
     }
 
     /// <summary>"--record screen --duration 10 --exit" records a video without interaction.</summary>
     private async Task RunCommandLineRecordingAsync(CommandLine args, bool exit)
     {
+        bool failed = false;
         try
         {
             await Videos.ToggleAsync(fullScreen: args.Record == "screen", settleMs: 100, durationSeconds: args.DurationSeconds);
@@ -453,10 +590,11 @@ public partial class App : Application
         catch (Exception ex)
         {
             ErrorLog.Write("Ligne de commande : enregistrement vidéo", ex);
+            failed = true;
         }
         // The file of a recording converted afterwards is only there once converted.
         await Conversions.WhenIdleAsync();
-        if (exit) ExitApp();
+        if (exit) ExitAfterCommandLine(failed);
     }
 
     // ---- Global shortcuts ----
@@ -501,7 +639,7 @@ public partial class App : Application
 
         Register("region", "Settings.Hotkeys.Region", Settings.HotkeyRegion, () => _ = Captures.CaptureAsync(CaptureKind.Region));
         Register("screen", "Settings.Hotkeys.Screen", Settings.HotkeyScreen, () => _ = Captures.CaptureAsync(CaptureKind.Screen));
-        if (Platform.Has(PlatformFeatures.ActiveWindow))
+        if (CanCaptureWindow(Platform))
             Register("window", "Settings.Hotkeys.Window", Settings.HotkeyWindow, () => _ = Captures.CaptureAsync(CaptureKind.ActiveWindow));
         Register("repeat", "Settings.Hotkeys.Repeat", Settings.HotkeyRepeat, () => _ = Captures.CaptureAsync(CaptureKind.RepeatLast));
         Register("delayed", "Settings.Hotkeys.Delayed", Settings.HotkeyDelayed, () => _ = Captures.CaptureAsync(CaptureKind.Region, Settings.DelaySeconds));
@@ -510,6 +648,11 @@ public partial class App : Application
         Register("qr", "Tray.ReadQr", Settings.HotkeyQr, () => _ = Captures.CaptureQrAsync());
         Register("color", "Tray.PickColor", Settings.HotkeyColorPicker, () => _ = Captures.PickColorAsync());
         Register("pin", "Tray.PinCapture", Settings.HotkeyPin, () => _ = Captures.PinCaptureAsync());
+        // Starts a series with the values of the last one, or stops the one running.
+        Register("interval", "Settings.Hotkeys.Interval", Settings.HotkeyInterval, () => _ = ToggleIntervalAsync(ask: false));
+        Register("edit-last", "Settings.Hotkeys.EditLast", Settings.HotkeyEditLast, EditLastCapture);
+        Register("copy-last", "Settings.Hotkeys.CopyLast", Settings.HotkeyCopyLast, () => _ = CopyLastCaptureAsync());
+        Register("open-clipboard", "Tray.OpenClipboard", Settings.HotkeyOpenClipboard, () => _ = OpenClipboardImageAsync());
         if (Platform.Has(PlatformFeatures.ScrollingCapture))
             Register("scrolling", "Settings.Hotkeys.Scrolling", Settings.HotkeyScrolling, () => _ = Captures.CaptureAsync(CaptureKind.Scrolling));
         Register("pause", "Settings.Hotkeys.PauseRecording", Settings.HotkeyPauseRecording, Videos.TogglePause);
@@ -659,11 +802,12 @@ public partial class App : Application
     }
 
     /// <summary>Recognizes the text of an image file and shows it.</summary>
-    public void ShowOcr(string path)
+    public async void ShowOcr(string path)
     {
         try
         {
-            ShowOcr(ImageIO.Load(path));
+            // Read in the background: a large image never stalls the gallery or the tray.
+            ShowOcr(await Task.Run(() => ImageIO.Load(path)));
         }
         catch (Exception ex)
         {
@@ -683,11 +827,11 @@ public partial class App : Application
     }
 
     /// <summary>Reads the QR codes and barcodes of an image file and shows them.</summary>
-    public void ShowQr(string path)
+    public async void ShowQr(string path)
     {
         try
         {
-            ShowQr(ImageIO.Load(path));
+            ShowQr(await Task.Run(() => ImageIO.Load(path)));
         }
         catch (Exception ex)
         {
@@ -789,7 +933,27 @@ public partial class App : Application
         {
             result.ActiveWorkspace = "";
         }
+        // An imported folder that is missing here is only created now that the user confirmed.
+        if (folderChanged && !Directory.Exists(result.WorkspaceFolder))
+        {
+            try
+            {
+                Directory.CreateDirectory(result.WorkspaceFolder);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                ErrorLog.Write("Dossier des captures importé", ex);
+                await Dialogs.ShowAsync(null, Loc.T("Settings.Backup.FolderFailed", result.WorkspaceFolder, ex.Message), "Snaplume",
+                    DialogButtons.Ok, DialogIcon.Warning);
+                result.WorkspaceFolder = current.WorkspaceFolder;
+                result.WorkspaceFolders = new Dictionary<string, string>(current.WorkspaceFolders, StringComparer.OrdinalIgnoreCase);
+                folderChanged = false;
+            }
+        }
+        // Imported or reset settings may also change the active workspace (or its folder) under the same root.
+        string previousActive = Workspaces.ActiveFolder;
         AppServices.Settings = result;
+        bool activeChanged = !PathRules.SamePath(previousActive, Workspaces.ActiveFolder);
         ThemeManager.Apply(result.Theme);
         try
         {
@@ -808,8 +972,14 @@ public partial class App : Application
         catch (Exception ex)
         {
             ErrorLog.Write("Démarrage avec la session", ex);
+            await Dialogs.ShowAsync(null, Loc.T("Settings.StartWithSessionFailed", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Warning);
         }
-        if (folderChanged)
+        if (result.SearchImageText != current.SearchImageText || result.OcrLanguage != current.OcrLanguage || folderChanged)
+            Texts?.Restart();
+        // Cleanup just turned on, or made stricter (the user confirmed in the window): it runs now.
+        if (result.CleanupDays > 0 && (current.CleanupDays == 0 || result.CleanupDays < current.CleanupDays))
+            _ = CleanUpAsync(force: true);
+        if (folderChanged || activeChanged)
         {
             _workspace?.Reload();
             _quickPanel?.Reload();
@@ -900,6 +1070,8 @@ public partial class App : Application
     {
         if (IsExiting) return;
         if (restart) _restartOnExit = true;
+        // A series of captures ends with the capture in progress, stopped below.
+        Intervals?.Stop();
         if (Videos is { IsBusy: true })
         {
             // Save the video in progress first, then quit (StopThen runs once the recorder is idle).
@@ -955,7 +1127,7 @@ public partial class App : Application
                 ErrorLog.Write("Redémarrage", ex);
             }
         }
-        Desktop?.Shutdown();
+        Desktop?.Shutdown(_exitCode);
 
         // Yes: the exports are cancelled (their players closed, their partial files deleted) and quitting goes on.
         async Task ConfirmQuitWhileExportingAsync(Player.PlayerWindow player)

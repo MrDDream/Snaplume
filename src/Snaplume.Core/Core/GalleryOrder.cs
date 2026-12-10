@@ -54,12 +54,14 @@ public static class GalleryOrder
     };
 
     /// <summary>
-    /// The items whose file name contains every word of <paramref name="search"/> (case and accents ignored) and that
-    /// pass the <paramref name="filter"/>, in the <paramref name="sort"/> order; equal items keep the file name order, so
-    /// the list never jumps.
+    /// The items where every word of <paramref name="search"/> is found (case and accents ignored), in the file name or
+    /// in the <paramref name="text"/> read in the image or in its <paramref name="tags"/> and note, and that pass the
+    /// <paramref name="filter"/> and have the <paramref name="tag"/>, in the <paramref name="sort"/> order; equal items
+    /// keep the file name order, so the list never jumps.
     /// </summary>
     public static List<T> Arrange<T>(IEnumerable<T> items, Func<T, string> path, Func<T, DateTime> created, Func<T, long> size,
-        string? search, GallerySort sort, GalleryFilter filter = GalleryFilter.All, Func<T, bool>? favorite = null)
+        string? search, GallerySort sort, GalleryFilter filter = GalleryFilter.All, Func<T, bool>? favorite = null,
+        Func<T, string?>? text = null, string? tag = null, Func<T, TagNote?>? tags = null)
     {
         var words = (search ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var compare = System.Globalization.CultureInfo.InvariantCulture.CompareInfo;
@@ -72,12 +74,16 @@ public static class GalleryOrder
             GalleryFilter.Favorites => items.Where(i => favorite?.Invoke(i) == true),
             _ => items,
         };
+        if (!string.IsNullOrEmpty(tag)) items = items.Where(i => tags?.Invoke(i)?.Has(tag) == true);
         var kept = words.Length == 0
             ? items
             : items.Where(i =>
             {
                 var name = Path.GetFileName(path(i));
-                return words.All(w => compare.IndexOf(name, w, loose) >= 0);
+                var read = text?.Invoke(i);
+                var described = tags?.Invoke(i)?.SearchText;
+                return words.All(w => compare.IndexOf(name, w, loose) >= 0 || (read != null && compare.IndexOf(read, w, loose) >= 0)
+                                      || (described != null && compare.IndexOf(described, w, loose) >= 0));
             });
 
         var byName = Comparer<T>.Create((a, b) => NaturalCompare(Path.GetFileName(path(a)), Path.GetFileName(path(b))));

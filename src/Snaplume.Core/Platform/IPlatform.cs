@@ -29,6 +29,8 @@ public enum PlatformFeatures
     ReplaceSystemCapture = 1 << 8,
     /// <summary>Videos can zoom in where the mouse clicks (<see cref="RecordingOptions.ClickZoom"/>).</summary>
     ClickZoom = 1 << 9,
+    /// <summary>The keys pressed during a recording can be shown on screen (<see cref="IPlatform.Keystrokes"/>).</summary>
+    Keystrokes = 1 << 10,
 }
 
 /// <summary>
@@ -53,6 +55,12 @@ public interface IPlatform
     INativeWindows NativeWindows { get; }
     ISingleInstance SingleInstance { get; }
     IUpdateInstaller Updates { get; }
+
+    /// <summary>The short sound of a capture (<see cref="AppSettings.CaptureSound"/>); silent where the system has none.</summary>
+    ISoundPlayer Sound => SilentSound.Instance;
+
+    /// <summary>Watches the keyboard of the whole desktop (keys shown during a recording); null where the system cannot.</summary>
+    IKeystrokeSource? Keystrokes => null;
 
     /// <summary>Notification-area icon with its menu and notifications.</summary>
     ITray CreateTray(string tooltip);
@@ -84,6 +92,33 @@ public interface IScreenCapture
     IScreenGrabber CreateGrabber(PixelRect area);
 }
 
+/// <summary>
+/// A capture where the system's own dialog lets the user choose a window or an area (Wayland's Screenshot portal);
+/// implemented by an <see cref="IScreenCapture"/> that offers it. Used for "capture the window" where the active window
+/// cannot be read.
+/// </summary>
+public interface IInteractiveCapture
+{
+    /// <summary>The picture chosen in the system's dialog.</summary>
+    /// <exception cref="OperationCanceledException">The user closed the dialog.</exception>
+    Task<PixelBuffer> CaptureInteractiveAsync(CancellationToken cancel = default);
+}
+
+/// <summary>Plays the capture sound; never fails (a sound that cannot be played is simply not heard).</summary>
+public interface ISoundPlayer
+{
+    void PlayCaptureSound();
+}
+
+public sealed class SilentSound : ISoundPlayer
+{
+    public static readonly SilentSound Instance = new();
+
+    public void PlayCaptureSound()
+    {
+    }
+}
+
 public interface IScreenGrabber : IDisposable
 {
     PixelRect Area { get; }
@@ -105,7 +140,14 @@ public interface IWindowLocator
 
     /// <summary>Bounds of the active window, visible part only, absolute physical pixels; null if unknown.</summary>
     PixelRect? ForegroundWindowBounds();
+
+    /// <summary>Title and program of the active window, for the names of the captures; null where it cannot be read (Wayland).</summary>
+    ActiveWindowInfo? ForegroundWindowInfo() => null;
 }
+
+/// <param name="Title">The title bar's text.</param>
+/// <param name="App">The program's name, as the system knows it ("firefox", "WINWORD").</param>
+public sealed record ActiveWindowInfo(string Title, string App);
 
 public interface IWindowSnapshot
 {
@@ -141,6 +183,21 @@ public interface IPointerControl
 
     /// <summary>Ends what <see cref="PrepareAsync"/> started.</summary>
     void Release();
+}
+
+// ---- Keys shown during a recording ----
+
+/// <summary>A key pressed or released anywhere on the desktop.</summary>
+/// <param name="Key">The key; <see cref="Avalonia.Input.Key.None"/> for one Snaplume does not know.</param>
+/// <param name="Text">The character the key types in the current layout, without Shift, when the system tells it.</param>
+public readonly record struct KeyInput(Avalonia.Input.Key Key, bool Down, string? Text = null);
+
+/// <summary>Watches the keyboard without taking anything from the other applications.</summary>
+public interface IKeystrokeSource
+{
+    /// <summary>Starts watching; disposing the result stops. Null (and logged) when the system refuses.</summary>
+    /// <param name="key">Called on a thread of the source for each key pressed or released; keep it short.</param>
+    IDisposable? Watch(Action<KeyInput> key);
 }
 
 // ---- Global shortcuts ----

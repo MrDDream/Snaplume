@@ -65,6 +65,12 @@ public partial class CaptureGallery : UserControl
     private GalleryFilter _filter = GalleryFilter.All;
     /// <summary>File names of the favorite captures of the folder, read with it.</summary>
     private HashSet<string> _favorites = new(PathRules.Comparer);
+    /// <summary>The text read in the captures of the folder, by file name, for the search (<see cref="TextIndex"/>).</summary>
+    private Dictionary<string, string> _texts = new(PathRules.Comparer);
+    /// <summary>The tags and notes of the folder's captures, by file name.</summary>
+    private Dictionary<string, TagNote> _tags = new(PathRules.Comparer);
+    private string? _tagFilter;
+    private bool _textSearchPending;
 
     /// <summary>A gallery changed favorites in a folder: the others showing it read it again.</summary>
     private static event Action<CaptureGallery, string>? FavoritesChanged;
@@ -110,9 +116,10 @@ public partial class CaptureGallery : UserControl
             if (_scroller != null) _scroller.ScrollChanged += OnScrollChanged;
         };
 
-        if (Avalonia.Application.Current is App { Captures: { } captures })
+        if (Avalonia.Application.Current is App { Captures: { } captures } app)
         {
             captures.CaptureSaved += OnCaptureSaved;
+            if (app.Texts != null) app.Texts.TextRead += OnTextRead;
             Workspaces.Changed += OnWorkspacesChanged;
             FavoritesChanged += OnFavoritesChanged;
             _attached = true;
@@ -164,6 +171,25 @@ public partial class CaptureGallery : UserControl
         }
     }
 
+    /// <summary>Only the captures with this tag are shown (for the session); null for all.</summary>
+    public string? TagFilter
+    {
+        get => _tagFilter;
+        set
+        {
+            if (string.IsNullOrEmpty(value)) value = null;
+            if (value == _tagFilter) return;
+            _tagFilter = value;
+            if (!_refreshPending) Apply(_files, _unavailable);
+        }
+    }
+
+    /// <summary>The tags used in the folder, sorted.</summary>
+    public IReadOnlyList<string> KnownTags => CaptureTags.AllTags(_tags.Values);
+
+    /// <summary>The tags of the folder changed (read again, or edited): the filter list follows.</summary>
+    public event Action? TagsChanged;
+
     /// <summary>Order of the captures, remembered in the settings.</summary>
     public GallerySort Sort
     {
@@ -185,12 +211,28 @@ public partial class CaptureGallery : UserControl
     {
         get
         {
-            var text = (_search.Length > 0 || _filter != GalleryFilter.All) && _files.Count > 0
-                ? Loc.T("Gallery.Summary.Filtered", _items.Count, Loc.Plural(_files.Count, "Gallery.Summary.One", "Gallery.Summary.Many"))
-                : Loc.Plural(_items.Count, "Gallery.Summary.One", "Gallery.Summary.Many");
+            var text = (_search.Length > 0 || _filter != GalleryFilter.All || _tagFilter != null) && _files.Count > 0
+                ? Loc.T("Gallery.Summary.Filtered", _items.Count, Describe(_files.Select(f => f.Path)))
+                : Describe(_items.Select(i => i.Path));
             if (SelectedCount > 1) text = Loc.T("Gallery.Summary.Selected", text, SelectedCount);
             return text;
         }
+    }
+
+    /// <summary>"12 screenshots", "3 videos", or "12 screenshots, 3 videos": videos are not counted as screenshots.</summary>
+    public static string Describe(IEnumerable<string> paths)
+    {
+        int videos = 0, total = 0;
+        foreach (var path in paths)
+        {
+            total++;
+            if (ImageIO.IsVideo(path)) videos++;
+        }
+        int images = total - videos;
+        var shots = Loc.Plural(images, "Gallery.Summary.One", "Gallery.Summary.Many");
+        if (videos == 0) return shots;
+        var clips = Loc.Plural(videos, "Gallery.Summary.Video.One", "Gallery.Summary.Video.Many");
+        return images == 0 ? clips : Loc.T("Gallery.Summary.Both", shots, clips);
     }
 
     private Window? OwnerWindow => TopLevel.GetTopLevel(this) as Window;
@@ -223,7 +265,11 @@ public partial class CaptureGallery : UserControl
     /// <summary>Stops listening to the application (the window hosting the gallery is closed).</summary>
     public void Detach()
     {
-        if (_attached && Avalonia.Application.Current is App { Captures: { } captures }) captures.CaptureSaved -= OnCaptureSaved;
+        if (_attached && Avalonia.Application.Current is App { Captures: { } captures } app)
+        {
+            captures.CaptureSaved -= OnCaptureSaved;
+            if (app.Texts != null) app.Texts.TextRead -= OnTextRead;
+        }
         Workspaces.Changed -= OnWorkspacesChanged;
         FavoritesChanged -= OnFavoritesChanged;
         _attached = false;
@@ -245,6 +291,20 @@ public partial class CaptureGallery : UserControl
     private void OnFavoritesChanged(CaptureGallery source, string folder)
     {
         if (source != this && PathRules.SamePath(folder, _folder)) ScheduleRefresh();
+    }
+
+    /// <summary>A capture's text was read: a search under way may now find it (shown at most once a second).</summary>
+    private void OnTextRead(string path, string text)
+    {
+        if (Path.GetDirectoryName(path) is not { } folder || !PathRules.SamePath(folder, _folder)) return;
+        _texts[Path.GetFileName(path)] = text;
+        if (_search.Length == 0 || _textSearchPending || _refreshPending) return;
+        _textSearchPending = true;
+        DispatcherTimer.RunOnce(() =>
+        {
+            _textSearchPending = false;
+            if (!_refreshPending) Apply(_files, _unavailable);
+        }, TimeSpan.FromSeconds(1));
     }
 
     private void OnWorkspacesChanged()
@@ -361,10 +421,12 @@ public partial class CaptureGallery : UserControl
         var folder = _folder;
         List<FileEntry> files;
         HashSet<string> favorites;
+        Dictionary<string, string> texts;
+        Dictionary<string, TagNote> tags;
         bool unavailable = false;
         try
         {
-            (files, favorites) = await Task.Run(() => (ReadFolder(folder), ReadFavorites(folder)));
+            (files, favorites, texts, tags) = await Task.Run(() => (ReadFolder(folder), ReadFavorites(folder), ReadTexts(folder), ReadTags(folder)));
         }
         catch (Exception ex)
         {
@@ -372,6 +434,8 @@ public partial class CaptureGallery : UserControl
             ErrorLog.Write($"Lecture du dossier {folder}", ex);
             files = new List<FileEntry>();
             favorites = new HashSet<string>(PathRules.Comparer);
+            texts = new Dictionary<string, string>(PathRules.Comparer);
+            tags = new Dictionary<string, TagNote>(PathRules.Comparer);
             unavailable = true;
         }
         // A newer refresh is on its way, or the gallery shows another folder now: this reading is never applied.
@@ -379,7 +443,11 @@ public partial class CaptureGallery : UserControl
         try
         {
             _favorites = favorites;
+            _texts = texts;
+            bool tagsChanged = !tags.Keys.Order().SequenceEqual(_tags.Keys.Order()) || tags.Any(t => !_tags.TryGetValue(t.Key, out var old) || old.Describe() != t.Value.Describe());
+            _tags = tags;
             Apply(files, unavailable);
+            if (tagsChanged) TagsChanged?.Invoke();
         }
         catch (Exception ex)
         {
@@ -399,6 +467,34 @@ public partial class CaptureGallery : UserControl
             ErrorLog.Write($"Favoris du dossier {folder}", ex);
             return new HashSet<string>(PathRules.Comparer);
         }
+    }
+
+    /// <summary>The tags and notes of the folder; none rather than an error.</summary>
+    private static Dictionary<string, TagNote> ReadTags(string folder)
+    {
+        try
+        {
+            return CaptureTags.ReadFolder(folder);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write($"Étiquettes du dossier {folder}", ex);
+            return new Dictionary<string, TagNote>(PathRules.Comparer);
+        }
+    }
+
+    /// <summary>The text read in the captures of the folder; none when the search in the text is off, or on failure.</summary>
+    private static Dictionary<string, string> ReadTexts(string folder)
+    {
+        try
+        {
+            if (AppServices.Settings.SearchImageText) return ImageText.ReadFolder(folder);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write($"Texte des captures du dossier {folder}", ex);
+        }
+        return new Dictionary<string, string>(PathRules.Comparer);
     }
 
     private static List<FileEntry> ReadFolder(string folder)
@@ -435,6 +531,7 @@ public partial class CaptureGallery : UserControl
                 if (_loading.Remove(item, out var outdated)) outdated.Cancel();
             }
             item.IsFavorite = _favorites.Contains(Path.GetFileName(file.Path));
+            item.Tags = _tags.GetValueOrDefault(Path.GetFileName(file.Path)) ?? TagNote.Empty;
             all.Add(item);
         }
         // The captures the search leaves out keep their thumbnails, for when it is cleared.
@@ -449,7 +546,8 @@ public partial class CaptureGallery : UserControl
         }
 
         var items = GalleryOrder.Arrange(files, f => f.Path, f => f.CreatedUtc, f => f.Length, _search, _sort,
-                _filter, f => _cache[f.Path].IsFavorite)
+                _filter, f => _cache[f.Path].IsFavorite, f => _texts.GetValueOrDefault(Path.GetFileName(f.Path)),
+                _tagFilter, f => _cache[f.Path].Tags)
             .Select(f => _cache[f.Path])
             .ToList();
         Synchronize(items);
@@ -487,7 +585,7 @@ public partial class CaptureGallery : UserControl
         if (_items.Count == 0 && files.Count > 0)
         {
             // Without search, only the filter leaves them out.
-            bool byFilter = _search.Length == 0 && _filter != GalleryFilter.All;
+            bool byFilter = _search.Length == 0 && (_filter != GalleryFilter.All || _tagFilter != null);
             EmptyTitle.Text = Loc.T(byFilter && _filter == GalleryFilter.Favorites ? "Gallery.NoFavorite" : "Gallery.NoMatch");
             EmptyHintText.Text = Loc.T(!byFilter ? "Gallery.NoMatchHint"
                 : _filter == GalleryFilter.Favorites ? "Gallery.NoFavoriteHint" : "Gallery.NoMatchFilterHint");
@@ -707,7 +805,7 @@ public partial class CaptureGallery : UserControl
     /// <summary>Pins the selected images above the other windows (a few at most: each is a window).</summary>
     private void OnPin(object? sender, RoutedEventArgs e)
     {
-        foreach (var path in SelectedPaths.Where(ImageIO.IsImage).Take(MaxPinnedAtOnce)) Pin.PinWindow.Open(path);
+        foreach (var path in SelectedPaths.Where(ImageIO.IsImage).Take(MaxPinnedAtOnce)) _ = Pin.PinWindow.OpenAsync(path);
     }
 
     private const int MaxPinnedAtOnce = 8;
@@ -737,6 +835,47 @@ public partial class CaptureGallery : UserControl
         }
         // Unmarked captures leave the favorites shown.
         if (_filter == GalleryFilter.Favorites) Apply(_files, _unavailable);
+        FavoritesChanged?.Invoke(this, _folder);
+    }
+
+    private void OnEditTags(object? sender, RoutedEventArgs e) => _ = EditTagsOfSelectionAsync();
+
+    /// <summary>"Tags and note" of the selected captures.</summary>
+    public async Task EditTagsOfSelectionAsync()
+    {
+        var items = SelectedItems.ToList();
+        if (items.Count == 0 || OwnerWindow is not { } owner) return;
+        var current = items.Select(i => i.Tags).ToList();
+        var common = CaptureTags.Common(current);
+        bool sameNote = current.All(c => c.Note == current[0].Note);
+        var dialog = new TagsDialog(common, sameNote ? current[0].Note : null, KnownTags, items.Count);
+        await dialog.ShowDialog(owner);
+        if (dialog.Result is not { } result) return;
+        ApplyTags(items, common, result.Tags, result.Note);
+    }
+
+    /// <summary>Writes the tags and notes chosen for these captures (see <see cref="CaptureTags.Apply"/>).</summary>
+    internal void ApplyTags(IReadOnlyList<CaptureItem> items, IReadOnlyList<string> common, IReadOnlyList<string> typed, string? note)
+    {
+        try
+        {
+            foreach (var item in items)
+            {
+                var next = CaptureTags.Apply(item.Tags, common, typed, note);
+                CaptureTags.Write(item.Path, next);
+                item.Tags = next;
+                if (next.IsEmpty) _tags.Remove(item.Name);
+                else _tags[item.Name] = next;
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Étiquettes", ex);
+            Message?.Invoke(Loc.T("Tags.Failed"));
+        }
+        // A capture without the tag shown leaves the list; the search may find it, or no longer.
+        Apply(_files, _unavailable);
+        TagsChanged?.Invoke();
         FavoritesChanged?.Invoke(this, _folder);
     }
 
@@ -804,19 +943,66 @@ public partial class CaptureGallery : UserControl
         }
     }
 
-    private async void OnCopyPath(object? sender, RoutedEventArgs e)
+    /// <summary>"Copy as ▸": the path, a Markdown or HTML image, or the image itself as a data URI.</summary>
+    private async void OnCopyAs(object? sender, RoutedEventArgs e)
     {
         var paths = SelectedPaths;
-        if (paths.Count == 0) return;
+        if (paths.Count == 0 || sender is not MenuItem { Tag: string tag } || !Enum.TryParse<CopyFormat>(tag, out var format)) return;
         try
         {
-            bool copied = await AppServices.Platform.Clipboard.SetTextAsync(string.Join(Environment.NewLine, paths));
-            Message?.Invoke(copied ? Loc.Plural(paths.Count, "Gallery.PathCopied.One", "Gallery.PathCopied.Many") : Loc.T("Ocr.CopyFailed"));
+            var text = await Task.Run(() => CopyFormats.Text(format, paths));
+            if (text == null)
+            {
+                Message?.Invoke(Loc.T("CopyAs.TooLarge", CopyFormats.MaxDataUriBytes / (1024 * 1024)));
+                return;
+            }
+            bool copied = await AppServices.Platform.Clipboard.SetTextAsync(text);
+            Message?.Invoke(!copied ? Loc.T("Ocr.CopyFailed")
+                : format == CopyFormat.Path ? Loc.Plural(paths.Count, "Gallery.PathCopied.One", "Gallery.PathCopied.Many")
+                : Loc.T("CopyAs.Copied"));
         }
         catch (Exception ex)
         {
             await ShowErrorAsync(Loc.T("Gallery.CopyFailed"), ex);
         }
+    }
+
+    /// <summary>"Open with ▸": the selected files in a program chosen in Settings › General.</summary>
+    private async Task OpenWithAsync(ExternalEditor editor)
+    {
+        foreach (var path in await PathsToOpenAsync())
+        {
+            try
+            {
+                ExternalEditors.Open(editor, path);
+            }
+            catch (Exception ex)
+            {
+                ErrorLog.Write("Ouvrir avec " + editor.Name, ex);
+                await ShowErrorAsync(Loc.T("OpenWith.Failed", editor.Name), ex);
+                return;
+            }
+        }
+    }
+
+    /// <summary>The programs of "Open with", then the way to add one.</summary>
+    internal static List<Control> OpenWithItems(Func<ExternalEditor, Task> open, Action manage)
+    {
+        var items = new List<Control>();
+        foreach (var editor in AppServices.Settings.ExternalEditors)
+        {
+            // A TextBlock, so that an underscore in the name is not taken for an access key.
+            var item = new MenuItem { Header = new TextBlock { Text = editor.Name } };
+            ToolTip.SetTip(item, editor.Path);
+            var chosen = editor;
+            item.Click += (_, _) => _ = open(chosen);
+            items.Add(item);
+        }
+        if (items.Count > 0) items.Add(new Separator());
+        var add = new MenuItem { Header = Loc.T("OpenWith.Manage") };
+        add.Click += (_, _) => manage();
+        items.Add(add);
+        return items;
     }
 
     private async void OnOpenDefault(object? sender, RoutedEventArgs e)
@@ -939,10 +1125,8 @@ public partial class CaptureGallery : UserControl
         {
             try
             {
-                var (basePath, jsonPath) = SidecarFiles.PathsOf(path);
-                sidecars.Add(basePath);
-                sidecars.Add(jsonPath);
-                sidecars.Add(SidecarFiles.FavoritePath(path));
+                sidecars.AddRange(SidecarFiles.AllPathsOf(path));
+                ThumbnailStore.Purge(path);
             }
             catch (Exception ex)
             {
@@ -1002,12 +1186,77 @@ public partial class CaptureGallery : UserControl
         if (MoveToMenu.Items.Count == 0)
             MoveToMenu.Items.Add(new MenuItem { Header = Loc.T("Gallery.Menu.NoOtherWorkspace"), IsEnabled = false });
         MoveToMenu.IsEnabled = SelectedCount > 0;
+        OpenWithMenu.ItemsSource = OpenWithItems(OpenWithAsync, () => App.Instance.ShowSettings("PageGeneral"));
+        OpenWithMenu.IsEnabled = CopyAsMenu.IsEnabled = SelectedCount > 0;
+        // A few files at most: each one's size is read.
+        CopyAsDataUriMenu.IsEnabled = SelectedCount is > 0 and <= 20 && SelectedPaths.All(CopyFormats.IsSmallImage);
 
         bool hasImage = SelectedPaths.Any(ImageIO.IsImage);
         ReadTextMenu.IsEnabled = ReadQrMenu.IsEnabled = PinMenu.IsEnabled = CreateDocumentMenu.IsEnabled = PrintMenu.IsEnabled = hasImage;
         EmailMenu.IsEnabled = SelectedCount > 0;
-        FavoriteMenu.IsEnabled = SelectedCount > 0;
+        CombineMenu.IsEnabled = SelectedImages.Count >= 2;
+        ConvertMenu.IsEnabled = hasImage;
+        FavoriteMenu.IsEnabled = TagsMenu.IsEnabled = SelectedCount > 0;
         FavoriteMenu.Header = Loc.T(SelectedCount > 0 && SelectedItems.All(i => i.IsFavorite) ? "Gallery.Menu.Unfavorite" : "Gallery.Menu.Favorite");
+    }
+
+    /// <summary>Most captures combined at once: each is held in memory while the result is made.</summary>
+    private const int MaxCombined = 30;
+
+    /// <summary>"Combine": the selected images, in the order shown, put together into a new capture of this workspace.</summary>
+    private async void OnCombine(object? sender, RoutedEventArgs e)
+    {
+        var paths = SelectedImages;
+        if (paths.Count < 2 || OwnerWindow is not { } owner) return;
+        if (paths.Count > MaxCombined)
+        {
+            await Dialogs.ShowAsync(owner, Loc.T("Combine.TooMany", MaxCombined), Loc.T("Combine.Title"), DialogButtons.Ok, DialogIcon.Information);
+            return;
+        }
+        try
+        {
+            // Read from the files' headers first: images that could never be combined are not loaded.
+            var sizes = await Task.Run(() => paths.Select(p => ImageIO.ReadSize(p) ?? (0, 0)).ToList());
+            if (!sizes.Contains((0, 0)) && !ImageCombiner.CanCombine(sizes))
+            {
+                await Dialogs.ShowAsync(owner, Loc.T("Combine.TooLarge"), Loc.T("Combine.Title"), DialogButtons.Ok, DialogIcon.Information);
+                return;
+            }
+            var images = await Task.Run(() => paths.Select(ImageIO.Load).ToList());
+            if (await new CombineDialog(images).ShowAsync(owner) is not { } layout) return;
+            var settings = AppServices.Settings;
+            var folder = _folder;
+            var template = settings.FileNameTemplate;
+            var extension = settings.ImageExtension;
+            var workspace = PathRules.SamePath(folder, Workspaces.ActiveFolder) ? Workspaces.DisplayName(Workspaces.ActiveName) : Path.GetFileName(folder);
+            int jpegQuality = settings.JpegQuality, webpQuality = settings.WebpQuality;
+            var now = DateTime.Now;
+            var created = await Task.Run(() =>
+            {
+                var combined = ImageCombiner.Combine(images, layout);
+                var path = FileOps.UniquePath(folder, FileNameTemplate.Format(template, now, workspace, folder), extension);
+                ImageIO.Save(combined, path, jpegQuality, webpQuality);
+                return path;
+            });
+            Message?.Invoke(Loc.T("Combine.Done", Path.GetFileName(created)));
+            Refresh();
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync(Loc.T("Combine.Failed"), ex);
+        }
+    }
+
+    /// <summary>"Convert": the selected images to another format or size, as new files.</summary>
+    private async void OnConvert(object? sender, RoutedEventArgs e)
+    {
+        var paths = SelectedImages;
+        if (paths.Count == 0 || OwnerWindow is not { } owner) return;
+        if (await new BatchDialog(paths).ShowAsync(owner) is not { } result) return;
+        var text = Loc.Plural(result.Created.Count, "Batch.Done.One", "Batch.Done.Many");
+        if (result.Failed > 0) text += " " + Loc.Plural(result.Failed, "Batch.Failed.One", "Batch.Failed.Many");
+        Message?.Invoke(text);
+        Refresh();
     }
 
     /// <summary>True when the capture is open in an editor or in the video player.</summary>
@@ -1038,8 +1287,11 @@ public partial class CaptureGallery : UserControl
             case Key.Enter: EditSelection(); break;
             case Key.Delete: DeleteSelection(); break;
             case Key.F2: RenameSelection(); break;
+            case Key.T when e.KeyModifiers == KeyModifiers.None: _ = EditTagsOfSelectionAsync(); break;
             case Key.C when e.KeyModifiers == KeyModifiers.Control: CopySelection(); break;
             case Key.P when e.KeyModifiers == KeyModifiers.Control: PrintSelection(); break;
+            // F, as in the menu; Ctrl+D as before (it duplicates in the editor, hence the new key).
+            case Key.F when e.KeyModifiers == KeyModifiers.None:
             case Key.D when e.KeyModifiers == KeyModifiers.Control: ToggleFavoriteOfSelection(); break;
             default: return;
         }
@@ -1183,8 +1435,10 @@ public partial class CaptureGallery : UserControl
                 }
                 try
                 {
-                    // Shown first, like a new capture (a copy is already new where the creation time cannot be set).
-                    File.SetCreationTime(target, DateTime.Now);
+                    // Shown first, like a new capture: new dates (a copy keeps its source's last write time on Windows).
+                    var now = DateTime.Now;
+                    File.SetCreationTime(target, now);
+                    File.SetLastWriteTime(target, now);
                 }
                 catch (Exception)
                 {

@@ -24,6 +24,9 @@ internal sealed class ScreenOperation
 
     public bool IsBusy { get; private set; }
 
+    /// <summary><see cref="TryBegin"/> would start the operation now.</summary>
+    public bool CanBegin => !IsBusy && _interactive == null && !RegionSelectorWindow.IsOpen;
+
     /// <summary>True until the hidden window is shown again.</summary>
     public bool HasHiddenWindow => _hidden != null;
 
@@ -31,7 +34,7 @@ internal sealed class ScreenOperation
     /// <returns>False if this operation, or another interactive one, is already running (nothing is done).</returns>
     public bool TryBegin(Window? hide)
     {
-        if (IsBusy || _interactive != null || RegionSelectorWindow.IsOpen) return false;
+        if (!CanBegin) return false;
         IsBusy = true;
         _interactive = this;
         if (hide is { IsVisible: true })

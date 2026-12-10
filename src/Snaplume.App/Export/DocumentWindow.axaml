@@ -74,6 +74,8 @@
                     <CheckBox Name="OpenWhenDoneCheck" Content="{l:T Export.OpenWhenDone}" Margin="0,14,0,0" />
                     <TextBlock Name="HtmlNote" Text="{l:T Export.HtmlNote}" TextWrapping="Wrap" FontSize="11.5" Margin="0,10,0,0"
                                Foreground="{DynamicResource MutedTextBrush}" IsVisible="False" />
+                    <TextBlock Name="MarkdownNote" Text="{l:T Export.MarkdownNote}" TextWrapping="Wrap" FontSize="11.5" Margin="0,10,0,0"
+                               Foreground="{DynamicResource MutedTextBrush}" IsVisible="False" />
                 </StackPanel>
             </ScrollViewer>
 

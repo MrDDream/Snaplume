@@ -58,7 +58,9 @@ public static class StampLibrary
 
     public static IReadOnlyList<StampDefinition> All => Stamps.Value;
 
-    public static StampDefinition? Find(string id) => Stamps.Value.FirstOrDefault(s => s.Id == id);
+    /// <summary>A built-in stamp, or one of the user's (<see cref="UserStamps"/>).</summary>
+    public static StampDefinition? Find(string id) =>
+        UserStamps.IsUserStamp(id) ? UserStamps.Find(id) : Stamps.Value.FirstOrDefault(s => s.Id == id);
 
     /// <summary>
     /// Names and the words drawn on stamps are in the interface language (built on first use, after

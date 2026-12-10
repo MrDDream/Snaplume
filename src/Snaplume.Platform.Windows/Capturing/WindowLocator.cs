@@ -19,11 +19,38 @@ public sealed class WindowLocator : IWindowLocator
     /// </remarks>
     public PixelRect? ForegroundWindowBounds()
     {
-        var window = GetForegroundWindow();
-        if (window != IntPtr.Zero && (!IsWindowVisible(window) || ShellClasses.Contains(GetClassName(window)))) window = FirstUserWindow();
+        var window = ActiveWindow();
         if (window == IntPtr.Zero || WindowFinder.GetWindowBounds(window) is not PixelRect bounds) return null;
         var visible = bounds.Intersect(VirtualScreen());
         return visible.IsEmpty ? null : visible;
+    }
+
+    /// <summary>Title and program name of the active window (the same one as <see cref="ForegroundWindowBounds"/>).</summary>
+    public ActiveWindowInfo? ForegroundWindowInfo()
+    {
+        var window = ActiveWindow();
+        if (window == IntPtr.Zero) return null;
+        var title = new System.Text.StringBuilder(512);
+        GetWindowText(window, title, title.Capacity);
+        string app = "";
+        GetWindowThreadProcessId(window, out uint pid);
+        try
+        {
+            using var process = System.Diagnostics.Process.GetProcessById((int)pid);
+            app = process.ProcessName;
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            // The program ended meanwhile, or belongs to the system: no name.
+        }
+        return new ActiveWindowInfo(title.ToString(), app);
+    }
+
+    private static IntPtr ActiveWindow()
+    {
+        var window = GetForegroundWindow();
+        if (window != IntPtr.Zero && (!IsWindowVisible(window) || ShellClasses.Contains(GetClassName(window)))) window = FirstUserWindow();
+        return window;
     }
 
     /// <summary>The taskbars, their overflow area, the desktop and popup menus: never "the active window".</summary>

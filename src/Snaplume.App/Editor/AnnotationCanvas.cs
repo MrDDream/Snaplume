@@ -17,7 +17,7 @@ namespace Snaplume.Editor;
 /// </summary>
 public sealed class AnnotationCanvas : Control
 {
-    private enum DragMode { None, Create, Move, Handle, Crop, FloatMove, FloatHandle, Canvas }
+    private enum DragMode { None, Create, Move, Handle, Crop, FloatMove, FloatHandle, Canvas, Marquee }
 
     /// <summary>Smallest width or height of an inserted image being resized, in image pixels.</summary>
     private const double MinFloatingSize = 4;
@@ -27,6 +27,10 @@ public sealed class AnnotationCanvas : Control
 
     /// <summary>Distance, in screen pixels, under which a moved image sticks to an edge of the capture.</summary>
     private const double SnapOnScreen = 8;
+
+    /// <summary>Distance, in screen pixels, under which an annotation sticks to an edge or center of another (Alt: never).</summary>
+    private const double GuideOnScreen = 6;
+    private static readonly IImmutableSolidColorBrush GuideBrush = new ImmutableSolidColorBrush(Color.FromRgb(0xE1, 0x1D, 0x74));
 
     private static readonly IImmutableSolidColorBrush AccentBrush = new ImmutableSolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
     private static readonly IImmutableSolidColorBrush CropShade = new ImmutableSolidColorBrush(Color.FromArgb(0x88, 0, 0, 0));
@@ -51,6 +55,11 @@ public sealed class AnnotationCanvas : Control
     private EditorDocument? _document;
     private EditorTool _tool;
     private Annotation? _selected;
+    /// <summary>The other annotations selected with <see cref="_selected"/> (Shift+click, a frame dragged, Ctrl+A).</summary>
+    private readonly List<Annotation> _extra = new();
+    /// <summary>The frame dragged on an empty place to select, and what was selected before it (Shift: added to).</summary>
+    private Rect? _marquee;
+    private List<Annotation> _marqueeBase = new();
     private TextAnnotation? _editingText;
     private double _viewScale = 1;
     private BitmapInterpolationMode _interpolation = BitmapInterpolationMode.HighQuality;
@@ -62,6 +71,14 @@ public sealed class AnnotationCanvas : Control
     /// <summary>State before the drag in progress: committed as one undo step, or restored by Escape.</summary>
     private EditorDocument.Snapshot? _checkpoint;
     private Rect? _cropRect;
+    /// <summary>A move: the bounds of what is moved when it started, and the offset applied so far (sticking included).</summary>
+    private Rect _moveBounds;
+    private Vector _moved;
+    /// <summary>The lines what is dragged sticks to, drawn while dragging.</summary>
+    private IReadOnlyList<SnapGuide> _guides = [];
+
+    /// <summary>The ratio the Crop tool keeps (<see cref="CropRatios"/>); in free mode, Shift keeps the image's.</summary>
+    public string CropRatio { get; set; } = "free";
     private IPointer? _capturedPointer;
 
     // Image being inserted (pasted, opened or captured), like a paste in Paint: it floats over the image, can be
@@ -76,7 +93,7 @@ public sealed class AnnotationCanvas : Control
     private PixelSize? _canvasSize;
 
     // Pens one screen pixel wide, rebuilt when the zoom changes.
-    private IPen? _selectionPen, _selectionDashPen, _cropPen, _floatingOutlinePen, _canvasHandlePen, _canvasOutlinePen;
+    private IPen? _selectionPen, _selectionDashPen, _cropPen, _floatingOutlinePen, _canvasHandlePen, _canvasOutlinePen, _guidePen;
 
     public event Action? SelectionChanged;
     /// <summary>An image started or stopped floating (see <see cref="FloatImage"/>).</summary>
@@ -161,7 +178,7 @@ public sealed class AnnotationCanvas : Control
         set
         {
             _viewScale = value;
-            _selectionPen = _selectionDashPen = _cropPen = _floatingOutlinePen = _canvasHandlePen = _canvasOutlinePen = null;
+            _selectionPen = _selectionDashPen = _cropPen = _floatingOutlinePen = _canvasHandlePen = _canvasOutlinePen = _guidePen = null;
             InvalidateVisual();
             _overlayLayer.InvalidateVisual();
         }
@@ -181,11 +198,65 @@ public sealed class AnnotationCanvas : Control
 
     public Annotation? Selected => _selected;
 
+    /// <summary>Every annotation selected, in drawing order (empty when none).</summary>
+    public IReadOnlyList<Annotation> Selection
+    {
+        get
+        {
+            if (_selected == null || _document == null) return [];
+            if (_extra.Count == 0) return [_selected];
+            var set = new HashSet<Annotation>(_extra, ReferenceEqualityComparer.Instance) { _selected };
+            return _document.Annotations.Where(set.Contains).ToList();
+        }
+    }
+
+    /// <summary>More than one annotation is selected: moved, restyled, copied or deleted together, without handles.</summary>
+    public bool IsMultiSelection => _selected != null && _extra.Count > 0;
+
+    public bool IsSelected(Annotation annotation) =>
+        ReferenceEquals(_selected, annotation) || _extra.Contains(annotation, ReferenceEqualityComparer.Instance);
+
+    /// <summary>Selects these annotations; the main one (whose style the toolbar shows) is the last.</summary>
+    public void SelectMany(IEnumerable<Annotation> annotations)
+    {
+        var list = annotations.Distinct(ReferenceEqualityComparer.Instance).Cast<Annotation>().ToList();
+        if (list.Count == 0)
+        {
+            SetSelected(null);
+            return;
+        }
+        var primary = list[^1];
+        list.RemoveAt(list.Count - 1);
+        if (ReferenceEquals(_selected, primary) && list.SequenceEqual(_extra)) return;
+        _extra.Clear();
+        _extra.AddRange(list);
+        _selected = null;
+        SetSelectedCore(primary, force: true);
+    }
+
+    /// <summary>Ctrl+A: every annotation.</summary>
+    public void SelectAll()
+    {
+        if (_document == null || _tool == EditorTool.Crop) return;
+        SelectMany(_document.Annotations);
+    }
+
+    /// <summary>Shift+click or Ctrl+click: adds the annotation to the selection, or takes it out.</summary>
+    public void ToggleSelected(Annotation annotation)
+    {
+        var current = Selection.ToList();
+        if (current.Remove(annotation)) SelectMany(current);
+        else SelectMany(current.Append(annotation));
+    }
+
     /// <summary>True while the mouse draws or drags something.</summary>
     public bool IsDragging => _mode != DragMode.None;
 
     /// <summary>Bounds of the image, in image pixels.</summary>
     public Rect ImageArea => _document == null ? default : _document.BaseImage.Bounds;
+
+    private static Point Clamp(Point p, Rect area) =>
+        new(Math.Clamp(p.X, area.X, area.Right), Math.Clamp(p.Y, area.Y, area.Bottom));
 
     /// <summary>Size the canvas will take while one of its handles is dragged, else null.</summary>
     public PixelSize? CanvasDragSize => _canvasSize;
@@ -267,13 +338,31 @@ public sealed class AnnotationCanvas : Control
     private Point[] FloatingHandles() =>
         new[] { _floatingRect.TopLeft, _floatingRect.TopRight, _floatingRect.BottomRight, _floatingRect.BottomLeft };
 
-    /// <summary>Applies a style change to the selection as one undoable step.</summary>
+    /// <summary>Applies a style change to every selected annotation as one undoable step.</summary>
     public void ApplyToSelection(Action<Annotation> change)
     {
         if (_selected == null || _document == null) return;
         // Told once changed: the window shows the new style.
         var before = _document.BeginChange();
-        change(_selected);
+        foreach (var annotation in Selection) change(annotation);
+        _document.CommitChange(before);
+        InvalidateLayers();
+    }
+
+    /// <summary>Lines up the selected annotations (one undo step).</summary>
+    public void AlignSelection(AlignKind kind) =>
+        MoveSelection(Snapping.Align(Selection.Select(a => a.GetBounds()).ToList(), kind));
+
+    /// <summary>Leaves the same gap between the selected annotations, the outermost staying (one undo step).</summary>
+    public void DistributeSelection(bool horizontally) =>
+        MoveSelection(Snapping.Distribute(Selection.Select(a => a.GetBounds()).ToList(), horizontally));
+
+    private void MoveSelection(Vector[] offsets)
+    {
+        var selection = Selection;
+        if (_document == null || offsets.Length != selection.Count || offsets.All(o => o == default)) return;
+        var before = _document.BeginChange();
+        for (int i = 0; i < selection.Count; i++) selection[i].Translate(offsets[i]);
         _document.CommitChange(before);
         InvalidateLayers();
     }
@@ -295,11 +384,22 @@ public sealed class AnnotationCanvas : Control
             }
             else if (mode is DragMode.Move or DragMode.Handle && _checkpoint != null)
             {
+                // The snapshot holds copies: the same places in the list are selected again.
+                var indexes = Selection.Select(a => _document.Annotations.IndexOf(a)).ToList();
                 int index = _selected == null ? -1 : _document.Annotations.IndexOf(_selected);
                 _document.RevertChange(_checkpoint);
-                if (index >= 0 && index < _document.Annotations.Count) SetSelected(_document.Annotations[index]);
+                var list = _document.Annotations;
+                IEnumerable<Annotation> primary = index >= 0 && index < list.Count ? [list[index]] : [];
+                SelectMany(indexes.Where(i => i >= 0 && i < list.Count && i != index).Select(i => list[i])
+                    .Concat(primary));
+            }
+            else if (mode == DragMode.Marquee)
+            {
+                SelectMany(_marqueeBase);
             }
         }
+        _marquee = null;
+        _guides = [];
         if (mode is DragMode.FloatMove or DragMode.FloatHandle) _floatingRect = _floatingStart;
         _selected?.EndHandleDrag();
         _creating = null;
@@ -419,7 +519,7 @@ public sealed class AnnotationCanvas : Control
         using (dc.PushClip(bounds))
         {
             _document.PreviewLayout?.DrawBorder(dc);
-            if (_mode == DragMode.Crop && _cropRect is Rect crop)
+            if ((_mode == DragMode.Crop ? _cropRect : _areaRect) is Rect crop)
             {
                 var shade = new GeometryGroup { FillRule = FillRule.EvenOdd };
                 shade.Children.Add(new RectangleGeometry(bounds));
@@ -430,8 +530,29 @@ public sealed class AnnotationCanvas : Control
             }
         }
 
-        if (_selected != null && !ReferenceEquals(_selected, _editingText) && _document.Annotations.Contains(_selected))
+        if (IsMultiSelection)
+        {
+            // Several: a frame around each, no handles (they are moved, not resized, together).
+            foreach (var annotation in Selection) DrawFrame(dc, annotation.GetBounds(), []);
+        }
+        else if (_selected != null && !ReferenceEquals(_selected, _editingText) && _document.Annotations.Contains(_selected))
+        {
             DrawFrame(dc, _selected is LineAnnotation ? null : _selected.GetBounds(), _selected.GetHandles());
+        }
+        if (_marquee is Rect marquee)
+        {
+            _selectionDashPen ??= new ImmutablePen(AccentBrush, 1 / _viewScale, Dash);
+            dc.DrawRectangle(MarqueeFill, _selectionDashPen, marquee);
+        }
+        if (_guides.Count > 0)
+        {
+            _guidePen ??= new ImmutablePen(GuideBrush, 1 / _viewScale);
+            foreach (var g in _guides)
+            {
+                if (g.Vertical) dc.DrawLine(_guidePen, new Point(g.Position, g.From), new Point(g.Position, g.To));
+                else dc.DrawLine(_guidePen, new Point(g.From, g.Position), new Point(g.To, g.Position));
+            }
+        }
         if (_floatingBitmap != null) DrawFloatingOutside(dc, bounds);
         if (ShowsCanvasHandles) DrawCanvasSize(dc, bounds);
     }
@@ -497,6 +618,8 @@ public sealed class AnnotationCanvas : Control
         DrawFrame(dc, _floatingRect, FloatingHandles());
     }
 
+    private static readonly IImmutableBrush MarqueeFill = new ImmutableSolidColorBrush(Color.FromArgb(0x22, 0x3B, 0x82, 0xF6));
+
     /// <summary>Dashed frame around <paramref name="bounds"/> (none if null) and square handles, one screen pixel thin.</summary>
     private void DrawFrame(DrawingContext dc, Rect? bounds, IReadOnlyList<Point> handles)
     {
@@ -531,7 +654,7 @@ public sealed class AnnotationCanvas : Control
     private Annotation? ActiveAnnotation() => _mode switch
     {
         DragMode.Create => _creating,
-        DragMode.Move or DragMode.Handle when _checkpoint != null => _selected,
+        DragMode.Move or DragMode.Handle when _checkpoint != null && !IsMultiSelection => _selected,
         _ => null,
     };
 
@@ -577,13 +700,50 @@ public sealed class AnnotationCanvas : Control
         return pick.Task;
     }
 
-    public void CancelPointPick() => EndPointPick(null);
+    /// <summary>Cancels the pick of a point or of an area, if any.</summary>
+    public void CancelPointPick()
+    {
+        EndPointPick(null);
+        EndAreaPick(null);
+    }
 
     private void EndPointPick(Point? point)
     {
         var pick = _pointPick;
         _pointPick = null;
         pick?.TrySetResult(point);
+    }
+
+    private TaskCompletionSource<PixelRect?>? _areaPick;
+    /// <summary>Corner where the area being picked was started, and the area so far (image pixels).</summary>
+    private Point? _areaStart;
+    private Rect? _areaRect;
+
+    /// <summary>True while a point or an area of the image is being picked instead of drawing.</summary>
+    public bool IsPicking => _pointPick != null || _areaPick != null;
+
+    /// <summary>
+    /// The area of the image dragged next (whole pixels, within the image); null when cancelled (Escape, right click).
+    /// A click without dragging is ignored.
+    /// </summary>
+    public Task<PixelRect?> PickAreaAsync()
+    {
+        CancelPointPick();
+        CancelOperation();
+        var pick = new TaskCompletionSource<PixelRect?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _areaPick = pick;
+        Cursor = CrossCursor;
+        return pick.Task;
+    }
+
+    private void EndAreaPick(PixelRect? area)
+    {
+        var pick = _areaPick;
+        _areaPick = null;
+        _areaStart = null;
+        _areaRect = null;
+        _overlayLayer.InvalidateVisual();
+        pick?.TrySetResult(area);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -597,6 +757,24 @@ public sealed class AnnotationCanvas : Control
             // A click beside the image is ignored: the user aims again.
             if (properties.IsRightButtonPressed) CancelPointPick();
             else if (properties.IsLeftButtonPressed && ImageArea.Contains(at)) EndPointPick(at);
+            return;
+        }
+        if (_areaPick != null)
+        {
+            e.Handled = true;
+            var properties = e.GetCurrentPoint(this).Properties;
+            if (properties.IsRightButtonPressed)
+            {
+                EndAreaPick(null);
+            }
+            else if (properties.IsLeftButtonPressed)
+            {
+                var image = ImageArea;
+                var at = e.GetPosition(this);
+                _areaStart = new Point(Math.Clamp(at.X, image.X, image.Right), Math.Clamp(at.Y, image.Y, image.Bottom));
+                _areaRect = null;
+                e.Pointer.Capture(this);
+            }
             return;
         }
         if (_document == null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
@@ -625,10 +803,16 @@ public sealed class AnnotationCanvas : Control
             return;
         }
 
-        // The handles of the selection can be dragged whatever the current tool.
-        if (_selected != null && _tool != EditorTool.Crop)
+        // The handles of the selection can be dragged whatever the current tool (one annotation selected).
+        if (_selected != null && !IsMultiSelection && _tool != EditorTool.Crop)
         {
             int handle = HitHandle(_selected.GetHandles(), p);
+            // Double-click on the middle of a curved line or arrow: straight again.
+            if (handle == 2 && e.ClickCount == 2 && _selected is LineAnnotation { Control: not null })
+            {
+                ApplyToSelection(a => ((LineAnnotation)a).Control = null);
+                return;
+            }
             if (handle >= 0)
             {
                 _handleIndex = handle;
@@ -653,13 +837,27 @@ public sealed class AnnotationCanvas : Control
         {
             case EditorTool.Select:
                 var hit = HitTestAll(p);
-                if (e.ClickCount == 2 && hit is TextAnnotation text)
+                bool adding = (e.KeyModifiers & (KeyModifiers.Shift | KeyModifiers.Control)) != 0;
+                if (e.ClickCount == 2 && hit is TextAnnotation text && !adding)
                 {
+                    SetSelected(text);
                     TextEditRequested?.Invoke(text, false);
                     return;
                 }
-                SetSelected(hit);
-                if (hit != null)
+                if (hit == null)
+                {
+                    // An empty place: a frame selects what it touches (Shift or Ctrl: added to the selection).
+                    _marqueeBase = adding ? Selection.ToList() : [];
+                    if (!adding) SetSelected(null);
+                    _marquee = new Rect(p, p);
+                    BeginDrag(DragMode.Marquee, p, e);
+                    break;
+                }
+                if (adding) ToggleSelected(hit);
+                // A click on one of several selected keeps them all, to move them together.
+                else if (IsSelected(hit) && IsMultiSelection) SelectMany(Selection.Where(a => !ReferenceEquals(a, hit)).Append(hit));
+                else SetSelected(hit);
+                if (IsSelected(hit))
                 {
                     hit.BeginMove(p);
                     BeginDrag(DragMode.Move, p, e);
@@ -676,7 +874,7 @@ public sealed class AnnotationCanvas : Control
                 {
                     SetSelected(null);
                     var created = new TextAnnotation { Position = p };
-                    CurrentStyle.ApplyTo(created);
+                    CurrentStyle.ApplyTo(created, ImageArea);
                     TextEditRequested?.Invoke(created, true);
                 }
                 break;
@@ -702,7 +900,10 @@ public sealed class AnnotationCanvas : Control
                 if (StampLibrary.Find(CurrentStampId) is not { } definition) break;
                 var beforeStamp = _document.BeginChange();
                 var size = new Vector(definition.Width, definition.Height) * CurrentStampScale;
-                var stamp = new StampAnnotation { StampId = definition.Id, Start = p - size / 2, End = p + size / 2 };
+                var stamp = new StampAnnotation
+                {
+                    StampId = definition.Id, ImageData = UserStamps.DataOf(definition.Id), Start = p - size / 2, End = p + size / 2,
+                };
                 _document.Annotations.Add(stamp);
                 SetSelected(stamp);
                 _document.CommitChange(beforeStamp);
@@ -722,6 +923,9 @@ public sealed class AnnotationCanvas : Control
                 break;
 
             default:
+                // A shape drawn from a point (not by hand) starts on the line it is close to.
+                if (!e.KeyModifiers.HasFlag(KeyModifiers.Alt) && _tool != EditorTool.Pen) p = SnapPoint(p, [], alt: false);
+                _guides = [];
                 var shape = CreateAnnotation(p);
                 if (shape == null) return;
                 // The undo step is recorded on release, only if the shape is kept.
@@ -740,6 +944,15 @@ public sealed class AnnotationCanvas : Control
         base.OnPointerMoved(e);
         if (_document == null) return;
         var p = e.GetPosition(this);
+        if (_areaPick != null)
+        {
+            if (_areaStart is { } start)
+            {
+                _areaRect = Rects.Intersect(Rects.Between(start, p), ImageArea);
+                _overlayLayer.InvalidateVisual();
+            }
+            return;
+        }
         if (_mode == DragMode.None)
         {
             UpdateHoverCursor(p);
@@ -747,18 +960,44 @@ public sealed class AnnotationCanvas : Control
         }
 
         bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        bool alt = e.KeyModifiers.HasFlag(KeyModifiers.Alt);
         switch (_mode)
         {
             case DragMode.Move when _selected != null:
                 if (p == _lastPosition) return;
                 EnsureCheckpoint();
-                _selected.Translate(p - _lastPosition);
+                // From where the drag started, so that sticking to a line never builds up.
+                Vector wanted = p - _dragStart;
+                Vector offset = wanted;
+                _guides = [];
+                // A magnifier moves its lens or its area alone: its bounds do not follow the mouse.
+                if (!alt && (IsMultiSelection || _selected is not MagnifierAnnotation))
+                    (offset, _guides) = Snapping.Snap(_moveBounds, wanted, SnapCandidates(Selection), GuideOnScreen / _viewScale);
+                var step = offset - _moved;
+                _moved = offset;
+                if (IsMultiSelection)
+                {
+                    foreach (var annotation in Selection) annotation.Translate(step);
+                    _lastPosition = p;
+                    InvalidateLayers();
+                    return;
+                }
+                _selected.Translate(step);
                 break;
+
+            case DragMode.Marquee:
+                _marquee = Rects.Between(_dragStart, p);
+                SelectMany(_marqueeBase.Concat(_document.Annotations.Where(a => !_marqueeBase.Contains(a) && a.GetBounds().Intersects(_marquee.Value))));
+                _lastPosition = p;
+                _overlayLayer.InvalidateVisual();
+                return;
 
             case DragMode.Handle when _selected != null:
                 EnsureCheckpoint();
-                if (shift && _selected is LineAnnotation line)
+                // Shift: 45° steps for the ends (the middle of a line bends it freely).
+                if (shift && _selected is LineAnnotation line && _handleIndex < 2)
                     p = Constrain(_handleIndex == 0 ? line.End : line.Start, p, isLine: true);
+                else p = SnapPoint(p, [_selected], alt);
                 _selected.MoveHandle(_handleIndex, p);
                 break;
 
@@ -769,7 +1008,7 @@ public sealed class AnnotationCanvas : Control
             case DragMode.Create when _creating is TwoPointAnnotation shape:
                 // A circle magnifier always takes a square area.
                 bool square = shift || shape is MagnifierAnnotation { LensShape: MagnifierShape.Circle };
-                shape.End = square ? Constrain(shape.Start, p, shape is LineAnnotation) : p;
+                shape.End = square ? Constrain(shape.Start, p, shape is LineAnnotation) : SnapPoint(p, [shape], alt);
                 if (shape is MagnifierAnnotation magnifier) magnifier.PlaceLens(ImageArea);
                 break;
 
@@ -788,7 +1027,10 @@ public sealed class AnnotationCanvas : Control
                 return;
 
             case DragMode.Crop:
-                _cropRect = Rects.Intersect(Rects.Between(_dragStart, p), ImageArea);
+                var imageArea = ImageArea;
+                _cropRect = CropRatios.Aspect(CropRatio, imageArea.Width, imageArea.Height, keepImageRatio: shift) is { } aspect
+                    ? CropRatios.Constrain(Clamp(_dragStart, imageArea), p, aspect, imageArea)
+                    : Rects.Intersect(Rects.Between(_dragStart, p), imageArea);
                 break;
 
             case DragMode.Canvas:
@@ -804,11 +1046,32 @@ public sealed class AnnotationCanvas : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        if (_areaPick != null)
+        {
+            if (e.InitialPressMouseButton != MouseButton.Left || _areaStart == null) return;
+            e.Pointer.Capture(null);
+            var picked = _areaRect;
+            _areaStart = null;
+            _areaRect = null;
+            // A click, or a drag too small to see, leaves the pick going: the user drags again.
+            double min = MinDragOnScreen / _viewScale;
+            if (picked is { } r && r.Width >= min && r.Height >= min)
+            {
+                int x = (int)Math.Floor(r.X), y = (int)Math.Floor(r.Y);
+                EndAreaPick(new PixelRect(x, y, Math.Max(1, (int)Math.Ceiling(r.Right) - x), Math.Max(1, (int)Math.Ceiling(r.Bottom) - y)));
+            }
+            else
+            {
+                _overlayLayer.InvalidateVisual();
+            }
+            return;
+        }
         if (e.InitialPressMouseButton != MouseButton.Left || _mode == DragMode.None || _document == null) return;
         var mode = _mode;
         var checkpoint = _checkpoint;
         _mode = DragMode.None;
         _checkpoint = null;
+        _guides = [];
         ReleaseCapture();
 
         switch (mode)
@@ -838,6 +1101,12 @@ public sealed class AnnotationCanvas : Control
 
             case DragMode.FloatMove or DragMode.FloatHandle:
                 // The inserted image is not part of the document yet: nothing to record.
+                break;
+
+            case DragMode.Marquee:
+                // Selecting changes nothing in the document.
+                _marquee = null;
+                _marqueeBase = [];
                 break;
 
             case DragMode.Canvas:
@@ -883,10 +1152,40 @@ public sealed class AnnotationCanvas : Control
         };
     }
 
+    /// <summary>The bounds of the image and of every annotation but <paramref name="moving"/>, to stick to.</summary>
+    private List<Rect> SnapCandidates(IReadOnlyCollection<Annotation> moving)
+    {
+        var candidates = new List<Rect> { ImageArea };
+        if (_document == null) return candidates;
+        foreach (var annotation in _document.Annotations)
+        {
+            if (!moving.Any(m => ReferenceEquals(m, annotation))) candidates.Add(annotation.GetBounds());
+        }
+        return candidates;
+    }
+
+    /// <summary><paramref name="p"/> on the nearest edge or center within reach (and its guides), or as it is with Alt.</summary>
+    private Point SnapPoint(Point p, IReadOnlyCollection<Annotation> moving, bool alt)
+    {
+        if (alt)
+        {
+            _guides = [];
+            return p;
+        }
+        (var snapped, _guides) = Snapping.SnapPoint(p, SnapCandidates(moving), GuideOnScreen / _viewScale);
+        return snapped;
+    }
+
     private void BeginDrag(DragMode mode, Point p, PointerEventArgs e)
     {
         _mode = mode;
         _dragStart = _lastPosition = p;
+        _guides = [];
+        if (mode == DragMode.Move)
+        {
+            _moved = default;
+            _moveBounds = Selection.Select(a => a.GetBounds()).DefaultIfEmpty().Aggregate(Rects.Union);
+        }
         _capturedPointer = e.Pointer;
         e.Pointer.Capture(this);
     }
@@ -1070,7 +1369,7 @@ public sealed class AnnotationCanvas : Control
     private void UpdateHoverCursor(Point p)
     {
         Cursor cursor;
-        if (_pointPick != null) cursor = CrossCursor;
+        if (IsPicking) cursor = CrossCursor;
         else if (_floatingImage != null)
             cursor = HitHandle(FloatingHandles(), p) >= 0 ? HandCursor : _floatingRect.Contains(p) ? MoveCursor : ArrowCursor;
         else if (_selected != null && _tool != EditorTool.Crop && HitHandle(_selected.GetHandles(), p) >= 0) cursor = HandCursor;
@@ -1088,10 +1387,38 @@ public sealed class AnnotationCanvas : Control
 
     private void SetSelected(Annotation? annotation)
     {
-        if (ReferenceEquals(_selected, annotation)) return;
+        bool had = _extra.Count > 0;
+        _extra.Clear();
+        SetSelectedCore(annotation, force: had);
+    }
+
+    private void SetSelectedCore(Annotation? annotation, bool force)
+    {
+        if (ReferenceEquals(_selected, annotation) && !force) return;
         _selected = annotation;
         _overlayLayer.InvalidateVisual();
         SelectionChanged?.Invoke();
+        (Avalonia.Automation.Peers.ControlAutomationPeer.FromElement(this) as AnnotationCanvasPeer)?.SelectionChanged();
+    }
+
+    /// <summary>How an annotation is named to the user ("Arrow", "Blur"...), for screen readers.</summary>
+    public Func<Annotation, string>? DescribeAnnotation { get; set; }
+
+    protected override Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new AnnotationCanvasPeer(this);
+
+    /// <summary>
+    /// Selects the next annotation (the previous one with <paramref name="backwards"/>), in drawing order, going
+    /// round; the first (or last) when none is selected. False when there is none.
+    /// </summary>
+    public bool SelectNext(bool backwards)
+    {
+        if (_document is not { } document || document.Annotations.Count == 0 || _tool == EditorTool.Crop) return false;
+        var list = document.Annotations;
+        int index = _selected == null ? -1 : list.IndexOf(_selected);
+        int count = list.Count;
+        int next = index < 0 ? (backwards ? count - 1 : 0) : ((index + (backwards ? -1 : 1)) % count + count) % count;
+        SetSelected(list[next]);
+        return true;
     }
 
     private void OnDocumentChanged()
@@ -1102,7 +1429,15 @@ public sealed class AnnotationCanvas : Control
             InvalidateLayers();
             return;
         }
-        if (_selected != null && _document != null && !_document.Annotations.Contains(_selected)) SetSelected(null);
+        if (_document != null && _extra.RemoveAll(a => !_document.Annotations.Contains(a)) > 0)
+            SetSelectedCore(_selected, force: true);
+        if (_selected != null && _document != null && !_document.Annotations.Contains(_selected))
+        {
+            // The main one went (undo...): another selected one takes its place.
+            var next = _extra.Count > 0 ? _extra[^1] : null;
+            if (next != null) _extra.RemoveAt(_extra.Count - 1);
+            SetSelectedCore(next, force: true);
+        }
         InvalidateLayers();
         InvalidateMeasure();
     }

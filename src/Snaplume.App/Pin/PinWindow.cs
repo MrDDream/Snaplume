@@ -34,15 +34,19 @@ public sealed class PinWindow : Window
     /// <summary>Raised when a pin opens or closes (the tray menu offers to close them all).</summary>
     public static event Action? CountChanged;
 
-    public string FilePath { get; }
+    /// <summary>The file of the capture; null for a capture copied to the clipboard only, until it is saved (<see cref="_save"/>).</summary>
+    public string? FilePath { get; private set; }
     public double Zoom => _zoom;
+    /// <summary>Saves a capture that has no file yet, giving its path (null if it failed: already said).</summary>
+    private readonly Func<Task<string?>>? _save;
 
-    private PinWindow(string path, PixelBuffer pixels)
+    private PinWindow(string? path, PixelBuffer pixels, Func<Task<string?>>? save = null)
     {
         FilePath = path;
+        _save = save;
         _pixels = pixels;
         _bitmap = AvaloniaImages.ToBitmap(pixels);
-        Title = Loc.T("Pin.Title", Path.GetFileName(path));
+        Title = path == null ? "Snaplume" : Loc.T("Pin.Title", Path.GetFileName(path));
         WindowDecorations = WindowDecorations.None;
         CanResize = false;
         Topmost = true;
@@ -56,7 +60,7 @@ public sealed class PinWindow : Window
         // A thin border tells the pin from the screen around it.
         Content = new Border
         {
-            BorderThickness = new Thickness(1),
+            BorderThickness = new Thickness(BorderWidth),
             BorderBrush = new SolidColorBrush(Color.FromArgb(0xC0, 0x29, 0xB6, 0xF6)),
             Child = _image,
         };
@@ -69,6 +73,29 @@ public sealed class PinWindow : Window
             _bitmap.Dispose();
             CountChanged?.Invoke();
         };
+    }
+
+    /// <summary>Width of the border around the image, in device-independent pixels.</summary>
+    private const double BorderWidth = 1;
+
+    /// <summary>Width of the border in physical pixels on the window's screen.</summary>
+    internal int BorderPixels => (int)Math.Round(BorderWidth * RenderScaling);
+
+    /// <summary><see cref="Open(string, PixelRect?)"/>, the file read in the background (a large image never stalls the caller).</summary>
+    public static async Task<PinWindow?> OpenAsync(string path)
+    {
+        PixelBuffer pixels;
+        try
+        {
+            pixels = await Task.Run(() => ImageIO.Load(path));
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Épingler", ex);
+            Tray?.ShowError(Loc.T("Pin.Failed"), ex.Message);
+            return null;
+        }
+        return Open(path, pixels);
     }
 
     /// <summary>Pins an image file; null with a message when it cannot be read.</summary>
@@ -90,14 +117,25 @@ public sealed class PinWindow : Window
     }
 
     /// <summary>Pins an image (e.g. the capture being edited, with its annotations); <paramref name="path"/> is its file.</summary>
-    public static PinWindow Open(string path, PixelBuffer pixels, PixelRect? area = null)
+    public static PinWindow Open(string path, PixelBuffer pixels, PixelRect? area = null) => Show(new PinWindow(path, pixels), area);
+
+    /// <summary>
+    /// Pins a capture that has no file (copied to the clipboard only): <paramref name="save"/> gives it one when it is
+    /// edited or shown in its folder.
+    /// </summary>
+    public static PinWindow OpenUnsaved(PixelBuffer pixels, PixelRect? area, Func<Task<string?>> save) =>
+        Show(new PinWindow(null, pixels, save), area);
+
+    private static PinWindow Show(PinWindow window, PixelRect? area)
     {
-        var window = new PinWindow(path, pixels);
         if (area is { } at) window.Position = new PixelPoint(at.X, at.Y);
         else if (AppServices.HasPlatform && AppServices.Platform.Pointer.TryGetPosition(out int x, out int y))
             window.Position = new PixelPoint(x - 40, y - 40);
         Pinned.Add(window);
         window.Show();
+        // The border goes around the image: the window starts that much higher and to the left, so that the image itself
+        // lies exactly on the area captured (its width in pixels is known once the window is on its screen).
+        if (area is { } covered) window.Position = new PixelPoint(covered.X - window.BorderPixels, covered.Y - window.BorderPixels);
         window.Activate();
         CountChanged?.Invoke();
         return window;
@@ -220,17 +258,32 @@ public sealed class PinWindow : Window
         }
     }
 
-    private void Edit() => App.Instance.OpenEditor(FilePath);
+    /// <summary>The file of the capture, saved first if it has none; null if that failed.</summary>
+    private async Task<string?> FileAsync()
+    {
+        if (FilePath == null && _save != null && await _save() is { } saved)
+        {
+            FilePath = saved;
+            Title = Loc.T("Pin.Title", Path.GetFileName(saved));
+        }
+        return FilePath;
+    }
 
-    private void ShowInFolder()
+    private async void Edit()
+    {
+        if (await FileAsync() is { } path) App.Instance.OpenEditor(path);
+    }
+
+    private async void ShowInFolder()
     {
         try
         {
-            FileOps.Reveal(FilePath);
+            if (await FileAsync() is { } path) FileOps.Reveal(path);
         }
         catch (Exception ex)
         {
             ErrorLog.Write("Épingler : afficher dans le dossier", ex);
+            App.Instance.Tray?.ShowWarning(Loc.T("Workspace.OpenFolderFailed"), ex.Message);
         }
     }
 }

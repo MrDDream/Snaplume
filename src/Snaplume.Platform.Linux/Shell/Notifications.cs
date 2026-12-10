@@ -19,7 +19,7 @@ internal sealed class Notifications : IDisposable
 
     /// <summary>The actions of each notification shown, by key ("default" for a click on its body).</summary>
     private readonly ConcurrentDictionary<uint, Dictionary<string, Action>> _clicks = new();
-    private Task<bool>? _hasButtons;
+    private Task<IReadOnlySet<string>?>? _capabilities;
     private readonly SemaphoreSlim _watchGate = new(1, 1);
     private IDisposable? _actionWatch;
     private IDisposable? _closedWatch;
@@ -31,6 +31,7 @@ internal sealed class Notifications : IDisposable
         {
             var connection = await DBusCalls.SessionAsync().ConfigureAwait(false);
             await EnsureWatchesAsync(connection).ConfigureAwait(false);
+            bool markup = (await CapabilitiesAsync().ConfigureAwait(false)).Contains("body-markup");
             var hints = new Dictionary<string, VariantValue>
             {
                 ["urgency"] = VariantValue.Byte((byte)urgency),
@@ -38,7 +39,7 @@ internal sealed class Notifications : IDisposable
             };
             var actions = onClick != null ? new[] { "default", Loc.T("Linux.NotificationOpen") } : Array.Empty<string>();
             var id = await DBusCalls.CallAsync(connection, (m, _) => m.GetBodyReader().ReadUInt32(), Service, ObjectPath, Service, "Notify",
-                new DString("Snaplume"), new DUInt(0), new DString(Xdg.AppId), new DString(title), new DString(EscapeBody(text)),
+                new DString("Snaplume"), new DUInt(0), new DString(Xdg.AppId), new DString(title), new DString(BodyFor(text, markup)),
                 new DStrings(actions), new DOptions(hints), new DInt(urgency == Urgency.Critical ? 0 : -1)).ConfigureAwait(false);
             if (onClick != null) _clicks[id] = new Dictionary<string, Action> { ["default"] = onClick };
         }
@@ -53,7 +54,9 @@ internal sealed class Notifications : IDisposable
     {
         try
         {
-            if (!await (_hasButtons ??= HasButtonsAsync()).ConfigureAwait(false)) return false;
+            var capabilities = await CapabilitiesAsync().ConfigureAwait(false);
+            if (!capabilities.Contains("actions")) return false;
+            bool markup = capabilities.Contains("body-markup");
             var connection = await DBusCalls.SessionAsync().ConfigureAwait(false);
             await EnsureWatchesAsync(connection).ConfigureAwait(false);
             var hints = new Dictionary<string, VariantValue>
@@ -74,7 +77,7 @@ internal sealed class Notifications : IDisposable
                 actions.AddRange(["action" + i, buttons[i].Label]);
             }
             var id = await DBusCalls.CallAsync(connection, (m, _) => m.GetBodyReader().ReadUInt32(), Service, ObjectPath, Service, "Notify",
-                new DString("Snaplume"), new DUInt(0), new DString(Xdg.AppId), new DString(title), new DString(EscapeBody(text)),
+                new DString("Snaplume"), new DUInt(0), new DString(Xdg.AppId), new DString(title), new DString(BodyFor(text, markup)),
                 new DStrings(actions.ToArray()), new DOptions(hints), new DInt(-1)).ConfigureAwait(false);
             _clicks[id] = keys;
             return true;
@@ -86,22 +89,39 @@ internal sealed class Notifications : IDisposable
         }
     }
 
-    /// <summary>The server shows the buttons of a notification (asked once).</summary>
-    private static async Task<bool> HasButtonsAsync()
+    /// <summary>Taken when the server could not be asked: no buttons, text escaped (most servers read markup).</summary>
+    private static readonly IReadOnlySet<string> Unknown = new HashSet<string>(StringComparer.Ordinal) { "body-markup" };
+
+    /// <summary>
+    /// What the notification server supports ("actions", "body-markup"…): asked once it has answered, asked again after a
+    /// failure (the server may not be up yet at login).
+    /// </summary>
+    private async Task<IReadOnlySet<string>> CapabilitiesAsync()
+    {
+        var asking = _capabilities ??= ReadCapabilitiesAsync();
+        if (await asking.ConfigureAwait(false) is { } capabilities) return capabilities;
+        _ = Interlocked.CompareExchange(ref _capabilities, null, asking);
+        return Unknown;
+    }
+
+    private static async Task<IReadOnlySet<string>?> ReadCapabilitiesAsync()
     {
         try
         {
             var connection = await DBusCalls.SessionAsync().ConfigureAwait(false);
             var capabilities = await DBusCalls.CallAsync(connection, (m, _) => m.GetBodyReader().ReadArrayOfString(), Service, ObjectPath, Service,
                 "GetCapabilities").ConfigureAwait(false);
-            return capabilities.Contains("actions");
+            return new HashSet<string>(capabilities, StringComparer.Ordinal);
         }
         catch (Exception ex)
         {
             ErrorLog.Write("Capacités des notifications", ex);
-            return false;
+            return null;
         }
     }
+
+    /// <summary>The text of a notification: escaped only for a server that reads markup (others show it as typed).</summary>
+    internal static string BodyFor(string text, bool markup) => markup ? EscapeBody(text) : text;
 
     /// <summary>Servers that support body markup interpret &amp;, &lt; and &gt;: file names must not become tags.</summary>
     internal static string EscapeBody(string text) =>

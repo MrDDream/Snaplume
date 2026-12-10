@@ -171,7 +171,7 @@ public class EditorRenderingTests
         var document = EditorDocument.Load(path);
         var effects = ImageEffects.None with { Shadow = true, ShadowBlur = 10, ShadowOffsetX = 4, ShadowOffsetY = 6, Background = Colors.White };
         document.SetEffects(effects);
-        var padding = effects.GetPadding();
+        var padding = effects.GetPadding(1, 1);
         Assert.Equal(new Int32Thickness(9, 7, 17, 19), padding);
         var image = document.Flatten();
         Assert.Equal((120 + 9 + 17, 80 + 7 + 19), (image.Width, image.Height));
@@ -224,7 +224,7 @@ public class EditorRenderingTests
 
         document.SetEffects(ImageEffects.None with { CornerRadius = 30, Shadow = true });
         var image = document.Flatten();
-        var padding = document.Effects.GetPadding();
+        var padding = document.Effects.GetPadding(document.BaseImage.Width, document.BaseImage.Height);
         // The far margin is see-through, the shadow a translucent dark.
         Assert.Equal(0, At(image, 0, 0).A);
         var shadow = At(image, padding.Left + 100, image.Height - 2 - padding.Bottom / 2);
@@ -377,19 +377,19 @@ public class EditorRenderingTests
     }
 
     [AvaloniaFact]
-    public void Pixelated_images_are_kept_for_the_last_three_block_sizes()
+    public void Pixelated_pieces_are_kept_per_strength_and_region_and_released()
     {
-        var image = new EditorImage(Noise(64, 64));
-        var first = image.PixelatedBitmap(4);
-        Assert.Same(first, image.PixelatedBitmap(4));
-        image.PixelatedBitmap(8);
-        image.PixelatedBitmap(12);
-        image.PixelatedPixels(4); // used again: the least recently used is now 8
-        image.PixelatedBitmap(16);
-        Assert.Equal(new[] { 12, 4, 16 }, image.PixelatedBlockSizes);
-        Assert.Same(first, image.PixelatedBitmap(4));
+        var image = new EditorImage(Noise(256, 256));
+        var area = new PixelRect(70, 70, 40, 30);
+        var (first, region) = image.PixelatedBitmap(4, area);
+        // Rounded out to the grid: a small move reuses the same piece.
+        Assert.Equal(new PixelRect(64, 64, 64, 64), region);
+        Assert.Same(first, image.PixelatedBitmap(4, new PixelRect(72, 75, 40, 30)).Bitmap);
+        image.PixelatedBitmap(8, area);
+        image.BlurredBitmap(3, area);
+        Assert.Equal([4, 8, -3], image.RedactedPieces.Select(p => p.Strength));
         image.ReleaseBitmaps();
-        Assert.Empty(image.PixelatedBlockSizes);
+        Assert.Empty(image.RedactedPieces);
     }
 
     [AvaloniaFact]

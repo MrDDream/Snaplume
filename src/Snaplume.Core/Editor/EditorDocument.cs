@@ -195,7 +195,9 @@ public sealed class EditorDocument
                 ErrorLog.Write($"Effets invalides ignorés dans {jsonPath}", new InvalidDataException(effects.ToString()));
                 effects = ImageEffects.None;
             }
-            var document = new EditorDocument(path, new EditorImage(ImageIO.Load(basePath)), annotations) { Effects = effects };
+            // A watermark that cannot be drawn is dropped: the image is then saved without one.
+            var watermark = data.Watermark is { } w && w.IsValid() ? w : null;
+            var document = new EditorDocument(path, new EditorImage(ImageIO.Load(basePath)), annotations) { Effects = effects, Watermark = watermark };
             document._writtenBase = document.BaseImage;
             document._writtenRedaction = document.RedactionKey();
             return document;
@@ -470,11 +472,36 @@ public sealed class EditorDocument
         CommitChange(before);
     }
 
+    /// <summary>
+    /// Changes the colors of the image, or of <paramref name="area"/> only, as one undo step (computed in the background;
+    /// see <see cref="ImageAdjustment"/>). The annotations stay as they are, drawn above the image.
+    /// </summary>
+    /// <returns>False when nothing was changed (no adjustment, or the base image changed meanwhile: undo, crop...).</returns>
+    public async Task<bool> AdjustAsync(ImageAdjustment adjustment, PixelRect? area = null)
+    {
+        if (adjustment.IsNone) return false;
+        var source = BaseImage;
+        var pixels = await Task.Run(() => adjustment.Apply(source.Pixels, area));
+        if (!ReferenceEquals(source, BaseImage)) return false;
+        var before = BeginChange();
+        SetBaseImage(new EditorImage(pixels));
+        CommitChange(before);
+        return true;
+    }
+
+    /// <summary>The output of an image of this size with these effects stays within <see cref="ImageIO.MaxPixels"/>.</summary>
+    public static bool FitsWith(int width, int height, ImageEffects effects)
+    {
+        var (outputWidth, outputHeight) = OutputSizeOf(width, height, effects);
+        return (long)outputWidth * outputHeight <= ImageIO.MaxPixels;
+    }
+
     /// <summary>Size of the output for an image of this size with these effects (margins of the shadow included).</summary>
     public static (int Width, int Height) OutputSizeOf(int width, int height, ImageEffects effects)
     {
-        var padding = effects.GetPadding();
-        return (width + padding.Left + padding.Right, height + padding.Top + padding.Bottom);
+        var padding = effects.GetPadding(width, height);
+        return ((int)Math.Min(int.MaxValue, (long)width + padding.Left + padding.Right),
+            (int)Math.Min(int.MaxValue, (long)height + padding.Top + padding.Bottom));
     }
 
     /// <summary>Effects after resizing the image to this size: their sizes follow the mean factor, like the annotations.</summary>
@@ -575,8 +602,40 @@ public sealed class EditorDocument
         ReplaceCanvas(merged, offset, cuts: false);
     }
 
-    /// <summary>Base image with all annotations burnt in, and the image effects around it (Avalonia rendering).</summary>
-    public PixelBuffer Flatten() => RenderImage(Annotations, Effects);
+    /// <summary>
+    /// Drawn on the image each time it leaves the editor (saved, copied, exported, printed), never into the base image:
+    /// set on a new capture when the settings ask for one, then kept with its annotations.
+    /// </summary>
+    public Watermark? Watermark { get; set; }
+
+    /// <summary>Base image with all annotations burnt in, the image effects around it and the watermark (Avalonia rendering).</summary>
+    /// <param name="watermark">False to leave the watermark out (the text read by OCR is the capture's only).</param>
+    public PixelBuffer Flatten(bool watermark = true)
+    {
+        var image = RenderImage(Annotations, Effects);
+        return watermark && Watermark is { } mark ? WatermarkRenderer.Apply(image, mark) : image;
+    }
+
+    /// <summary>
+    /// Writes a new capture (any thread). With a watermark, <paramref name="output"/> (the capture with it) is the file,
+    /// and the capture as taken is kept in the sidecar folder with the watermark: opened in the editor, it is drawn
+    /// again when saved, never twice.
+    /// </summary>
+    public static void SaveCapture(string path, PixelBuffer image, PixelBuffer output, Watermark? watermark, int jpegQuality, int webpQuality)
+    {
+        if (watermark == null)
+        {
+            ImageIO.Save(image, path, jpegQuality, webpQuality);
+            return;
+        }
+        var (basePath, jsonPath) = SidecarFiles.PathsOf(path);
+        new SaveJob(path, 0, output, jpegQuality, webpQuality)
+        {
+            Sidecar = (basePath, jsonPath, JsonSerializer.SerializeToUtf8Bytes(new List<Annotation>(), AnnotationJson.Options), null,
+                JsonSerializer.SerializeToUtf8Bytes(watermark, AnnotationJson.Options)),
+            RedactedBase = image,
+        }.Write();
+    }
 
     /// <summary>The color seen at a pixel of the image (annotations included, effects left out), opaque; null outside.</summary>
     public Color? ColorAt(int x, int y)
@@ -636,9 +695,11 @@ public sealed class EditorDocument
                     System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(result.Pixels.AsSpan(y * source.Stride + area.X * 4, area.Width * 4)).Fill(bgra);
                 continue;
             }
-            var blocks = pixelate.Mode == RedactMode.Blur ? BaseImage.BlurredPixels(pixelate.BlurSigma) : BaseImage.PixelatedPixels(pixelate.BlockSize);
+            var (blocks, region) = pixelate.Mode == RedactMode.Blur
+                ? BaseImage.BlurredPixels(pixelate.BlurSigma, area)
+                : BaseImage.PixelatedPixels(pixelate.BlockSize, area);
             for (int y = area.Y; y < area.Y + area.Height; y++)
-                Buffer.BlockCopy(blocks.Pixels, y * source.Stride + area.X * 4, result.Pixels, y * source.Stride + area.X * 4, area.Width * 4);
+                Buffer.BlockCopy(blocks.Pixels, (y - region.Y) * blocks.Stride + (area.X - region.X) * 4, result.Pixels, y * source.Stride + area.X * 4, area.Width * 4);
         }
         return result;
     }
@@ -702,16 +763,17 @@ public sealed class EditorDocument
     {
         var (basePath, jsonPath) = SidecarFiles.PathsOf(FilePath);
         var flattened = Flatten();
-        if (Annotations.Count == 0 && Effects.IsEmpty)
+        if (Annotations.Count == 0 && Effects.IsEmpty && Watermark == null)
             return new SaveJob(FilePath, Version, flattened, jpegQuality, webpQuality);
 
         var annotationsJson = JsonSerializer.SerializeToUtf8Bytes(Annotations, AnnotationJson.Options);
         byte[]? effectsJson = Effects.IsEmpty ? null : JsonSerializer.SerializeToUtf8Bytes(Effects, AnnotationJson.Options);
+        byte[]? watermarkJson = Watermark == null ? null : JsonSerializer.SerializeToUtf8Bytes(Watermark, AnnotationJson.Options);
         var redaction = RedactionKey();
         bool writeBase = !ReferenceEquals(BaseImage, _writtenBase) || redaction != _writtenRedaction || !File.Exists(basePath);
         return new SaveJob(FilePath, Version, flattened, jpegQuality, webpQuality)
         {
-            Sidecar = (basePath, jsonPath, annotationsJson, effectsJson),
+            Sidecar = (basePath, jsonPath, annotationsJson, effectsJson, watermarkJson),
             RedactedBase = writeBase ? RedactedBase() : null,
             BaseImage = BaseImage,
             Redaction = redaction,
@@ -751,7 +813,7 @@ public sealed class EditorDocument
 
         internal long Version { get; }
         /// <summary>Null without annotations and effects: the capture alone, its sidecar files deleted.</summary>
-        internal (string BasePath, string JsonPath, byte[] Annotations, byte[]? Effects)? Sidecar { get; init; }
+        internal (string BasePath, string JsonPath, byte[] Annotations, byte[]? Effects, byte[]? Watermark)? Sidecar { get; init; }
         /// <summary>The base image to write, null when the one in the sidecar folder is still right.</summary>
         internal PixelBuffer? RedactedBase { get; init; }
         internal EditorImage? BaseImage { get; init; }
@@ -787,14 +849,18 @@ public sealed class EditorDocument
                     if (baseTemp != null) SidecarFiles.DeleteQuietly(baseTemp);
                     throw;
                 }
-                WriteSidecarJson(sidecar.JsonPath, new FileInfo(_filePath), new FileInfo(sidecar.BasePath).Length, sidecar.Annotations, sidecar.Effects);
+                WriteSidecarJson(sidecar.JsonPath, new FileInfo(_filePath), new FileInfo(sidecar.BasePath).Length, sidecar.Annotations, sidecar.Effects, sidecar.Watermark);
             }
+            // The text read and the thumbnails were those of the earlier version.
+            ImageText.Forget(_filePath);
             SidecarFiles.CleanOrphans(Path.GetDirectoryName(_filePath)!);
         }
     }
 
     /// <param name="effectsJson">Null without effects: the file then keeps the format of version 1, still read by older versions.</param>
-    private static void WriteSidecarJson(string jsonPath, FileInfo file, long baseLength, byte[] annotationsJson, byte[]? effectsJson)
+    /// <param name="watermarkJson">Null without a watermark (see <see cref="SidecarData.Watermark"/>).</param>
+    private static void WriteSidecarJson(string jsonPath, FileInfo file, long baseLength, byte[] annotationsJson, byte[]? effectsJson,
+        byte[]? watermarkJson)
     {
         var temp = jsonPath + SidecarFiles.TempSuffix;
         try
@@ -803,7 +869,7 @@ public sealed class EditorDocument
             using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true }))
             {
                 writer.WriteStartObject();
-                writer.WriteNumber(nameof(SidecarData.Version), effectsJson == null ? 1 : SidecarData.CurrentVersion);
+                writer.WriteNumber(nameof(SidecarData.Version), effectsJson == null && watermarkJson == null ? 1 : SidecarData.CurrentVersion);
                 writer.WriteNumber(nameof(SidecarData.FileLength), file.Length);
                 writer.WriteString(nameof(SidecarData.FileWriteTimeUtc), file.LastWriteTimeUtc);
                 writer.WriteNumber(nameof(SidecarData.BaseFileLength), baseLength);
@@ -811,6 +877,11 @@ public sealed class EditorDocument
                 {
                     writer.WritePropertyName(nameof(SidecarData.Effects));
                     writer.WriteRawValue(effectsJson, skipInputValidation: true);
+                }
+                if (watermarkJson != null)
+                {
+                    writer.WritePropertyName(nameof(SidecarData.Watermark));
+                    writer.WriteRawValue(watermarkJson, skipInputValidation: true);
                 }
                 writer.WritePropertyName(nameof(SidecarData.Annotations));
                 writer.WriteRawValue(annotationsJson, skipInputValidation: true);

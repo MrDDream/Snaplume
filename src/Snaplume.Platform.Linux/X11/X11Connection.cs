@@ -64,6 +64,26 @@ internal sealed unsafe class X11Connection : IDisposable
         lock (Gate) return GetLongsLocked(Display, window, property, type, max);
     }
 
+    /// <summary>A text property (UTF8_STRING or STRING), at most <paramref name="maxBytes"/> bytes; null when absent.</summary>
+    public string? GetText(nuint window, nuint property, nuint type, int maxBytes = 2048)
+    {
+        lock (Gate)
+        {
+            if (XGetWindowProperty(Display, window, property, 0, maxBytes / 4, 0, type, out _, out int format, out nuint count, out _, out IntPtr data) != 0)
+                return null;
+            try
+            {
+                if (data == IntPtr.Zero || format != 8) return null;
+                var bytes = new ReadOnlySpan<byte>((void*)data, (int)count);
+                return type == XA_STRING ? System.Text.Encoding.Latin1.GetString(bytes) : System.Text.Encoding.UTF8.GetString(bytes);
+            }
+            finally
+            {
+                if (data != IntPtr.Zero) XFree(data);
+            }
+        }
+    }
+
     internal static nuint[]? GetLongsLocked(IntPtr display, nuint window, nuint property, nuint type = AnyPropertyType, int max = 4096)
     {
         if (XGetWindowProperty(display, window, property, 0, max, 0, type, out _, out int format, out nuint count, out _, out IntPtr data) != 0)

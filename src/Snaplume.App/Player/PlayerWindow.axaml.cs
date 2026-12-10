@@ -7,6 +7,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
@@ -58,6 +59,10 @@ public partial class PlayerWindow : Window
     private bool _muted;
     private double _speed = 1;
     /// <summary>Extract chosen with I and O (null: from the start / to the end).</summary>
+    /// <summary>Passages cut (X), left out of the compressed export and skipped while playing; sorted, never overlapping.</summary>
+    private List<VideoCut> _cuts = new();
+    /// <summary>The red bands of <see cref="_cuts"/> on the seek bar.</summary>
+    private readonly List<Border> _cutBands = new();
     private TimeSpan? _inPoint;
     private TimeSpan? _outPoint;
     /// <summary>Export in progress (one at a time), to cancel it.</summary>
@@ -120,6 +125,8 @@ public partial class PlayerWindow : Window
         exportMenu.Opening += (_, _) =>
         {
             ExportClipItem.IsEnabled = ExportGifItem.IsEnabled = ExportWebItem.IsEnabled = CanEdit && _export == null;
+            CutItem.IsEnabled = CanEdit && (_inPoint != null || _outPoint != null);
+            RestoreCutsItem.IsEnabled = _cuts.Count > 0;
             // The controller stays while the menu is open (the mouse has left it for the menu).
             _idle.Stop();
         };
@@ -511,6 +518,29 @@ public partial class PlayerWindow : Window
         ShowOsd(Loc.T("Player.Osd.RangeCleared"));
     }
 
+    /// <summary>The extract (I / O) becomes a passage cut: left out of the compressed export, skipped while playing.</summary>
+    public void CutSelection()
+    {
+        if (!CanEdit || (_inPoint == null && _outPoint == null)) return;
+        var (start, end) = Range;
+        _cuts = VideoCuts.Normalize(_cuts.Append(new VideoCut(start, end)), Duration);
+        _inPoint = _outPoint = null;
+        UpdateRange();
+        ShowOsd(Loc.T("Player.Osd.Cut", FormatPrecise(start), FormatPrecise(end), _cuts.Count), 2);
+    }
+
+    /// <summary>The passages cut come back.</summary>
+    public void RestoreCuts()
+    {
+        if (_cuts.Count == 0) return;
+        _cuts.Clear();
+        UpdateRange();
+        ShowOsd(Loc.T("Player.Osd.CutsRestored"));
+    }
+
+    /// <summary>The passages cut, in order.</summary>
+    public IReadOnlyList<VideoCut> Cuts => _cuts;
+
     private void UpdateRange()
     {
         bool any = _inPoint != null || _outPoint != null;
@@ -525,6 +555,7 @@ public partial class PlayerWindow : Window
     private void PositionRange()
     {
         double width = SeekBar.Bounds.Width, max = SeekBar.Maximum;
+        PositionCuts(width, max);
         if ((_inPoint == null && _outPoint == null) || max <= 0 || width <= SeekThumbWidth)
         {
             RangeBand.IsVisible = InMarker.IsVisible = OutMarker.IsVisible = false;
@@ -546,6 +577,36 @@ public partial class PlayerWindow : Window
         Canvas.SetTop(InMarker, middle - InMarker.Height / 2);
         Canvas.SetTop(OutMarker, middle - OutMarker.Height / 2);
     }
+
+    /// <summary>A red band on the seek bar for each passage cut.</summary>
+    private void PositionCuts(double width, double max)
+    {
+        while (_cutBands.Count > _cuts.Count)
+        {
+            RangeLayer.Children.Remove(_cutBands[^1]);
+            _cutBands.RemoveAt(_cutBands.Count - 1);
+        }
+        while (_cutBands.Count < _cuts.Count)
+        {
+            var band = new Border { Height = 8, CornerRadius = new CornerRadius(2), Background = CutBrush, Opacity = 0.8 };
+            RangeLayer.Children.Insert(0, band);
+            _cutBands.Add(band);
+        }
+        bool visible = max > 0 && width > SeekThumbWidth;
+        double X(TimeSpan t) => SeekThumbWidth / 2 + Math.Clamp(t.TotalSeconds / max, 0, 1) * (width - SeekThumbWidth);
+        for (int i = 0; i < _cuts.Count; i++)
+        {
+            var band = _cutBands[i];
+            band.IsVisible = visible;
+            if (!visible) continue;
+            double left = X(_cuts[i].Start), right = X(_cuts[i].End);
+            Canvas.SetLeft(band, left);
+            Canvas.SetTop(band, SeekBar.Bounds.Height / 2 - band.Height / 2);
+            band.Width = Math.Max(2, right - left);
+        }
+    }
+
+    private static readonly IBrush CutBrush = new ImmutableSolidColorBrush(Color.FromRgb(0xE5, 0x39, 0x35));
 
     private void ExportClip() => RunCommand(ExportClipAsync);
     private void ExportWeb() => RunCommand(ExportWebAsync);
@@ -634,7 +695,7 @@ public partial class PlayerWindow : Window
             return;
         }
         if (_closing || info.Width <= 0 || info.Height <= 0) return;
-        var dialog = new WebExportDialog(duration, _inPoint, _outPoint, info, formats, hasFfmpeg: ffmpeg != null);
+        var dialog = new WebExportDialog(duration, _inPoint, _outPoint, info, formats, hasFfmpeg: ffmpeg != null, cuts: _cuts.ToList());
         var settings = await dialog.ShowDialog<WebExportSettings?>(this);
         if (settings == null || _closing) return;
         // The module may have been installed from the dialog: the ffmpeg it found then.
@@ -775,6 +836,7 @@ public partial class PlayerWindow : Window
         catch (Exception ex)
         {
             ErrorLog.Write("Affichage dans le gestionnaire de fichiers", ex);
+            App.Instance.Tray?.ShowWarning(Loc.T("Workspace.OpenFolderFailed"), ex.Message);
         }
     }
 
@@ -788,6 +850,13 @@ public partial class PlayerWindow : Window
     {
         TimeText.Text = $"{Format(position)} / {Format(Duration)}";
         if (_seeking) return; // the user is dragging
+        // A passage cut is skipped, as the export will.
+        if (_playing && VideoCuts.SkipFrom(_cuts, position) is { } after)
+        {
+            if (after >= Duration) TogglePlay();
+            else SeekTo(after);
+            return;
+        }
         _updatingSeek = true;
         SeekBar.Value = Math.Min(SeekBar.Maximum, position.TotalSeconds);
         _updatingSeek = false;
@@ -913,6 +982,8 @@ public partial class PlayerWindow : Window
     private void OnExportClipClick(object? sender, RoutedEventArgs e) => ExportClip();
     private void OnExportGifClick(object? sender, RoutedEventArgs e) => ExportGif();
     private void OnExportWebClick(object? sender, RoutedEventArgs e) => ExportWeb();
+    private void OnCutClick(object? sender, RoutedEventArgs e) => CutSelection();
+    private void OnRestoreCutsClick(object? sender, RoutedEventArgs e) => RestoreCuts();
     private void OnCancelExportClick(object? sender, RoutedEventArgs e) => CancelExport();
 
     private void OnSpeedClick(object? sender, RoutedEventArgs e)
@@ -934,6 +1005,8 @@ public partial class PlayerWindow : Window
         bool control = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         switch (e.Key)
         {
+            case Key.X when shift: RestoreCuts(); break;
+            case Key.X: CutSelection(); break;
             case Key.I when shift: ClearIn(); break;
             case Key.I: SetIn(); break;
             // O opens the video elsewhere when it cannot be played here (as the error message says).

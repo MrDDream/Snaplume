@@ -193,13 +193,14 @@ Souris : clic lecture / pause · double-clic plein écran · <kbd>Molette</kbd> 
 
 ### Galerie
 
-<kbd>Ctrl</kbd>+<kbd>D</kbd> ajouter aux / retirer des favoris · <kbd>Suppr</kbd> mettre à la corbeille
+<kbd>F</kbd> ajouter aux / retirer des favoris · <kbd>T</kbd> étiquettes et note · <kbd>Suppr</kbd> mettre à la corbeille
 
 ## Ligne de commande
 
 ```text
 Snaplume.exe [--tray] [--capture region|screen|all|window|repeat|text|scrolling|qr|color|pin] [--delay N]
-             [--workspace nom] [--record region|screen] [--duration N] [--exit]
+             [--region X,Y,L,H] [--output fichier|dossier] [--format png|jpeg|webp] [--clipboard]
+             [--interval N] [--count N] [--workspace nom] [--record region|screen] [--duration N] [--exit]
              [--settings] [--window] [fichier]
 Snaplume.exe --help | --version
 ```
@@ -209,6 +210,11 @@ Snaplume.exe --help | --version
 | `--tray` | Démarre discrètement dans la zone de notification. |
 | `--capture <mode>` | Capture immédiatement : `region` (zone), `screen` (écran), `all` (tous les écrans), `window` (fenêtre active), `repeat` (dernière zone), `text` (OCR), `scrolling` (défilante), `qr` (QR code), `color` (copie la couleur d'un pixel), `pin` (épingle une zone à l'écran). |
 | `--delay N` | Attend N secondes avant la capture. |
+| `--region X,Y,L,H` | Capture cette zone (en pixels du bureau) sans la sélectionner. |
+| `--output fichier\|dossier` | Enregistre la capture dans ce fichier (remplacé s'il existe) ou dans ce dossier, au lieu de l'espace de travail. |
+| `--format png\|jpeg\|webp` | Format de l'image (sinon l'extension de `--output`, sinon les paramètres). |
+| `--clipboard` | Copie la capture dans le presse-papiers seulement, sans fichier. |
+| `--interval N` / `--count N` | Prend une capture toutes les N secondes / ce nombre de fois. |
 | `--workspace nom` | Enregistre dans cet espace de travail (créé si besoin). |
 | `--record region\|screen` | Démarre un enregistrement vidéo. |
 | `--duration N` | Arrête l'enregistrement après N secondes. |
@@ -217,12 +223,14 @@ Snaplume.exe --help | --version
 | `fichier` | Ouvre une image dans l'éditeur ou une vidéo dans le lecteur. |
 | `--help` / `--version` | Liste les options / affiche la version, puis quitte. |
 
-Si Snaplume est déjà lancé, la commande est transmise à l'instance ouverte (par un canal réservé à l'utilisateur courant).
+Si Snaplume est déjà lancé, la commande est transmise à l'instance ouverte (par un canal réservé à l'utilisateur courant). Une option erronée ou une zone hors des écrans affiche une erreur, et le code de sortie vaut 2.
 
 ```powershell
 Snaplume.exe --capture screen --exit                                # une capture puis quitter
 Snaplume.exe --capture region --delay 5 --workspace "Projet client" # zone après 5 s, dans un espace
 Snaplume.exe --record screen --duration 30 --exit                   # vidéo de l'écran de 30 s
+Snaplume.exe --region 0,0,1280,720 --output captures\accueil.png --exit # une zone fixe dans un fichier
+Snaplume.exe --capture window --clipboard --exit                    # fenêtre active, presse-papiers seul
 ```
 
 ## Vie privée

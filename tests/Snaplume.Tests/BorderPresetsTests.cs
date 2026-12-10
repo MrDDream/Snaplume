@@ -14,7 +14,7 @@ public class BorderPresetsTests
     [Fact]
     public void Presets_are_valid_effects_with_distinct_names_and_looks()
     {
-        Assert.Equal(10, BorderPresets.All.Count);
+        Assert.Equal(13, BorderPresets.All.Count);
         Assert.Equal(BorderPresets.All.Count, BorderPresets.All.Select(p => p.Id).Distinct().Count());
         Assert.Equal(BorderPresets.All.Count, BorderPresets.All.Select(p => BorderPresets.Visible(p.Effects)).Distinct().Count());
         foreach (var preset in BorderPresets.All)
@@ -46,11 +46,44 @@ public class BorderPresetsTests
             var applied = preset.ApplyTo(current);
             Assert.Same(preset, BorderPresets.Find(applied));
             Assert.True(preset.Matches(applied));
-            // The background and the shape of the torn edges stay those of the image.
-            Assert.Equal(Colors.Black, applied.Background);
+            // The shape of the torn edges stays that of the image, and the background too unless the preset has its own.
             Assert.Equal(7, applied.TornSeed);
+            if (preset.Effects.HasBackdrop)
+            {
+                Assert.Equal(preset.Effects, applied with { TornSeed = 1 });
+                continue;
+            }
+            Assert.Equal(Colors.Black, applied.Background);
             Assert.Equal(preset.Effects, applied with { Background = ImageEffects.None.Background, TornSeed = 1 });
         }
+    }
+
+    [Fact]
+    public void A_preset_without_backdrop_keeps_the_current_one_and_none_removes_it()
+    {
+        var ocean = Preset("Ocean").ApplyTo(ImageEffects.None);
+        Assert.True(ocean.HasBackdrop);
+        Assert.NotNull(ocean.FrameEnd);
+        Assert.Same(Preset("Ocean"), BorderPresets.Find(ocean));
+
+        var square = ocean with { FrameRatio = FrameRatio.Square };
+        var bordered = Preset("ThickBlack").ApplyTo(square);
+        // The border replaces the shadow and the corners, on the same backdrop.
+        Assert.True(bordered.Border);
+        Assert.False(bordered.Shadow);
+        Assert.Equal(0, bordered.CornerRadius);
+        Assert.Equal((square.Frame, square.FrameEnd, square.FrameAngle, square.FrameRatio, square.Background),
+            (bordered.Frame, bordered.FrameEnd, bordered.FrameAngle, bordered.FrameRatio, bordered.Background));
+        Assert.Same(Preset("ThickBlack"), BorderPresets.Find(bordered));
+
+        var none = Preset("None").ApplyTo(square);
+        Assert.True(none.IsEmpty);
+        Assert.Same(Preset("None"), BorderPresets.Find(none));
+        // A backdrop alone is no preset, not even "None".
+        Assert.Null(BorderPresets.Find(ImageEffects.None with { Frame = 30 }));
+        // Another gradient is not the preset's.
+        Assert.Null(BorderPresets.Find(ocean with { FrameEnd = Colors.Red }));
+        Assert.Null(BorderPresets.Find(ocean with { Background = Colors.Red }));
     }
 
     [Fact]

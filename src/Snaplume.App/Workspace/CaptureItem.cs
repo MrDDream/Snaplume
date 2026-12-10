@@ -47,7 +47,7 @@ public sealed class CaptureItem : INotifyPropertyChanged
         Created = created;
         Modified = modifiedUtc;
         Length = length;
-        if (changed) OnPropertyChanged(nameof(Details));
+        if (changed) OnDetailsChanged();
         return contentChanged;
     }
 
@@ -83,8 +83,32 @@ public sealed class CaptureItem : INotifyPropertyChanged
             if (value == _favorite) return;
             _favorite = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(AccessibleName));
         }
     }
+
+    private TagNote _tags = TagNote.Empty;
+
+    /// <summary>The tags and the note of the capture (<see cref="CaptureTags"/>).</summary>
+    public TagNote Tags
+    {
+        get => _tags;
+        set
+        {
+            if (Equals(value.Note, _tags.Note) && value.Tags.SequenceEqual(_tags.Tags)) return;
+            _tags = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasTags));
+            OnPropertyChanged(nameof(TagsTip));
+            OnPropertyChanged(nameof(AccessibleName));
+        }
+    }
+
+    /// <summary>A small mark on the thumbnail: the capture has tags or a note.</summary>
+    public bool HasTags => !_tags.IsEmpty;
+
+    /// <summary>The tags and the note, over the thumbnail; null without them.</summary>
+    public string? TagsTip => _tags.IsEmpty ? null : _tags.Describe();
 
     public string Dimensions
     {
@@ -93,8 +117,28 @@ public sealed class CaptureItem : INotifyPropertyChanged
         {
             _dimensions = value;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(Details));
+            OnDetailsChanged();
         }
+    }
+
+    /// <summary>What a screen reader says of the capture: the star alone is not announced.</summary>
+    public string AccessibleName
+    {
+        get
+        {
+            var parts = new List<string> { Name };
+            if (IsFavorite) parts.Add(Loc.T("Gallery.Favorite"));
+            if (_tags.Tags.Count > 0) parts.Add(Loc.T("Tags.Spoken", string.Join(", ", _tags.Tags)));
+            if (_tags.Note.Length > 0) parts.Add(Loc.T("Tags.HasNote"));
+            parts.Add(Details);
+            return string.Join(", ", parts);
+        }
+    }
+
+    private void OnDetailsChanged()
+    {
+        OnPropertyChanged(nameof(Details));
+        OnPropertyChanged(nameof(AccessibleName));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

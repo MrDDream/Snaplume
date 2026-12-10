@@ -9,6 +9,8 @@ public enum DocumentKind
     Pdf,
     Docx,
     Html,
+    /// <summary>A Markdown file and a folder of its images (<see cref="MarkdownDocumentWriter"/>).</summary>
+    Markdown,
 }
 
 public enum DocumentPageSize
@@ -50,6 +52,7 @@ public sealed class DocumentOptions
     {
         DocumentKind.Docx => ".docx",
         DocumentKind.Html => ".html",
+        DocumentKind.Markdown => ".md",
         _ => ".pdf",
     };
 }
@@ -140,6 +143,9 @@ public static class DocumentGenerator
                     break;
                 case DocumentKind.Html:
                     HtmlDocumentWriter.Write(images, options, temp, progress, cancellation);
+                    break;
+                case DocumentKind.Markdown:
+                    MarkdownDocumentWriter.Write(images, options, temp, outputPath, progress, cancellation);
                     break;
                 default:
                     PdfDocumentWriter.Write(images, options, temp, progress, cancellation);

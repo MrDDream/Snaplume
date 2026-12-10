@@ -110,9 +110,13 @@ public class CoreTests
         {
             var keys = Keys(code);
             Assert.Empty(reference.Except(keys));
-            // Beyond French, only the extra plural forms of the language ("<key>#two"...), of a key French has.
-            Assert.DoesNotContain(keys.Except(reference), key => !IsExtraPluralForm(code, key, reference));
+            // Beyond French, only the extra plural forms of the language ("<key>#two"...), of a key French has, and the
+            // Linux words of a key French has ("<key>.Linux", see Loc.UseLinuxTerms).
+            Assert.DoesNotContain(keys.Except(reference), key => !IsExtraPluralForm(code, key, reference) && !IsLinuxVariant(key, reference));
         }
+
+        static bool IsLinuxVariant(string key, HashSet<string> reference) =>
+            key.EndsWith(Loc.LinuxSuffix, StringComparison.Ordinal) && reference.Contains(key[..^Loc.LinuxSuffix.Length]);
 
         static bool IsExtraPluralForm(string code, string key, HashSet<string> reference)
         {

@@ -5,7 +5,9 @@
              xmlns:local="using:Snaplume.Workspace"
              x:Class="Snaplume.Workspace.CaptureGallery">
     <UserControl.Styles>
-        <Style Selector="ListBox#CaptureList ListBoxItem">
+        <Style Selector="ListBox#CaptureList ListBoxItem" x:DataType="local:CaptureItem">
+            <!-- What a screen reader says of a capture: its name, favorite or not, date and size -->
+            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
             <Setter Property="Margin" Value="4" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="CornerRadius" Value="8" />
@@ -37,14 +39,23 @@
                 <DataTemplate x:DataType="local:CaptureItem">
                     <StackPanel Width="{DynamicResource GalleryItemWidth}" Margin="8">
                         <Border Height="{DynamicResource GalleryThumbnailHeight}" Background="{DynamicResource GalleryThumbnailBrush}"
-                                BorderBrush="{DynamicResource GalleryThumbnailBorderBrush}" BorderThickness="1" CornerRadius="4">
+                                BorderBrush="{DynamicResource GalleryThumbnailBorderBrush}" BorderThickness="1" CornerRadius="4"
+                                ToolTip.Tip="{Binding TagsTip}">
                             <!-- Screenshots are never mirrored, even right-to-left -->
                             <Grid FlowDirection="LeftToRight">
                                 <Image Source="{Binding Thumbnail}" Stretch="Uniform" Margin="2" RenderOptions.BitmapInterpolationMode="HighQuality" />
                                 <!-- Favorite: a star in the corner -->
                                 <Path IsVisible="{Binding IsFavorite}" Data="{StaticResource IconStar}" Fill="#FFC21A" Stroke="#99000000"
+                                      AutomationProperties.Name="{l:T Gallery.Favorite}"
                                       StrokeThickness="1" Width="20" Height="20" Stretch="Uniform" Margin="6"
                                       HorizontalAlignment="Right" VerticalAlignment="Top" />
+                                <!-- Tags or a note: a small label in the bottom corner, the text in the tooltip -->
+                                <Border IsVisible="{Binding HasTags}" Width="24" Height="24" CornerRadius="12" Margin="6"
+                                        Background="{DynamicResource GalleryBadgeBrush}"
+                                        HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                                    <Path Data="{StaticResource IconReleaseNotes}" Stroke="{DynamicResource GalleryBadgeIconBrush}" StrokeThickness="1.8"
+                                          StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" />
+                                </Border>
                                 <!-- Play badge on videos -->
                                 <Border IsVisible="{Binding IsVideo}" Width="34" Height="34" CornerRadius="17"
                                         Background="{DynamicResource GalleryBadgeBrush}"
@@ -66,18 +77,27 @@
                 <ContextMenu Name="ItemMenu">
                     <MenuItem Classes="bold" Header="{l:T Gallery.Menu.Edit}" Click="OnEdit" InputGesture="Enter" />
                     <MenuItem Header="{l:T Gallery.Menu.Copy}" Click="OnCopy" InputGesture="Ctrl+C" />
-                    <MenuItem Header="{l:T Gallery.Menu.CopyPath}" Click="OnCopyPath" />
+                    <MenuItem Name="CopyAsMenu" Header="{l:T CopyAs.Menu}">
+                        <MenuItem Header="{l:T Gallery.Menu.CopyPath}" Tag="Path" Click="OnCopyAs" />
+                        <MenuItem Header="{l:T CopyAs.Markdown}" Tag="Markdown" Click="OnCopyAs" />
+                        <MenuItem Header="{l:T CopyAs.Html}" Tag="Html" Click="OnCopyAs" />
+                        <MenuItem Name="CopyAsDataUriMenu" Header="{l:T CopyAs.DataUri}" Tag="DataUri" Click="OnCopyAs" />
+                    </MenuItem>
                     <MenuItem Name="ReadTextMenu" Header="{l:T Ocr.ReadText}" Click="OnReadText" />
                     <MenuItem Name="ReadQrMenu" Header="{l:T Gallery.Menu.ReadQr}" Click="OnReadQr" />
                     <MenuItem Name="PinMenu" Header="{l:T Gallery.Menu.Pin}" Click="OnPin" />
-                    <MenuItem Name="FavoriteMenu" Header="{l:T Gallery.Menu.Favorite}" Click="OnToggleFavorite" InputGesture="Ctrl+D" />
+                    <MenuItem Name="FavoriteMenu" Header="{l:T Gallery.Menu.Favorite}" Click="OnToggleFavorite" InputGesture="F" />
+                    <MenuItem Name="TagsMenu" Header="{l:T Tags.Menu}" Click="OnEditTags" InputGesture="T" />
                     <Separator />
                     <!-- Sharing: images only for documents and printing, videos too for e-mail -->
                     <MenuItem Name="CreateDocumentMenu" Header="{l:T Gallery.Menu.CreateDocument}" Click="OnCreateDocument" />
                     <MenuItem Name="PrintMenu" Header="{l:T Gallery.Menu.Print}" Click="OnPrint" InputGesture="Ctrl+P" />
                     <MenuItem Name="EmailMenu" Header="{l:T Gallery.Menu.Email}" Click="OnEmail" />
+                    <MenuItem Name="CombineMenu" Header="{l:T Gallery.Menu.Combine}" Click="OnCombine" />
+                    <MenuItem Name="ConvertMenu" Header="{l:T Gallery.Menu.Convert}" Click="OnConvert" />
                     <Separator />
                     <MenuItem Header="{l:T Gallery.Menu.OpenDefault}" Click="OnOpenDefault" />
+                    <MenuItem Name="OpenWithMenu" Header="{l:T OpenWith.Menu}" />
                     <MenuItem Header="{l:T Gallery.Menu.ShowInFolder}" Click="OnShowInFolder" />
                     <Separator />
                     <!-- Filled with the other workspaces when the menu opens -->

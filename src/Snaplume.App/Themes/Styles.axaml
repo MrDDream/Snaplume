@@ -72,7 +72,8 @@
       Flat buttons are in the Tab order (keyboard and screen readers), except in the editor's toolbars: a click there
       must leave the keyboard focus on the image, whose shortcuts (Delete, arrows, Space...) act on the annotations.
     -->
-    <Style Selector="editor|EditorWindow :is(Button).flat">
+    <!-- A class, not the type: the style key of every window is Window, so "editor|EditorWindow" never matches. -->
+    <Style Selector="Window.editor-window :is(Button).flat">
         <Setter Property="Focusable" Value="False" />
     </Style>
     <Style Selector=":is(Button).flat:pointerover /template/ ContentPresenter#PART_ContentPresenter">

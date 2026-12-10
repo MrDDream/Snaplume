@@ -20,6 +20,27 @@ public static class SidecarFiles
     /// </summary>
     public const string FavoriteSuffix = ".favorite";
 
+    /// <summary>
+    /// The text read in a capture, for the gallery's search (<see cref="Core.ImageText"/>). Not a ".json" file either:
+    /// older versions leave it alone.
+    /// </summary>
+    public const string TextSuffix = ".ocr";
+
+    /// <summary>
+    /// Empty file marking a capture or video Snaplume made itself: only those are ever cleaned up
+    /// (<see cref="Core.CaptureCleanup"/>), never a picture the user put in the folder. Not a ".json" file.
+    /// </summary>
+    public const string CapturedSuffix = ".captured";
+
+    /// <summary>
+    /// The tags and the note of a capture (<see cref="Core.CaptureTags"/>), as plain text. Not a ".json" file: older
+    /// versions leave it alone.
+    /// </summary>
+    public const string TagsSuffix = ".tags";
+
+    /// <summary>The files beside a capture other than its editable version: they follow it everywhere.</summary>
+    private static readonly string[] MarkerSuffixes = [FavoriteSuffix, TextSuffix, CapturedSuffix, TagsSuffix];
+
     /// <summary>Ending of the files being written (renamed into place once complete).</summary>
     public const string TempSuffix = ".tmp";
 
@@ -44,6 +65,43 @@ public static class SidecarFiles
 
     public static bool IsFavorite(string file) => File.Exists(FavoritePath(file));
 
+    public static string TextPath(string file) => SidePath(file, TextSuffix);
+
+    public static string CapturedPath(string file) => SidePath(file, CapturedSuffix);
+
+    public static string TagsPath(string file) => SidePath(file, TagsSuffix);
+
+    private static string SidePath(string file, string suffix) =>
+        Path.Combine(Path.GetDirectoryName(file)!, Folder, Path.GetFileName(file) + suffix);
+
+    /// <summary>Every file kept beside a capture in the sidecar folder: what goes to the trash with it.</summary>
+    public static IReadOnlyList<string> AllPathsOf(string file)
+    {
+        var (basePath, jsonPath) = PathsOf(file);
+        return [basePath, jsonPath, .. MarkerSuffixes.Select(suffix => SidePath(file, suffix))];
+    }
+
+    /// <summary>
+    /// Marks a file as made by Snaplume (a capture or a video it saved); a failure is only logged: the file is then
+    /// simply never cleaned up.
+    /// </summary>
+    public static void MarkCaptured(string file)
+    {
+        try
+        {
+            var marker = CapturedPath(file);
+            if (File.Exists(marker)) return;
+            EnsureFolder(Path.GetDirectoryName(marker)!);
+            File.WriteAllBytes(marker, Array.Empty<byte>());
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Marque de capture", ex);
+        }
+    }
+
+    public static bool IsCaptured(string file) => File.Exists(CapturedPath(file));
+
     /// <summary>Marks or unmarks a capture as a favorite.</summary>
     /// <exception cref="IOException">The marker could not be written or deleted.</exception>
     public static void SetFavorite(string file, bool favorite)
@@ -60,16 +118,21 @@ public static class SidecarFiles
     }
 
     /// <summary>File names of the favorite captures of a folder (case as the file system compares them).</summary>
-    public static HashSet<string> FavoritesIn(string dir)
+    public static HashSet<string> FavoritesIn(string dir) => MarkedIn(dir, FavoriteSuffix);
+
+    /// <summary>File names of the files of a folder that Snaplume made (<see cref="MarkCaptured"/>).</summary>
+    public static HashSet<string> CapturedIn(string dir) => MarkedIn(dir, CapturedSuffix);
+
+    private static HashSet<string> MarkedIn(string dir, string suffix)
     {
         var names = new HashSet<string>(PathRules.Comparer);
         var folder = Path.Combine(dir, Folder);
         if (!Directory.Exists(folder)) return names;
-        foreach (var marker in Directory.EnumerateFiles(folder, "*" + FavoriteSuffix))
+        foreach (var marker in Directory.EnumerateFiles(folder, "*" + suffix))
         {
             var name = Path.GetFileName(marker);
-            if (name.EndsWith(FavoriteSuffix, StringComparison.OrdinalIgnoreCase) && name.Length > FavoriteSuffix.Length)
-                names.Add(name[..^FavoriteSuffix.Length]);
+            if (name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) && name.Length > suffix.Length)
+                names.Add(name[..^suffix.Length]);
         }
         return names;
     }
@@ -121,7 +184,8 @@ public static class SidecarFiles
                 }
                 string? capture = name.EndsWith(BaseSuffix, StringComparison.OrdinalIgnoreCase) ? name[..^BaseSuffix.Length]
                     : name.EndsWith(JsonSuffix, StringComparison.OrdinalIgnoreCase) ? name[..^JsonSuffix.Length]
-                    : name.EndsWith(FavoriteSuffix, StringComparison.OrdinalIgnoreCase) ? name[..^FavoriteSuffix.Length]
+                    : MarkerSuffixes.FirstOrDefault(m => name.EndsWith(m, StringComparison.OrdinalIgnoreCase)) is { } marker
+                        ? name[..^marker.Length]
                     : null;
                 if (string.IsNullOrEmpty(capture) || File.Exists(Path.Combine(dir, capture))) continue;
                 File.Delete(file);
@@ -157,16 +221,20 @@ public static class SidecarFiles
 
     public static void Rename(string oldFile, string newFile)
     {
+        Imaging.ThumbnailStore.Purge(oldFile);
         MigrateLegacy(Path.GetDirectoryName(oldFile)!);
         MigrateLegacy(Path.GetDirectoryName(newFile)!);
         var (oldBase, oldJson) = PathsOf(oldFile);
         var (newBase, newJson) = PathsOf(newFile);
         if (File.Exists(oldBase)) File.Move(oldBase, newBase, overwrite: true);
         if (File.Exists(oldJson)) File.Move(oldJson, newJson, overwrite: true);
-        var (oldFavorite, newFavorite) = (FavoritePath(oldFile), FavoritePath(newFile));
-        if (File.Exists(oldFavorite)) File.Move(oldFavorite, newFavorite, overwrite: true);
-        // Left by a capture of that name deleted outside Snaplume.
-        else if (File.Exists(newFavorite)) File.Delete(newFavorite);
+        foreach (var suffix in MarkerSuffixes)
+        {
+            var (from, to) = (SidePath(oldFile, suffix), SidePath(newFile, suffix));
+            if (File.Exists(from)) File.Move(from, to, overwrite: true);
+            // Left by a capture of that name deleted outside Snaplume.
+            else if (File.Exists(to)) File.Delete(to);
+        }
     }
 
     /// <summary>
@@ -175,14 +243,13 @@ public static class SidecarFiles
     /// </summary>
     public static void Move(string oldFile, string newFile)
     {
+        Imaging.ThumbnailStore.Purge(oldFile);
         try
         {
-            var (oldBase, oldJson) = PathsOf(oldFile);
-            var oldFavorite = FavoritePath(oldFile);
-            if (!File.Exists(oldBase) && !File.Exists(oldJson) && !File.Exists(oldFavorite)) return;
-            var (newBase, newJson) = PathsOf(newFile);
-            EnsureFolder(Path.GetDirectoryName(newJson)!);
-            foreach (var (from, to) in new[] { (oldBase, newBase), (oldJson, newJson), (oldFavorite, FavoritePath(newFile)) })
+            var pairs = AllPathsOf(oldFile).Zip(AllPathsOf(newFile)).ToList();
+            if (!pairs.Any(p => File.Exists(p.First))) return;
+            EnsureFolder(Path.GetDirectoryName(pairs[0].Second)!);
+            foreach (var (from, to) in pairs)
             {
                 if (!File.Exists(from)) continue;
                 // Left by a capture deleted outside Snaplume: replaced.

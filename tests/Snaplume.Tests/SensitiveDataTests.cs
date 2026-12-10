@@ -48,6 +48,17 @@ public class SensitiveDataTests
         Assert.Empty(SensitiveDataDetector.FindInText(text));
 
     [Fact]
+    public void Several_ibans_on_one_line_are_all_found()
+    {
+        var found = SensitiveDataDetector.FindInText("FR76 3000 6000 0112 3456 7890 189 DE89 3704 0044 0532 0130 00");
+        Assert.Equal(["FR76 3000 6000 0112 3456 7890 189", "DE89 3704 0044 0532 0130 00"],
+            found.Where(m => m.Kind == SensitiveKind.Iban).Select(m => m.Text));
+        // A token shaped like an IBAN but invalid does not hide the real one after it.
+        found = SensitiveDataDetector.FindInText("XY12 ABCD EFGH IJKL GB82 WEST 1234 5698 7654 32");
+        Assert.Equal("GB82 WEST 1234 5698 7654 32", Assert.Single(found, m => m.Kind == SensitiveKind.Iban).Text);
+    }
+
+    [Fact]
     public void Finds_several_on_several_lines()
     {
         var found = SensitiveDataDetector.FindInText("Nom: Jean\nMail a@b.io tel 06 12 34 56 78\nPayé le 12/05/2024");

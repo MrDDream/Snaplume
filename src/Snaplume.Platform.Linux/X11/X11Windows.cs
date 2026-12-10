@@ -43,6 +43,42 @@ internal sealed unsafe class X11WindowLocator : IWindowLocator
             return windows.FirstOrDefault(window => !IsPanel(_x, window.Id)) is { Id: not 0 } first ? first.Bounds : null;
     }
 
+    /// <summary>Title (_NET_WM_NAME, else WM_NAME) and program (_NET_WM_PID, then /proc) of the active window.</summary>
+    public ActiveWindowInfo? ForegroundWindowInfo()
+    {
+        var window = ActiveWindowId();
+        if (window == 0) return null;
+        string title = _x.GetText(window, _x.Atom("_NET_WM_NAME"), _x.Atom("UTF8_STRING")) ?? _x.GetText(window, XA_WM_NAME, XA_STRING) ?? "";
+        var pid = _x.GetLongs(window, _x.Atom("_NET_WM_PID"), XA_CARDINAL);
+        return new ActiveWindowInfo(title, pid is { Length: > 0 } ? ProcessName(pid[0]) : "");
+    }
+
+    /// <summary>The active window, or the top-most other one when a panel has the focus; 0 if none.</summary>
+    private nuint ActiveWindowId()
+    {
+        var active = _x.GetLongs(_x.Root, _x.Atom("_NET_ACTIVE_WINDOW"), XA_WINDOW);
+        if (active is not { Length: > 0 } || active[0] == 0) return 0;
+        lock (_x.Gate)
+        {
+            if (!IsPanel(_x, active[0])) return active[0];
+        }
+        var (w, h) = _x.RootSize();
+        var windows = List(_x, new PixelRect(0, 0, w, h));
+        lock (_x.Gate) return windows.FirstOrDefault(window => !IsPanel(_x, window.Id)).Id;
+    }
+
+    private static string ProcessName(nuint pid)
+    {
+        try
+        {
+            return File.ReadAllText($"/proc/{pid}/comm").Trim();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return "";
+        }
+    }
+
     /// <summary>A panel, dock or taskbar of the desktop.</summary>
     /// <remarks>The caller holds the connection lock.</remarks>
     private static bool IsPanel(X11Connection x, nuint window) =>

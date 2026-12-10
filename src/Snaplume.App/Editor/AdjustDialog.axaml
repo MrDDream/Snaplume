@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:Snaplume.Ui"
+        x:Class="Snaplume.Editor.AdjustDialog"
+        Title="{l:T Adjust.Title}" Width="440" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+    <StackPanel Margin="20,16,20,18">
+        <!-- The image (without its annotations) as it will be: the area outside the one chosen stays as it is -->
+        <Border Background="{DynamicResource CanvasBrush}" CornerRadius="4" Height="230" Padding="6">
+            <Image x:Name="PreviewImage" Stretch="Uniform" AutomationProperties.Name="{l:T Adjust.Preview}" />
+        </Border>
+        <TextBlock x:Name="AreaText" Foreground="{DynamicResource MutedTextBrush}" FontSize="11.5" Margin="0,6,0,0" TextWrapping="Wrap" />
+
+        <Grid ColumnDefinitions="Auto,*,44" RowDefinitions="Auto,Auto" Margin="0,10,0,0">
+            <TextBlock Classes="property-label" Text="{l:T Adjust.Brightness}" Margin="0,0,12,0" />
+            <Slider x:Name="BrightnessSlider" Grid.Column="1" Minimum="-100" Maximum="100" SmallChange="1" LargeChange="10"
+                    AutomationProperties.Name="{l:T Adjust.Brightness}" />
+            <TextBlock x:Name="BrightnessText" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" />
+            <TextBlock Grid.Row="1" Classes="property-label" Text="{l:T Adjust.Contrast}" Margin="0,0,12,0" />
+            <Slider x:Name="ContrastSlider" Grid.Row="1" Grid.Column="1" Minimum="-100" Maximum="100" SmallChange="1" LargeChange="10"
+                    AutomationProperties.Name="{l:T Adjust.Contrast}" />
+            <TextBlock x:Name="ContrastText" Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" />
+        </Grid>
+        <WrapPanel Margin="0,8,0,0">
+            <CheckBox x:Name="GrayscaleCheck" Content="{l:T Adjust.Grayscale}" Margin="0,0,20,0" />
+            <CheckBox x:Name="InvertCheck" Content="{l:T Adjust.Invert}" />
+        </WrapPanel>
+
+        <DockPanel Margin="0,16,0,0">
+            <Button x:Name="ResetButton" Content="{l:T Adjust.Reset}" Padding="14,4" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button x:Name="OkButton" Classes="accent" Content="{l:T Adjust.Ok}" IsDefault="True" Padding="14,4" />
+                <Button x:Name="CancelButton" Content="{l:T Resize.Cancel}" IsCancel="True" Padding="14,4" />
+            </StackPanel>
+        </DockPanel>
+    </StackPanel>
+</Window>

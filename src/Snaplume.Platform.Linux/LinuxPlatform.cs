@@ -90,6 +90,8 @@ public static class LinuxPlatform
         public INativeWindows NativeWindows { get; }
         public ISingleInstance SingleInstance { get; } = new UnixSingleInstance();
         public IUpdateInstaller Updates { get; } = new LinuxUpdateInstaller();
+        public ISoundPlayer Sound { get; } = new LinuxSound();
+        public IKeystrokeSource? Keystrokes => Features.HasFlag(PlatformFeatures.Keystrokes) ? X11.X11KeystrokeSource.Instance : null;
 
         public ITray CreateTray(string tooltip) => new LinuxTray(tooltip);
     }

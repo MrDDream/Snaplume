@@ -17,7 +17,8 @@ internal static class FloatingBar
     /// The window may take the keyboard focus (the video options: Escape, drop-down lists); it then keeps its usual
     /// native style, out of the task bar through <see cref="Window.ShowInTaskbar"/>.
     /// </param>
-    public static void ApplyNativeStyles(Window window, bool clickThrough = false, bool activatable = false)
+    /// <param name="excluded">Kept out of the screenshots and videos; false for what a video must show (keys pressed).</param>
+    public static void ApplyNativeStyles(Window window, bool clickThrough = false, bool activatable = false, bool excluded = true)
     {
         if (!AppServices.HasPlatform) return;
         try
@@ -26,7 +27,7 @@ internal static class FloatingBar
             if (handle == IntPtr.Zero) return;
             var platform = AppServices.Platform;
             if (!activatable) platform.NativeWindows.MakeToolWindow(handle);
-            if (platform.Has(PlatformFeatures.ExcludeFromCapture)) platform.NativeWindows.ExcludeFromCapture(handle);
+            if (excluded && platform.Has(PlatformFeatures.ExcludeFromCapture)) platform.NativeWindows.ExcludeFromCapture(handle);
             if (clickThrough) platform.NativeWindows.MakeClickThrough(handle);
         }
         catch (Exception ex)

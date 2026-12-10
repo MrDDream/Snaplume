@@ -24,6 +24,10 @@ public sealed class CaptureToast : Window
 
     private readonly DispatcherTimer _timer;
     private readonly Bitmap? _thumbnail;
+    private readonly Button? _firstButton;
+
+    /// <summary>The timer that closes it is running (for the tests).</summary>
+    public bool ClosesSoon => _timer.IsEnabled;
 
     private CaptureToast(string title, string text, PixelBuffer? image, IReadOnlyList<NotificationAction> actions, Action? onClick)
     {
@@ -42,6 +46,9 @@ public sealed class CaptureToast : Window
         body.Children.Add(new TextBlock { Text = title, FontWeight = FontWeight.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
         var message = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, FontSize = 12, MaxLines = 3 };
         message.Classes.Add("muted");
+        // Screen readers announce it as it appears (the toast itself does not take the focus from the user's work).
+        Avalonia.Automation.AutomationProperties.SetLiveSetting(message, Avalonia.Automation.AutomationLiveSetting.Assertive);
+        Avalonia.Automation.AutomationProperties.SetName(this, title + ". " + text);
         body.Children.Add(message);
         var buttons = new WrapPanel { Margin = new Thickness(-4, 6, 0, 0) };
         foreach (var action in actions)
@@ -55,6 +62,7 @@ public sealed class CaptureToast : Window
                 Run(action.Run);
             };
             buttons.Children.Add(button);
+            _firstButton ??= button;
         }
         body.Children.Add(buttons);
 
@@ -96,12 +104,33 @@ public sealed class CaptureToast : Window
             Close();
             Run(onClick);
         };
+        // Tab goes round its buttons once the toast is activated (clicked, or reached with Alt+Tab).
+        KeyboardNavigation.SetTabNavigation(frame, KeyboardNavigationMode.Cycle);
         Content = frame;
 
         _timer = new DispatcherTimer { Interval = Lifetime };
         _timer.Tick += (_, _) => Close();
+        // It stays while the mouse is over it or while it has the keyboard, then closes after the usual delay.
         PointerEntered += (_, _) => _timer.Stop();
-        PointerExited += (_, _) => _timer.Start();
+        PointerExited += (_, _) =>
+        {
+            if (!IsActive) _timer.Start();
+        };
+        Activated += (_, _) =>
+        {
+            _timer.Stop();
+            (_firstButton ?? (Control)close).Focus(NavigationMethod.Tab);
+        };
+        Deactivated += (_, _) =>
+        {
+            if (!IsPointerOver) _timer.Start();
+        };
+        KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape) return;
+            e.Handled = true;
+            Close();
+        };
         Opened += (_, _) =>
         {
             PlaceInCorner();

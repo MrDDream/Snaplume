@@ -1,4 +1,5 @@
 using System.Globalization;
+using Snaplume.Core;
 
 namespace Snaplume.Capturing;
 
@@ -8,8 +9,13 @@ namespace Snaplume.Capturing;
 /// </summary>
 public static class SelectionShape
 {
-    /// <summary>The ratios R walks through, free first; named as in settings.json.</summary>
-    public static readonly (string Name, int Width, int Height)[] Ratios =
+    /// <summary>The ratios R walks through, free first, then the user's (<see cref="AppSettings.CustomRatios"/>); named as in settings.json.</summary>
+    public static (string Name, int Width, int Height)[] Ratios => RatiosWith(AppServices.Settings.CustomRatios);
+
+    /// <summary>The ratios R walks through with these custom ratios.</summary>
+    public static (string Name, int Width, int Height)[] RatiosWith(string? customRatios) => CustomRatios.With(BuiltIn, customRatios);
+
+    private static readonly (string Name, int Width, int Height)[] BuiltIn =
     [
         ("free", 0, 0),
         ("16:9", 16, 9),
@@ -21,7 +27,10 @@ public static class SelectionShape
     public const int MaxSide = 32_000;
 
     /// <summary>Index in <see cref="Ratios"/> of a name of settings.json; free for an unknown one.</summary>
-    public static int RatioIndex(string? name) => Math.Max(0, Array.FindIndex(Ratios, r => r.Name == name?.Trim()));
+    public static int RatioIndex(string? name) => RatioIndex(name, Ratios);
+
+    public static int RatioIndex(string? name, (string Name, int Width, int Height)[] ratios) =>
+        Math.Max(0, Array.FindIndex(ratios, r => r.Name == name?.Trim()));
 
     /// <summary>
     /// "800x600", "800 x 600", "800×600" or "800*600" (and "800X600"); null when it is not two sizes of at least 2 pixels.

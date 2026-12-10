@@ -208,7 +208,8 @@ public static class ImageIO
             try { File.Delete(temp); } catch (Exception) { /* the original error matters more */ }
             throw;
         }
-        if (created is DateTime c)
+        // Windows only: elsewhere "setting the creation time" sets the last write time, which must stay the save's.
+        if (created is DateTime c && OperatingSystem.IsWindows())
         {
             try { File.SetCreationTimeUtc(full, c); } catch (Exception) { /* not supported everywhere */ }
         }

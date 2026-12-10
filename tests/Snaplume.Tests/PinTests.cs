@@ -64,6 +64,8 @@ public class PinTests
             Dispatcher.UIThread.RunJobs();
             Assert.Contains(pin, PinWindow.All);
             Assert.True(pin.Topmost);
+            // The image itself, inside the border, lies on the area captured.
+            Assert.Equal(new Avalonia.PixelPoint(29, 39), pin.Position);
             var image = pin.GetVisualDescendants().OfType<Image>().Single();
             Assert.Equal((120.0, 80.0), (image.Width, image.Height));
 
@@ -114,6 +116,27 @@ public class PinTests
     }
 
     [AvaloniaFact]
+    public async Task A_file_pinned_from_the_gallery_is_read_in_the_background()
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("capture.png");
+        ImageIO.Save(Solid(30, 20, Colors.Blue), path);
+        File.WriteAllText(folder.File("broken.png"), "not an image");
+        try
+        {
+            var pin = await PinWindow.OpenAsync(path);
+            Assert.NotNull(pin);
+            Assert.Single(PinWindow.All);
+            Assert.Null(await PinWindow.OpenAsync(folder.File("broken.png")));
+            Assert.Single(PinWindow.All);
+        }
+        finally
+        {
+            PinWindow.CloseAll();
+        }
+    }
+
+    [AvaloniaFact]
     public void The_toast_runs_its_buttons_then_closes()
     {
         string? ran = null;
@@ -138,6 +161,23 @@ public class PinTests
         Assert.False(first.IsVisible);
         Assert.True(second.IsVisible);
         second.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_toast_can_be_used_with_the_keyboard()
+    {
+        var toast = CaptureToast.Show("Capture saved", "capture.png", null, [new NotificationAction("Edit", () => { })], null);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Capture saved. capture.png", Avalonia.Automation.AutomationProperties.GetName(toast));
+        Assert.True(toast.ClosesSoon);
+        // Activated (clicked or reached with Alt+Tab): it stays, its first button has the focus, Escape closes it.
+        toast.Activate();
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(toast.ClosesSoon);
+        Assert.Equal("Edit", (toast.FocusManager?.GetFocusedElement() as Button)?.Content);
+        Press(toast, Key.Escape);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(toast.IsVisible);
     }
 
     private static void Press(Window window, Key key) =>

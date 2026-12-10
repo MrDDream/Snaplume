@@ -5,7 +5,7 @@
         x:Class="Snaplume.Editor.EditorWindow"
         Title="{l:T Editor.Title}" Width="1240" Height="820" MinWidth="760" MinHeight="460"
         Icon="/Assets/app.ico" WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
-        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}">
+        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}" Classes="editor-window">
     <Window.Styles>
         <!-- Editor-only styles; the shared ones (flat, accent, icon, swatch, rail...) come from the application theme. -->
         <Style Selector="TextBlock.property-label">
@@ -75,14 +75,21 @@
         <Style Selector="TextBox.annotation-text:pointerover /template/ Border#PART_BorderElement">
             <Setter Property="Background" Value="#E6FFFFFF" />
         </Style>
+        <!-- Too narrow for every label: the buttons show their icons only (their names stay in the tooltips) -->
+        <Style Selector="Border#ActionsBar.compact TextBlock.button-label:not(.keep)">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Border#ActionsBar.compact-right StackPanel#ActionsRight TextBlock.button-label">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
     </Window.Styles>
 
     <Grid>
         <DockPanel>
             <!-- Actions -->
-            <Border DockPanel.Dock="Top" Classes="toolbar" Padding="8,6">
+            <Border x:Name="ActionsBar" DockPanel.Dock="Top" Classes="toolbar" Padding="8,6">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <StackPanel x:Name="ActionsRight" DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button x:Name="InsertButton" Classes="flat" ToolTip.Tip="{l:T Editor.Insert.Tip}" AutomationProperties.Name="{l:T Editor.Insert.Tip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconInsertImage}" />
@@ -135,6 +142,23 @@
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
+                        <Button x:Name="AdjustButton" Classes="flat" ToolTip.Tip="{l:T Adjust.ButtonTip}" AutomationProperties.Name="{l:T Adjust.ButtonTip}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Classes="icon" Data="{DynamicResource IconAdjust}" />
+                                <TextBlock Classes="button-label" Text="{l:T Adjust.Button}" />
+                            </StackPanel>
+                            <Button.Flyout>
+                                <MenuFlyout Placement="BottomEdgeAlignedLeft">
+                                    <MenuItem x:Name="AdjustImageItem" Header="{l:T Adjust.WholeImage}" />
+                                    <MenuItem x:Name="AdjustAreaItem" Header="{l:T Adjust.Area}" />
+                                    <Separator />
+                                    <MenuItem x:Name="GrayscaleItem" Header="{l:T Adjust.Grayscale}" />
+                                    <MenuItem x:Name="InvertItem" Header="{l:T Adjust.Invert}" />
+                                    <Separator />
+                                    <MenuItem x:Name="TrimEdgesItem" Header="{l:T Editor.TrimEdges}" InputGesture="Ctrl+Shift+X" />
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
                         <Button x:Name="CropButton" Classes="flat" ToolTip.Tip="{l:T Editor.CropTip}" AutomationProperties.Name="{l:T Editor.CropTip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconCrop}" />
@@ -142,11 +166,11 @@
                             </StackPanel>
                         </Button>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal">
+                    <StackPanel x:Name="ActionsLeft" Orientation="Horizontal">
                         <Button x:Name="SaveButton" Classes="accent" ToolTip.Tip="{l:T Editor.SaveTip}" AutomationProperties.Name="{l:T Editor.SaveTip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconSave}" Stroke="{DynamicResource OnAccentBrush}" />
-                                <TextBlock Classes="button-label" Text="{l:T Editor.Save}" FontWeight="SemiBold" />
+                                <TextBlock Classes="button-label keep" Text="{l:T Editor.Save}" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
                         <Button x:Name="CopyButton" Classes="flat" ToolTip.Tip="{l:T Editor.CopyTip}" AutomationProperties.Name="{l:T Editor.CopyTip}">
@@ -154,6 +178,10 @@
                                 <Path Classes="icon" Data="{DynamicResource IconCopy}" />
                                 <TextBlock Classes="button-label" Text="{l:T Editor.Copy}" />
                             </StackPanel>
+                        </Button>
+                        <!-- Pressed and dragged onto another application (mail, chat, file manager): the image as a file -->
+                        <Button x:Name="DragOutButton" Classes="flat" ToolTip.Tip="{l:T Editor.DragOutTip}" AutomationProperties.Name="{l:T Editor.DragOutTip}">
+                            <Path Classes="icon" Data="{DynamicResource IconDragOut}" />
                         </Button>
                         <Button x:Name="ExportButton" Classes="flat" ToolTip.Tip="{l:T Editor.ExportTip}" AutomationProperties.Name="{l:T Editor.ExportTip}">
                             <StackPanel Orientation="Horizontal">
@@ -225,6 +253,11 @@
                                       ToolTip.Tip="{l:T Editor.Align}" AutomationProperties.Name="{l:T Editor.Align}" />
                             <ComboBox x:Name="OutlineBox" MinWidth="120" Margin="6,0,0,0" VerticalAlignment="Center"
                                       ToolTip.Tip="{l:T Editor.Outline}" AutomationProperties.Name="{l:T Editor.Outline}" />
+                            <!-- Speech bubble: the white box gets a tail, its tip dragged to what the text is about -->
+                            <ToggleButton x:Name="BubbleToggle" Classes="tool" Width="30" Height="30" Padding="0" Margin="6,0,0,0" Focusable="False"
+                                          ToolTip.Tip="{l:T Editor.BubbleTip}" AutomationProperties.Name="{l:T Editor.Bubble}">
+                                <Path Classes="icon" Data="{DynamicResource IconBubble}" HorizontalAlignment="Center" />
+                            </ToggleButton>
                         </StackPanel>
 
                         <StackPanel x:Name="VariantSection" Orientation="Horizontal">
@@ -258,6 +291,17 @@
                             <Rectangle Classes="toolbar-separator" />
                             <CheckBox x:Name="FillBox" Content="{l:T Editor.Fill}" VerticalAlignment="Center" Focusable="False"
                                       ToolTip.Tip="{l:T Editor.FillTip}" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="CropSection" Orientation="Horizontal">
+                            <Rectangle Classes="toolbar-separator" />
+                            <TextBlock x:Name="CropRatioLabel" Classes="property-label" Text="{l:T Editor.CropRatio}" />
+                            <ComboBox x:Name="CropRatioBox" MinWidth="110" VerticalAlignment="Center"
+                                      AutomationProperties.LabeledBy="{Binding #CropRatioLabel}" />
+                            <Button x:Name="TrimEdgesButton" Classes="flat" Margin="6,0,0,0" ToolTip.Tip="{l:T Editor.TrimEdgesTip}"
+                                    AutomationProperties.Name="{l:T Editor.TrimEdges}">
+                                <TextBlock Classes="button-label" Text="{l:T Editor.TrimEdges}" />
+                            </Button>
                         </StackPanel>
 
                         <StackPanel x:Name="StampSection" Orientation="Horizontal">
@@ -521,6 +565,25 @@
                         <TextBlock Text="{l:T Effects.Background}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
                         <StackPanel x:Name="BackgroundColors" Orientation="Horizontal" />
                     </DockPanel>
+                    <!-- Showcase: a margin of the background around the image, a gradient, a shape (16:9...) with the image centered -->
+                    <Grid Margin="22,4,0,0" RowDefinitions="Auto,Auto,Auto,Auto">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="EffectLabel" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="50" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Classes="property-label" Text="{l:T Effects.Frame}" Margin="0,0,10,0" />
+                        <Slider x:Name="FrameSlider" Classes="effect" Grid.Column="1" Minimum="0" Maximum="200" />
+                        <TextBlock x:Name="FrameText" Classes="value" Grid.Column="2" />
+                        <CheckBox x:Name="GradientCheck" Grid.Row="1" Content="{l:T Effects.Gradient}" Focusable="False" Margin="0,2,10,2" />
+                        <StackPanel x:Name="GradientColors" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,3" />
+                        <TextBlock Grid.Row="2" Classes="property-label" Text="{l:T Effects.Angle}" Margin="0,0,10,0" />
+                        <Slider x:Name="FrameAngleSlider" Classes="effect" Grid.Row="2" Grid.Column="1" Minimum="0" Maximum="360" />
+                        <TextBlock x:Name="FrameAngleText" Classes="value" Grid.Row="2" Grid.Column="2" />
+                        <TextBlock Grid.Row="3" Classes="property-label" Text="{l:T Effects.Shape}" Margin="0,0,10,0" />
+                        <ComboBox x:Name="FrameRatioBox" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" MinWidth="120" Margin="0,3"
+                                  AutomationProperties.Name="{l:T Effects.Shape}" />
+                    </Grid>
                     <TextBlock Text="{l:T Effects.BackgroundNote}" Classes="muted" FontSize="11.5" TextWrapping="Wrap" Margin="0,6,0,0" />
                 </StackPanel>
             </Border>

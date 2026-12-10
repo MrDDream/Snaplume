@@ -33,6 +33,43 @@ public partial class WorkspaceWindow : CaptureHostWindow
 
     protected override TextBlock StatusLine => StatusText;
 
+    private bool _fillingFilters;
+
+    /// <summary>
+    /// The filters: all, images, videos, favorites, then one per tag of the folder ("#work"); the one chosen stays, or
+    /// "All" when its tag is gone.
+    /// </summary>
+    private void FillFilters()
+    {
+        var filters = new List<ChoiceItem>
+        {
+            new(GalleryFilter.All, Loc.T("Gallery.Filter.All")),
+            new(GalleryFilter.Images, Loc.T("Gallery.Filter.Images")),
+            new(GalleryFilter.Videos, Loc.T("Gallery.Filter.Videos")),
+            new(GalleryFilter.Favorites, Loc.T("Gallery.Filter.Favorites")),
+        };
+        filters.AddRange(Gallery.KnownTags.Select(tag => new ChoiceItem(tag, "#" + tag)));
+        var tagged = Gallery.TagFilter;
+        _fillingFilters = true;
+        try
+        {
+            FilterBox.ItemsSource = filters;
+            FilterBox.SelectedItem = tagged != null
+                ? filters.FirstOrDefault(f => f.Value is string tag && string.Equals(tag, tagged, StringComparison.CurrentCultureIgnoreCase))
+                : filters.First(f => Equals(f.Value, Gallery.Filter));
+        }
+        finally
+        {
+            _fillingFilters = false;
+        }
+        if (FilterBox.SelectedItem == null)
+        {
+            // Its tag is no longer used: back to all the captures.
+            Gallery.TagFilter = null;
+            FilterBox.SelectedItem = filters.First(f => Equals(f.Value, Gallery.Filter));
+        }
+    }
+
     protected override void UpdateState()
     {
         EditButton.IsEnabled = CopyButton.IsEnabled = DeleteButton.IsEnabled = Gallery.SelectedCount > 0;
@@ -96,18 +133,22 @@ public partial class WorkspaceWindow : CaptureHostWindow
             new(GallerySort.Name, Loc.T("Gallery.Sort.Name")),
             new(GallerySort.Size, Loc.T("Gallery.Sort.Size")),
         };
-        var filters = new List<ChoiceItem>
-        {
-            new(GalleryFilter.All, Loc.T("Gallery.Filter.All")),
-            new(GalleryFilter.Images, Loc.T("Gallery.Filter.Images")),
-            new(GalleryFilter.Videos, Loc.T("Gallery.Filter.Videos")),
-            new(GalleryFilter.Favorites, Loc.T("Gallery.Filter.Favorites")),
-        };
-        FilterBox.ItemsSource = filters;
-        FilterBox.SelectedItem = filters.First(f => Equals(f.Value, Gallery.Filter));
+        FillFilters();
+        Gallery.TagsChanged += FillFilters;
         FilterBox.SelectionChanged += (_, _) =>
         {
-            if (FilterBox.SelectedItem is ChoiceItem { Value: GalleryFilter filter }) Gallery.Filter = filter;
+            if (_fillingFilters) return;
+            switch (FilterBox.SelectedItem)
+            {
+                case ChoiceItem { Value: GalleryFilter filter }:
+                    Gallery.TagFilter = null;
+                    Gallery.Filter = filter;
+                    break;
+                case ChoiceItem { Value: string tag }:
+                    Gallery.Filter = GalleryFilter.All;
+                    Gallery.TagFilter = tag;
+                    break;
+            }
             UpdateState();
         };
 
@@ -138,6 +179,12 @@ public partial class WorkspaceWindow : CaptureHostWindow
             if (SortBox.SelectedItem is ChoiceItem { Value: GallerySort sort }) Gallery.Sort = sort;
             UpdateState();
         };
+        // The search finds the text read in the captures too: the box says so.
+        if (AppServices.Settings.SearchImageText && TextIndex.IsAvailable)
+        {
+            SearchBox.PlaceholderText = Loc.T("Gallery.SearchWatermarkText");
+            Avalonia.Automation.AutomationProperties.SetName(SearchBox, SearchBox.PlaceholderText);
+        }
         _searchTimer.Tick += (_, _) =>
         {
             _searchTimer.Stop();

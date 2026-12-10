@@ -127,6 +127,195 @@ public class EditorWindowTests
     }
 
     [AvaloniaFact]
+    public void Several_annotations_are_selected_moved_and_changed_together()
+    {
+        var (window, canvas, folder) = Open(400, 260);
+        using (folder)
+        {
+            var document = canvas.Document!;
+            var box = new RectangleAnnotation { Start = new(20, 30), End = new(80, 70), Thickness = 2 };
+            var line = new LineAnnotation { Start = new(120, 40), End = new(180, 60), Thickness = 2 };
+            var far = new RectangleAnnotation { Start = new(300, 180), End = new(360, 230), Thickness = 2 };
+            document.Annotations.AddRange([box, line, far]);
+            canvas.Tool = EditorTool.Select;
+            Dispatcher.UIThread.RunJobs();
+
+            // A frame dragged over the empty image takes what it touches.
+            window.MouseDown(OnWindow(window, canvas, 10, 10), MouseButton.Left);
+            window.MouseMove(OnWindow(window, canvas, 100, 50));
+            window.MouseMove(OnWindow(window, canvas, 200, 90));
+            window.MouseUp(OnWindow(window, canvas, 200, 90), MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal([box, line], canvas.Selection);
+            Assert.True(canvas.IsMultiSelection);
+
+            // Shift+click adds or removes one.
+            window.MouseDown(OnWindow(window, canvas, 300, 205), MouseButton.Left, RawInputModifiers.Shift);
+            window.MouseUp(OnWindow(window, canvas, 300, 205), MouseButton.Left, RawInputModifiers.Shift);
+            Assert.Equal([box, line, far], canvas.Selection);
+            window.MouseDown(OnWindow(window, canvas, 300, 205), MouseButton.Left, RawInputModifiers.Shift);
+            window.MouseUp(OnWindow(window, canvas, 300, 205), MouseButton.Left, RawInputModifiers.Shift);
+            Assert.Equal([box, line], canvas.Selection);
+
+            // Dragged together, then one undo puts both back.
+            int undo = document.UndoCount;
+            window.MouseDown(OnWindow(window, canvas, 20, 50), MouseButton.Left);
+            window.MouseMove(OnWindow(window, canvas, 40, 60));
+            window.MouseMove(OnWindow(window, canvas, 60, 70));
+            window.MouseUp(OnWindow(window, canvas, 60, 70), MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(undo + 1, document.UndoCount);
+            Assert.Equal(new Point(60, 50), ((RectangleAnnotation)document.Annotations[0]).Start);
+            Assert.Equal(new Point(160, 60), ((LineAnnotation)document.Annotations[1]).Start);
+            Assert.Equal(2, canvas.Selection.Count);
+            window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, "z");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new Point(20, 30), ((RectangleAnnotation)document.Annotations[0]).Start);
+            Assert.Equal(new Point(120, 40), ((LineAnnotation)document.Annotations[1]).Start);
+
+            // The thickness chosen applies to each, in one step.
+            canvas.SelectMany([document.Annotations[0], document.Annotations[1]]);
+            Dispatcher.UIThread.RunJobs();
+            undo = document.UndoCount;
+            window.FindControl<ComboBox>("ThicknessBox")!.SelectedIndex = 5;
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(undo + 1, document.UndoCount);
+            Assert.Equal(8, ((RectangleAnnotation)document.Annotations[0]).Thickness);
+            Assert.Equal(8, ((LineAnnotation)document.Annotations[1]).Thickness);
+            Assert.Equal(2, ((RectangleAnnotation)document.Annotations[2]).Thickness);
+
+            // Arrows move all of them; Delete removes all of them.
+            window.KeyPress(Key.Right, RawInputModifiers.None, PhysicalKey.ArrowRight, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(21, ((RectangleAnnotation)document.Annotations[0]).Start.X);
+            Assert.Equal(121, ((LineAnnotation)document.Annotations[1]).Start.X);
+            window.KeyPress(Key.Delete, RawInputModifiers.None, PhysicalKey.Delete, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Single(document.Annotations);
+            Assert.Empty(canvas.Selection);
+            ForceClose(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_moved_annotation_sticks_to_another_and_a_group_is_lined_up()
+    {
+        var (window, canvas, folder) = Open(400, 260);
+        using (folder)
+        {
+            var document = canvas.Document!;
+            var fixedBox = new RectangleAnnotation { Start = new(240, 40), End = new(300, 100), Thickness = 2 };
+            var moving = new RectangleAnnotation { Start = new(40, 160), End = new(80, 200), Thickness = 2 };
+            document.Annotations.AddRange([fixedBox, moving]);
+            canvas.Tool = EditorTool.Select;
+            Dispatcher.UIThread.RunJobs();
+            double scale = canvas.ViewScale;
+
+            // Dragged so that its left edge lands 3 screen pixels from the other one's: it sticks.
+            var start = OnWindow(window, canvas, 40, 170);
+            double dx = fixedBox.GetBounds().Left - moving.GetBounds().Left + 3 / scale;
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(OnWindow(window, canvas, 40 + dx / 2, 170));
+            window.MouseMove(OnWindow(window, canvas, 40 + dx, 170));
+            window.MouseUp(OnWindow(window, canvas, 40 + dx, 170), MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(fixedBox.GetBounds().Left, moving.GetBounds().Left, 3);
+
+            // With Alt, it goes exactly where it is dropped.
+            double left = moving.GetBounds().Left;
+            var from = OnWindow(window, canvas, left + 1, 170);
+            window.MouseDown(from, MouseButton.Left);
+            window.MouseMove(from + new Vector(3, 0), RawInputModifiers.Alt);
+            window.MouseUp(from + new Vector(3, 0), MouseButton.Left, RawInputModifiers.Alt);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(left + 3 / scale, moving.GetBounds().Left, 3);
+
+            // Lined up on the bottom edge, then spaced out: one undo step each.
+            var third = new RectangleAnnotation { Start = new(330, 10), End = new(350, 30), Thickness = 2 };
+            document.Annotations.Add(third);
+            canvas.SelectMany([fixedBox, moving, third]);
+            int undo = document.UndoCount;
+            canvas.AlignSelection(AlignKind.Bottom);
+            Assert.Equal(undo + 1, document.UndoCount);
+            Assert.All(new[] { fixedBox, moving, third }, a => Assert.Equal(200, a.GetBounds().Bottom, 3));
+            canvas.DistributeSelection(horizontally: true);
+            var sorted = new[] { fixedBox, moving, third }.Select(a => a.GetBounds()).OrderBy(r => r.Left).ToArray();
+            Assert.Equal(sorted[1].Left - sorted[0].Right, sorted[2].Left - sorted[1].Right, 3);
+            window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, "z");
+            window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, "z");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new Point(330, 10), ((RectangleAnnotation)document.Annotations[2]).Start);
+            ForceClose(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public void A_style_is_copied_from_one_annotation_and_pasted_on_others()
+    {
+        var (window, canvas, folder) = Open(400, 260);
+        using (folder)
+        {
+            var document = canvas.Document!;
+            var arrow = new ArrowAnnotation { Start = new(20, 20), End = new(120, 60), Color = Colors.Blue, Thickness = 8 };
+            var box = new RectangleAnnotation { Start = new(200, 40), End = new(260, 100), Color = Colors.Red, Thickness = 2, Filled = true };
+            var line = new LineAnnotation { Start = new(40, 180), End = new(160, 200), Color = Colors.Red, Thickness = 2 };
+            document.Annotations.AddRange([arrow, box, line]);
+            canvas.Select(arrow);
+            window.KeyPress(Key.C, RawInputModifiers.Control | RawInputModifiers.Alt, PhysicalKey.C, "c");
+
+            canvas.SelectMany([box, line]);
+            int undo = document.UndoCount;
+            window.KeyPress(Key.V, RawInputModifiers.Control | RawInputModifiers.Alt, PhysicalKey.V, "v");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(undo + 1, document.UndoCount);
+            Assert.Equal((Colors.Blue, 8.0, true), (box.Color, box.Thickness, box.Filled));
+            Assert.Equal((Colors.Blue, 8.0), (line.Color, line.Thickness));
+            ForceClose(window);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Ctrl_A_selects_all_and_a_cut_group_is_pasted_back()
+    {
+        var (window, canvas, folder) = Open(400, 260);
+        using (folder)
+        {
+            var document = canvas.Document!;
+            document.Annotations.Add(new RectangleAnnotation { Start = new(20, 30), End = new(80, 70) });
+            document.Annotations.Add(new LineAnnotation { Start = new(120, 40), End = new(180, 60) });
+            window.KeyPress(Key.R, RawInputModifiers.None, PhysicalKey.R, "r");
+            Assert.Equal(EditorTool.Rectangle, canvas.Tool);
+
+            window.KeyPress(Key.A, RawInputModifiers.Control, PhysicalKey.A, "a");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(EditorTool.Select, canvas.Tool);
+            Assert.Equal(2, canvas.Selection.Count);
+
+            window.KeyPress(Key.X, RawInputModifiers.Control, PhysicalKey.X, "x");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(document.Annotations);
+
+            // Pasted as a group, a bit further, both selected.
+            window.KeyPress(Key.V, RawInputModifiers.Control, PhysicalKey.V, "v");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(2, document.Annotations.Count);
+            Assert.Equal(new Point(36, 46), ((RectangleAnnotation)document.Annotations[0]).Start);
+            Assert.Equal(new Point(136, 56), ((LineAnnotation)document.Annotations[1]).Start);
+            Assert.Equal(2, canvas.Selection.Count);
+
+            // Ctrl+D duplicates the group; Escape empties the selection.
+            window.KeyPress(Key.D, RawInputModifiers.Control, PhysicalKey.D, "d");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(4, document.Annotations.Count);
+            Assert.Equal([document.Annotations[2], document.Annotations[3]], canvas.Selection);
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(canvas.Selection);
+            ForceClose(window);
+        }
+    }
+
+    [AvaloniaFact]
     public void Window_lays_out_and_shows_the_capture()
     {
         var (window, canvas, folder) = Open();
@@ -255,6 +444,51 @@ public class EditorWindowTests
     }
 
     [AvaloniaFact]
+    public void Esc_gives_up_the_text_typed_and_Ctrl_Enter_keeps_it()
+    {
+        var (window, canvas, folder) = Open();
+        using (folder)
+        {
+            var document = canvas.Document!;
+            var begin = typeof(EditorWindow).GetMethod("BeginTextEdit", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            var layer = window.FindControl<Canvas>("TextLayer")!;
+            TextBox Type(TextAnnotation text, bool isNew, string typed)
+            {
+                begin.Invoke(window, new object[] { text, isNew });
+                Dispatcher.UIThread.RunJobs();
+                var box = Assert.IsType<TextBox>(Assert.Single(layer.Children));
+                box.Text = typed;
+                box.Focus();
+                return box;
+            }
+
+            // An existing text edited, then Esc: as it was.
+            var hello = new TextAnnotation { Position = new(20, 20), Text = "Hello" };
+            document.Annotations.Add(hello);
+            Type(hello, false, "Changed");
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(layer.Children);
+            Assert.Equal("Hello", Assert.IsType<TextAnnotation>(Assert.Single(document.Annotations)).Text);
+            Assert.False(document.CanUndo);
+
+            // A new text, then Esc: nothing added.
+            Type(new TextAnnotation { Position = new(60, 60) }, true, "New");
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Single(document.Annotations);
+
+            // Ctrl+Enter keeps it.
+            Type(new TextAnnotation { Position = new(60, 60) }, true, "Kept");
+            window.KeyPress(Key.Enter, RawInputModifiers.Control, PhysicalKey.Enter, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(2, document.Annotations.Count);
+            Assert.Equal("Kept", ((TextAnnotation)document.Annotations[1]).Text);
+            ForceClose(window);
+        }
+    }
+
+    [AvaloniaFact]
     public void Closing_with_changes_asks_first_and_closes_after_the_answer()
     {
         var (window, canvas, folder) = Open();
@@ -297,14 +531,22 @@ public class EditorWindowTests
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             Assert.Equal(EditorTool.Select, canvas.Tool);
 
-            // A text typed in the editing box becomes an annotation when Escape ends the edit.
+            // A text typed in the editing box: Escape gives it up, clicking elsewhere keeps it.
             window.KeyPress(Key.T, RawInputModifiers.None, PhysicalKey.T, "t");
             window.MouseDown(OnWindow(window, canvas, 40, 40), MouseButton.Left);
             window.MouseUp(OnWindow(window, canvas, 40, 40), MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
-            window.KeyTextInput("Bonjour");
+            window.KeyTextInput("Oublié");
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-            var text = Assert.IsType<TextAnnotation>(Assert.Single(canvas.Document!.Annotations));
+            Assert.Empty(canvas.Document!.Annotations);
+            window.MouseDown(OnWindow(window, canvas, 40, 40), MouseButton.Left);
+            window.MouseUp(OnWindow(window, canvas, 40, 40), MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            window.KeyTextInput("Bonjour");
+            window.MouseDown(OnWindow(window, canvas, 300, 220), MouseButton.Left);
+            window.MouseUp(OnWindow(window, canvas, 300, 220), MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            var text = Assert.IsType<TextAnnotation>(Assert.Single(canvas.Document!.Annotations, a => a is TextAnnotation { Text.Length: > 0 }));
             Assert.Equal("Bonjour", text.Text);
 
             // Ctrl+Enter also ends the edit (the text box would take it as a new line).
@@ -729,6 +971,33 @@ public class EditorWindowTests
 
     /// <summary>The window, or what a popup shows, saved with the test results to look at it.</summary>
     /// <param name="closeUp">Also saved alone, as "name-zoom.png", for a closer look.</param>
+    [AvaloniaFact]
+    public void A_custom_text_outline_shows_its_own_entry_and_other_colors_stay_choosable()
+    {
+        var (window, _, folder) = Open();
+        using (folder)
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(EditorWindow).GetMethod("SelectTool", flags)!.Invoke(window, [EditorTool.Text]);
+            Func<DrawingStyle, DrawingStyle> red = style => style with { Outline = Colors.Red };
+            typeof(EditorWindow).GetMethod("ChangeStyle", flags)!.Invoke(window, [red]);
+            typeof(EditorWindow).GetMethod("ShowStyle", flags)!.Invoke(window, null);
+            var box = window.FindControl<ComboBox>("OutlineBox")!;
+            var items = box.ItemsSource!.Cast<object>().ToList();
+            // The color in use has its entry; "Other outline…" is never the selection, so choosing it always opens the dialog.
+            Assert.Equal(4, box.SelectedIndex);
+            Assert.True(Assert.IsType<ComboBoxItem>(items[4]).IsVisible);
+            Assert.Equal(Loc.T("Editor.Outline.Custom"), items[5]);
+
+            Func<DrawingStyle, DrawingStyle> black = style => style with { Outline = Colors.Black };
+            typeof(EditorWindow).GetMethod("ChangeStyle", flags)!.Invoke(window, [black]);
+            typeof(EditorWindow).GetMethod("ShowStyle", flags)!.Invoke(window, null);
+            Assert.Equal(2, box.SelectedIndex);
+            Assert.False(((ComboBoxItem)items[4]).IsVisible);
+            ForceClose(window);
+        }
+    }
+
     private static void SaveRendering(object shown, string name, PixelRect? closeUp = null)
     {
         var topLevel = shown is Popup popup ? TopLevel.GetTopLevel(popup.Child) : shown as TopLevel;
@@ -742,6 +1011,41 @@ public class EditorWindowTests
     }
 
     /// <summary>Closes without the save question (the document is left unsaved on purpose).</summary>
+    [AvaloniaFact]
+    public void Action_labels_are_hidden_when_the_window_is_too_narrow_and_come_back()
+    {
+        var (window, canvas, folder) = Open();
+        using (folder)
+        {
+            var bar = window.FindControl<Border>("ActionsBar")!;
+            var save = window.FindControl<Button>("SaveButton")!.GetVisualDescendants().OfType<TextBlock>().Single();
+            var insert = window.FindControl<Button>("InsertButton")!.GetVisualDescendants().OfType<TextBlock>().Single();
+            var copy = window.FindControl<Button>("CopyButton")!.GetVisualDescendants().OfType<TextBlock>().Single();
+            void Resize(double width)
+            {
+                window.Width = width;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            Resize(2400);
+            Assert.True(insert.IsEffectivelyVisible && copy.IsEffectivelyVisible);
+            // The narrowest the window goes: the labels on the right go first, those on the left still fit.
+            Resize(640);
+            Assert.Contains("compact-right", bar.Classes);
+            Assert.False(insert.IsEffectivelyVisible);
+            Assert.True(copy.IsEffectivelyVisible);
+            // "Save" keeps its name.
+            Assert.True(save.IsEffectivelyVisible);
+            Resize(2400);
+            Assert.DoesNotContain("compact-right", bar.Classes);
+            Assert.DoesNotContain("compact", bar.Classes);
+            Assert.True(insert.IsEffectivelyVisible);
+            ForceClose(window);
+        }
+    }
+
     private static void ForceClose(EditorWindow window)
     {
         typeof(EditorWindow).GetField("_closeConfirmed", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, true);

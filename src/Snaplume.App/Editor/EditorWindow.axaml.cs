@@ -3,7 +3,9 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
@@ -54,6 +56,22 @@ public partial class EditorWindow : Window
         (Color.FromRgb(0x1F, 0x29, 0x37), Loc.T("Effects.DarkGray")),
         (Colors.Black, Loc.T("Editor.Color.Black")),
     };
+
+    /// <summary>End colors offered for a gradient backdrop (from the background color).</summary>
+    private static readonly (Color Color, string Name)[] GradientEnds =
+    {
+        (Color.FromRgb(0x63, 0x66, 0xF1), Loc.T("Effects.Indigo")),
+        (Color.FromRgb(0xA8, 0x55, 0xF7), Loc.T("Editor.Color.Purple")),
+        (Color.FromRgb(0xEC, 0x48, 0x99), Loc.T("Effects.Pink")),
+        (Color.FromRgb(0xF9, 0x73, 0x16), Loc.T("Editor.Color.Orange")),
+        (Color.FromRgb(0x14, 0xB8, 0xA6), Loc.T("Effects.Teal")),
+    };
+
+    /// <summary>A gradient started without a background color of its own goes from this blue.</summary>
+    private static readonly Color GradientStart = Color.FromRgb(0x0E, 0xA5, 0xE9);
+
+    /// <summary>Margin given to the backdrop when a gradient or a shape is chosen without one.</summary>
+    private const double DefaultFrame = 48;
 
     /// <summary>Formats the export can write, the first one being the default.</summary>
     private static readonly string[] ExportExtensions = { ".png", ".jpg", ".webp", ".bmp" };
@@ -136,6 +154,9 @@ public partial class EditorWindow : Window
         ["RoundedBorder"] = Loc.T("Borders.RoundedBorder"),
         ["TornBottom"] = Loc.T("Borders.TornBottom"),
         ["TornTopBottom"] = Loc.T("Borders.TornTopBottom"),
+        ["Ocean"] = Loc.T("Borders.Ocean"),
+        ["Sunset"] = Loc.T("Borders.Sunset"),
+        ["Night"] = Loc.T("Borders.Night"),
     };
 
     /// <summary>Size of a sample in the border gallery; the capture is reduced to twice that, for high-density screens.</summary>
@@ -172,7 +193,10 @@ public partial class EditorWindow : Window
     private ImageEffects? _shownEffects;
     /// <summary>Last slider move not applied yet: the moves are applied once per idle moment, not at each tick.</summary>
     private (string Slider, Func<ImageEffects, ImageEffects> Change)? _pendingSlider;
-    private readonly List<(Border Dot, bool IsBorder)> _effectColorDots = new();
+    /// <summary>Which color of the effects a round button of the panel shows and changes.</summary>
+    private enum EffectColor { Border, Background, GradientEnd }
+
+    private readonly List<(Border Dot, EffectColor Kind)> _effectColorDots = new();
 
     // Border gallery: its tiles, the reduced capture they are drawn from, and the document state they show
     // (the samples keep the background and the torn shape of the current effects, see BorderPreset.ApplyTo).
@@ -180,7 +204,7 @@ public partial class EditorWindow : Window
     /// <summary>The effects of the samples, which own their outlines and shadows: disposed with the tiles.</summary>
     private readonly List<EffectsLayout> _borderLayouts = new();
     private Bitmap? _borderSample;
-    private (long Version, Color Background, int Seed)? _bordersShown;
+    private (long Version, ImageEffects Kept)? _bordersShown;
 
     /// <summary>Size of the capture when the image was inserted: the view is fitted again if placing it made the capture grow.</summary>
     private (int Width, int Height) _sizeBeforeInsert;
@@ -220,6 +244,7 @@ public partial class EditorWindow : Window
         WireEvents();
 
         AnnotCanvas.SelectionChanged += OnSelectionChanged;
+        AnnotCanvas.DescribeAnnotation = SelectionName;
         AnnotCanvas.TextEditRequested += BeginTextEdit;
         AnnotCanvas.FloatingImageChanged += OnFloatingImageChanged;
         AnnotCanvas.FloatingImageFailed += ex => _ = ShowInsertErrorAsync(ex);
@@ -240,7 +265,12 @@ public partial class EditorWindow : Window
         };
         ScalingChanged += (_, _) => ApplyZoom();
         // The preset popup stays open until the user draws, so that the first click on the image is not lost.
-        AnnotCanvas.AddHandler(PointerPressedEvent, (_, _) => PresetPopup.IsOpen = false, RoutingStrategies.Tunnel);
+        AnnotCanvas.AddHandler(PointerPressedEvent, (_, _) =>
+        {
+            PresetPopup.IsOpen = false;
+            // Back to the mouse: the toolbars leave the focus on the image again.
+            SetToolbarsFocusable(false);
+        }, RoutingStrategies.Tunnel);
         Deactivated += (_, _) => PresetPopup.IsOpen = false;
         PositionChanged += (_, _) => PresetPopup.IsOpen = false;
 
@@ -258,7 +288,36 @@ public partial class EditorWindow : Window
     private void WireEvents()
     {
         SaveButton.Click += (_, _) => _ = SaveAsync();
+        ActionsBar.SizeChanged += (_, _) => UpdateCompactActions();
         CopyButton.Click += (_, _) => _ = CopyAsync();
+        WireShareMenus();
+        // The file is written when the pointer comes over the handle (once per version of the image), the drag starts
+        // when the pointer moves with the button down: a click alone writes nothing more and only says how to use it.
+        DragOutButton.PointerEntered += (_, _) =>
+        {
+            if (!_busy && _textEditor == null) PrepareExportFile();
+        };
+        DragOutButton.AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            if (!e.GetCurrentPoint(DragOutButton).Properties.IsLeftButtonPressed || _busy || !EndPendingEdits()) return;
+            _dragPress = e;
+            _dragReleased = false;
+            _dragStart = e.GetPosition(DragOutButton);
+            PrepareExportFile();
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        DragOutButton.AddHandler(PointerMovedEvent, (_, e) =>
+        {
+            if (_dragPress is not { } press) return;
+            var delta = e.GetPosition(DragOutButton) - _dragStart;
+            if (Math.Abs(delta.X) < DragDistance && Math.Abs(delta.Y) < DragDistance) return;
+            _ = DragOutAsync(press);
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        DragOutButton.AddHandler(PointerReleasedEvent, (_, _) =>
+        {
+            _dragPress = null;
+            _dragReleased = true;
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        DragOutButton.Click += (_, _) => InfoText.Text = Loc.T("Editor.DragOutHint");
         ExportButton.Click += (_, _) => _ = ExportAsync();
         PrintButton.Click += (_, _) => _ = PrintAsync();
         EmailButton.Click += (_, _) => _ = EmailAsync();
@@ -268,11 +327,26 @@ public partial class EditorWindow : Window
         ReadTextButton.Click += (_, _) => ReadText();
         AutoRedactButton.Click += async (_, _) => await HideSensitiveDataAsync();
         ResizeButton.Click += (_, _) => _ = ResizeAsync();
+        AdjustImageItem.Click += (_, _) => _ = AdjustAsync(pickArea: false);
+        AdjustAreaItem.Click += (_, _) => _ = AdjustAsync(pickArea: true);
+        GrayscaleItem.Click += (_, _) => _ = ApplyAdjustmentAsync(new ImageAdjustment { Grayscale = true }, null, GrayscaleItem);
+        InvertItem.Click += (_, _) => _ = ApplyAdjustmentAsync(new ImageAdjustment { Invert = true }, null, InvertItem);
         RotateRightItem.Click += (_, _) => Transform(() => _document.Rotate(clockwise: true), RotateRightItem);
         RotateLeftItem.Click += (_, _) => Transform(() => _document.Rotate(clockwise: false), RotateLeftItem);
         FlipHorizontalItem.Click += (_, _) => Transform(() => _document.Flip(horizontal: true), FlipHorizontalItem);
         FlipVerticalItem.Click += (_, _) => Transform(() => _document.Flip(horizontal: false), FlipVerticalItem);
         CropButton.Click += (_, _) => SelectTool(EditorTool.Crop);
+        TrimEdgesItem.Click += (_, _) => _ = TrimEdgesAsync();
+        TrimEdgesButton.Click += (_, _) => _ = TrimEdgesAsync();
+        CropRatioBox.ItemsSource = CropRatios.All.Select(r => r.Name switch
+        {
+            "free" => Loc.T("Editor.CropRatio.Free"),
+            "original" => Loc.T("Editor.CropRatio.Original"),
+            _ => r.Name,
+        }).ToList();
+        CropRatioBox.SelectedIndex = CropRatios.Index(AppServices.Settings.CropRatio);
+        AnnotCanvas.CropRatio = CropRatios.All[CropRatioBox.SelectedIndex].Name;
+        CropRatioBox.SelectionChanged += (_, _) => OnCropRatioChanged();
         InsertPasteItem.Click += (_, _) => _ = PasteImageAsync();
         AnnotCanvas.ContextRequested += OnCanvasContextRequested;
         InsertFileItem.Click += (_, _) => _ = InsertFromFileAsync();
@@ -294,15 +368,33 @@ public partial class EditorWindow : Window
         {
             if (_ready && !_syncingUi && TextAlignBox.SelectedIndex >= 0) ChangeTextStyle(s => s with { Align = (TextAlign)TextAlignBox.SelectedIndex });
         };
-        OutlineBox.ItemsSource = new[]
+        // The color in use (shown only when it is not one of the four) comes before "Other outline…", a command that never
+        // stays selected: choosing it again always opens the color dialog.
+        _customOutlineSwatch = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1),
+            BorderBrush = Brushes.Gray, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+        _customOutlineItem = new ComboBoxItem
+        {
+            IsVisible = false,
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Children = { _customOutlineSwatch, new TextBlock { Text = Loc.T("Editor.Outline.Current"), VerticalAlignment = VerticalAlignment.Center } },
+            },
+        };
+        AutomationProperties.SetName(_customOutlineItem, Loc.T("Editor.Outline.Current"));
+        OutlineBox.ItemsSource = new object[]
         {
             Loc.T("Editor.Outline.Auto"), Loc.T("Editor.Outline.None"), Loc.T("Editor.Outline.Black"), Loc.T("Editor.Outline.White"),
-            Loc.T("Editor.Outline.Custom"),
+            _customOutlineItem, Loc.T("Editor.Outline.Custom"),
         };
         OutlineBox.SelectionChanged += (_, _) => _ = OnOutlineChangedAsync();
         BoldToggle.IsCheckedChanged += (_, _) =>
         {
             if (_ready && !_syncingUi) ChangeTextStyle(s => s with { Bold = BoldToggle.IsChecked == true });
+        };
+        BubbleToggle.IsCheckedChanged += (_, _) =>
+        {
+            if (_ready && !_syncingUi) ChangeTextStyle(s => s with { Bubble = BubbleToggle.IsChecked == true });
         };
         ItalicToggle.IsCheckedChanged += (_, _) =>
         {
@@ -359,7 +451,8 @@ public partial class EditorWindow : Window
             ApplyPendingSlider();
             _effectsKey = null;
         }, RoutingStrategies.Tunnel, handledEventsToo: true);
-        foreach (var slider in new[] { ShadowBlurSlider, ShadowOpacitySlider, ShadowOffsetSlider, BorderWidthSlider, CornerSlider, TornSizeSlider })
+        foreach (var slider in new[] { ShadowBlurSlider, ShadowOpacitySlider, ShadowOffsetSlider, BorderWidthSlider, CornerSlider, TornSizeSlider,
+                     FrameSlider, FrameAngleSlider })
             slider.ValueChanged += (_, e) => OnEffectsSlider(slider, e.NewValue);
         foreach (var check in new[] { ShadowCheck, BorderCheck, TornTopCheck, TornBottomCheck, TornLeftCheck, TornRightCheck })
             check.IsCheckedChanged += (_, _) => OnEffectsCheck();
@@ -369,8 +462,24 @@ public partial class EditorWindow : Window
             TornEdges = fx.TornEdges == TornEdges.None ? TornEdges.Bottom : fx.TornEdges,
         });
         // "None": every effect off, their settings kept for this session.
-        EffectsNoneButton.Click += (_, _) =>
-            ChangeEffects(null, fx => fx with { Shadow = false, Border = false, CornerRadius = 0, TornEdges = TornEdges.None });
+        EffectsNoneButton.Click += (_, _) => ChangeEffects(null, fx => fx with
+        {
+            Shadow = false, Border = false, CornerRadius = 0, TornEdges = TornEdges.None, Frame = 0, FrameRatio = FrameRatio.Free,
+        });
+        GradientCheck.IsCheckedChanged += (_, _) =>
+        {
+            bool on = GradientCheck.IsChecked == true;
+            ChangeEffects(null, fx => on ? WithBackdrop(fx) with { FrameEnd = fx.FrameEnd ?? GradientEnds[0].Color } : fx with { FrameEnd = null });
+        };
+        FrameRatioBox.ItemsSource = new[]
+        {
+            Loc.T("Effects.Shape.Free"), Loc.T("Effects.Shape.Wide"), Loc.T("Effects.Shape.Standard"), Loc.T("Effects.Shape.Square"),
+        };
+        FrameRatioBox.SelectionChanged += (_, _) =>
+        {
+            if (FrameRatioBox.SelectedIndex is var index and >= 0)
+                ChangeEffects(null, fx => (index == 0 ? fx : WithBackdrop(fx)) with { FrameRatio = (FrameRatio)index });
+        };
 
         PresetCloseButton.Click += (_, _) => PresetPopup.IsOpen = false;
         PresetAddButton.Click += (_, _) => OnPresetAdd();
@@ -454,7 +563,8 @@ public partial class EditorWindow : Window
         var tool = AnnotCanvas.Tool;
         var selected = AnnotCanvas.Selected;
         var info = ToolInfo[tool];
-        ToolName.Text = selected != null && tool == EditorTool.Select ? SelectionName(selected) : info.Name;
+        ToolName.Text = AnnotCanvas.IsMultiSelection ? Loc.T("Editor.Selection.Many", AnnotCanvas.Selection.Count)
+            : selected != null && tool == EditorTool.Select ? SelectionName(selected) : info.Name;
         ToolHint.Text = info.Hint;
 
         // What the properties apply to: the selection when there is one, else the next annotation drawn.
@@ -512,6 +622,7 @@ public partial class EditorWindow : Window
         }
         ShowStyle();
         StampSection.IsVisible = kind == EditorTool.Stamp && selected == null;
+        CropSection.IsVisible = tool == EditorTool.Crop;
         DeleteSection.IsVisible = selected != null;
         if (AnnotCanvas.HasFloatingImage)
         {
@@ -543,9 +654,13 @@ public partial class EditorWindow : Window
                 BoldToggle.IsChecked = style.Bold;
                 ItalicToggle.IsChecked = style.Italic;
                 TextAlignBox.SelectedIndex = (int)style.Align;
+                bool custom = OutlineIndex(style.Outline) == CustomOutlineIndex;
+                _customOutlineItem.IsVisible = custom;
+                if (custom) _customOutlineSwatch.Background = new SolidColorBrush(style.Outline!.Value);
                 OutlineBox.SelectedIndex = OutlineIndex(style.Outline);
+                BubbleToggle.IsChecked = style.Bubble;
                 // The outline is around the letters, not around the white box.
-                OutlineBox.IsEnabled = !style.Fill;
+                OutlineBox.IsEnabled = !style.Fill && !style.Bubble;
             }
         }
         finally
@@ -570,6 +685,19 @@ public partial class EditorWindow : Window
     {
         AnnotCanvas.CurrentStyle = change(AnnotCanvas.CurrentStyle);
         var target = (Annotation?)_editingText ?? AnnotCanvas.Selected;
+        if (_editingText == null && AnnotCanvas.IsMultiSelection)
+        {
+            // Several: each keeps its own style, only what was changed applies (as one undo step).
+            var current = AnnotCanvas.CurrentStyle;
+            var area = AnnotCanvas.ImageArea;
+            if (!AnnotCanvas.Selection.Any(a => DrawingStyle.From(a, current) is { } s && change(s) != s)) return;
+            AnnotCanvas.ApplyToSelection(a =>
+            {
+                if (DrawingStyle.From(a, current) is { } style && change(style) is var changed && changed != style)
+                    changed.ApplyTo(a, area);
+            });
+            return;
+        }
         if (target == null || DrawingStyle.From(target, AnnotCanvas.CurrentStyle) is not { } own) return;
         var updated = change(own);
         if (updated == own) return;
@@ -639,11 +767,17 @@ public partial class EditorWindow : Window
     /// <summary>Outlines offered for texts: automatic, none, black, white (the order of <see cref="OutlineBox"/>), then any other color.</summary>
     private static readonly Color?[] Outlines = { null, Colors.Transparent, Colors.Black, Colors.White };
 
+    /// <summary>Index of the entry showing the custom color in use; the one after it opens the color dialog.</summary>
+    private const int CustomOutlineIndex = 4;
+
+    private ComboBoxItem _customOutlineItem = null!;
+    private Border _customOutlineSwatch = null!;
+
     private static int OutlineIndex(Color? outline) => outline switch
     {
         { A: 0 } => 1,
         _ when Array.IndexOf(Outlines, outline) is var index and >= 0 => index,
-        _ => Outlines.Length,
+        _ => CustomOutlineIndex,
     };
 
     private async Task OnOutlineChangedAsync()
@@ -655,6 +789,8 @@ public partial class EditorWindow : Window
             ChangeTextStyle(s => s with { Outline = Outlines[index] });
             return;
         }
+        // The custom color already in use: nothing to change.
+        if (index == CustomOutlineIndex) return;
         var current = AnnotCanvas.CurrentStyle.Outline is { A: > 0 } chosen ? chosen : Colors.Black;
         if (await ColorPickerDialog.PickAsync(this, current, PickColorFromImageAsync) is Color color) ChangeTextStyle(s => s with { Outline = color });
         // Cancelled: the list shows the outline again.
@@ -724,6 +860,103 @@ public partial class EditorWindow : Window
         AnnotCanvas.Focus();
     }
 
+    /// <summary>The toolbars take the keyboard focus (F6): their buttons are reached with Tab until the image has it again.</summary>
+    private bool _toolbarsFocusable;
+
+    private IEnumerable<Control> ToolbarControls() =>
+        new Control[] { ActionsBar, ToolButtons, PropertiesScroller }
+            .SelectMany(bar => bar.GetLogicalDescendants().OfType<Control>().Prepend(bar))
+            .Where(c => c is Button or ToggleButton or ComboBox or CheckBox or Slider);
+
+    /// <summary>F6: to the first button of the toolbars, made focusable; again, back to the image.</summary>
+    private void ToggleToolbarFocus()
+    {
+        bool inToolbars = FocusManager?.GetFocusedElement() is Control focused && focused != AnnotCanvas
+                          && ToolbarControls().Contains(focused);
+        if (inToolbars)
+        {
+            SetToolbarsFocusable(false);
+            AnnotCanvas.Focus(NavigationMethod.Tab);
+            return;
+        }
+        SetToolbarsFocusable(true);
+        ToolbarControls().FirstOrDefault(c => c.IsEffectivelyVisible && c.IsEffectivelyEnabled)?.Focus(NavigationMethod.Tab);
+    }
+
+    /// <summary>The controls made focusable by F6, and whether each had a value of its own (set back afterwards).</summary>
+    private readonly List<(Control Control, bool? Own)> _madeFocusable = new();
+
+    private void SetToolbarsFocusable(bool focusable)
+    {
+        if (_toolbarsFocusable == focusable) return;
+        _toolbarsFocusable = focusable;
+        if (focusable)
+        {
+            foreach (var control in ToolbarControls().Where(c => !c.Focusable))
+            {
+                _madeFocusable.Add((control, control.IsSet(FocusableProperty) ? control.Focusable : null));
+                control.Focusable = true;
+            }
+            return;
+        }
+        // Back as they were: a click on a toolbar leaves the focus on the image.
+        foreach (var (control, own) in _madeFocusable)
+        {
+            if (own is { } value) control.Focusable = value;
+            else control.ClearValue(FocusableProperty);
+        }
+        _madeFocusable.Clear();
+    }
+
+    private void OnCropRatioChanged()
+    {
+        if (!_ready || CropRatioBox.SelectedIndex < 0) return;
+        string name = CropRatios.All[CropRatioBox.SelectedIndex].Name;
+        AnnotCanvas.CropRatio = name;
+        var settings = AppServices.Settings;
+        if (settings.CropRatio != name)
+        {
+            settings.CropRatio = name;
+            settings.TrySave();
+        }
+        AnnotCanvas.Focus();
+    }
+
+    /// <summary>
+    /// Removes the margins of one plain color around the image (<see cref="AutoTrim"/>), as one crop: one undo step,
+    /// the annotations follow.
+    /// </summary>
+    private async Task TrimEdgesAsync()
+    {
+        if (_busy || !EndPendingEdits() || !TryBeginCommand()) return;
+        AnnotCanvas.CancelOperation();
+        try
+        {
+            var image = _document.BaseImage;
+            var pixels = image.Pixels;
+            var bounds = await Task.Run(() => AutoTrim.Bounds(pixels));
+            // The image changed meanwhile (undo...): the margins found are no longer its own.
+            if (!ReferenceEquals(image, _document.BaseImage)) return;
+            if (bounds is not { } b)
+            {
+                InfoText.Text = Loc.T("Editor.TrimEdgesNothing");
+                return;
+            }
+            _document.Crop(new PixelRect(b.X, b.Y, b.Width, b.Height));
+            ZoomToFit(onlyShrink: true);
+            InfoText.Text = $"{Loc.T("Editor.TrimEdges")} — {_document.BaseImage.Width} × {_document.BaseImage.Height} px";
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Rognage des bords", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Editor.ChangeError", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
+        }
+        finally
+        {
+            EndCommand();
+        }
+    }
+
     private void OnOpacityChanged()
     {
         if (!_ready || _syncingUi || OpacityBox.SelectedIndex < 0) return;
@@ -765,6 +998,7 @@ public partial class EditorWindow : Window
 
     private void BuildStampCatalog()
     {
+        StampCatalog.Children.Clear();
         foreach (var category in StampLibrary.Categories)
         {
             StampCatalog.Children.Add(new TextBlock
@@ -798,6 +1032,91 @@ public partial class EditorWindow : Window
             }
             StampCatalog.Children.Add(panel);
         }
+        AddUserStamps();
+    }
+
+    /// <summary>« My stamps »: the user's own images, with Import and, on each (right click), Remove.</summary>
+    private void AddUserStamps()
+    {
+        StampCatalog.Children.Add(new TextBlock
+        {
+            Text = StampLibrary.CategoryName(UserStamps.Category),
+            FontWeight = FontWeight.SemiBold,
+            FontSize = 13,
+            Margin = new Thickness(2, 14, 0, 6),
+        });
+        var panel = new WrapPanel { Name = "UserStampsPanel" };
+        foreach (var stamp in UserStamps.All)
+        {
+            var button = new Button { Padding = new Thickness(5), Margin = new Thickness(1), Content = DrawingPreview.ForStamp(stamp, 40) };
+            button.Classes.Add("flat");
+            var id = stamp.Id;
+            string name = Loc.T("Editor.Stamps.Mine", panel.Children.Count + 1);
+            ToolTip.SetTip(button, name + " · " + Loc.T("Editor.Stamps.RemoveTip"));
+            AutomationProperties.SetName(button, name);
+            button.Click += (_, _) =>
+            {
+                SetCurrentStamp(id);
+                StampPopup.IsOpen = false;
+                AnnotCanvas.Focus();
+            };
+            var remove = new MenuItem { Header = Loc.T("Editor.Stamps.Remove") };
+            remove.Click += (_, _) => RemoveUserStamp(id);
+            button.ContextMenu = new ContextMenu { ItemsSource = new[] { remove } };
+            panel.Children.Add(button);
+        }
+        var import = new Button { Content = Loc.T("Editor.Stamps.Import"), Margin = new Thickness(1), VerticalAlignment = VerticalAlignment.Center };
+        import.Click += (_, _) => _ = ImportUserStampAsync();
+        panel.Children.Add(import);
+        StampCatalog.Children.Add(panel);
+    }
+
+    private async Task ImportUserStampAsync()
+    {
+        StampPopup.IsOpen = false;
+        if (!TryBeginCommand()) return;
+        string? path;
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = Loc.T("Editor.Stamps.ImportTitle"),
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType(Loc.T("Editor.Stamps.ImportFilter")) { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp"] },
+                },
+            });
+            path = files.Count > 0 ? files[0].TryGetLocalPath() : null;
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Choix de l'image d'un tampon", ex);
+            path = null;
+        }
+        finally
+        {
+            EndCommand();
+        }
+        if (path == null) return;
+        var stamp = await Task.Run(() => UserStamps.Import(path));
+        if (stamp == null)
+        {
+            await Dialogs.ShowAsync(this, Loc.T("Editor.Stamps.ImportFailed"), Loc.T("Editor.Tool.Stamp"), DialogButtons.Ok, DialogIcon.Error);
+            return;
+        }
+        BuildStampCatalog();
+        SelectTool(EditorTool.Stamp);
+        SetCurrentStamp(stamp.Id);
+        StampPickerButton.IsChecked = false;
+    }
+
+    /// <summary>Takes a personal stamp out of the list; the ones already placed stay (they carry their image).</summary>
+    public void RemoveUserStamp(string id)
+    {
+        if (!UserStamps.Remove(id)) return;
+        if (AnnotCanvas.CurrentStampId == id) SetCurrentStamp(StampLibrary.All[0].Id);
+        BuildStampCatalog();
     }
 
     private void SetCurrentStamp(string id)
@@ -992,7 +1311,9 @@ public partial class EditorWindow : Window
             if (e.Key == Key.Escape || (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.Control))
             {
                 e.Handled = true;
-                EndTextEdit();
+                // Esc gives up what was typed (a new text goes); Ctrl+Enter, or clicking elsewhere, keeps it.
+                if (e.Key == Key.Escape) CancelTextEdit();
+                else EndTextEdit();
                 AnnotCanvas.Focus();
             }
         }, RoutingStrategies.Tunnel);
@@ -1022,6 +1343,19 @@ public partial class EditorWindow : Window
         box.Foreground = new ImmutableSolidColorBrush(text.Color);
     }
 
+    /// <summary>Gives up the text being typed: as it was before (style included), or gone if it was new.</summary>
+    private void CancelTextEdit()
+    {
+        if (_textEditor is not { } box || _textCheckpoint is not { } checkpoint) return;
+        _textEditor = null;
+        _editingText = null;
+        _textCheckpoint = null;
+        TextLayer.Children.Remove(box);
+        AnnotCanvas.SetEditingText(null);
+        AnnotCanvas.Select(null);
+        _document.RevertChange(checkpoint);
+    }
+
     private void EndTextEdit()
     {
         if (_textEditor is not { } box || _editingText is not { } text || _textCheckpoint is not { } checkpoint) return;
@@ -1043,12 +1377,15 @@ public partial class EditorWindow : Window
         {
             changed = true;
             text.Text = value;
+            // The tail of a new bubble was placed under an empty line: under the text now.
+            text.FitTail(wasDefault: true, AnnotCanvas.ImageArea);
             _document.Annotations.Add(text);
             AnnotCanvas.Select(text);
         }
         else
         {
             text.Text = value;
+            text.FitTail(wasDefault: false, AnnotCanvas.ImageArea);
             // The color, size, font or background may have been changed while typing.
             changed = (text.Text, DrawingStyle.From(text)) != _textBefore;
         }
@@ -1062,32 +1399,57 @@ public partial class EditorWindow : Window
     {
         foreach (var (color, name) in Palette.Append((Color.FromRgb(0x9C, 0xA3, 0xAF), Loc.T("Effects.Gray"))))
             BorderColors.Children.Add(Swatch(color, name, () => ChangeEffects(null, e => e with { Border = true, BorderColor = color })));
-        BorderColors.Children.Add(CreateCustomColorButton(isBorder: true));
+        BorderColors.Children.Add(CreateCustomColorButton(EffectColor.Border));
         foreach (var (color, name) in EffectBackgrounds)
             BackgroundColors.Children.Add(Swatch(color, name, () => ChangeEffects(null, e => e with { Background = color })));
-        BackgroundColors.Children.Add(CreateCustomColorButton(isBorder: false));
+        BackgroundColors.Children.Add(CreateCustomColorButton(EffectColor.Background));
+        foreach (var (color, name) in GradientEnds)
+            GradientColors.Children.Add(Swatch(color, name, () => ChangeEffects(null, e => WithBackdrop(e) with { FrameEnd = color })));
+        GradientColors.Children.Add(CreateCustomColorButton(EffectColor.GradientEnd));
     }
 
+    /// <summary>
+    /// The effects with a backdrop that shows: a margin when there is none, and a color to start a gradient from when
+    /// the background is transparent.
+    /// </summary>
+    private static ImageEffects WithBackdrop(ImageEffects effects) => effects with
+    {
+        Frame = effects.Frame > 0 ? effects.Frame : DefaultFrame,
+        Background = effects.Background.A == 0 ? GradientStart : effects.Background,
+    };
+
     /// <summary>Round button showing the current color of the border or of the background; it opens the color dialog.</summary>
-    private Button CreateCustomColorButton(bool isBorder)
+    private Button CreateCustomColorButton(EffectColor kind)
     {
         var dot = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1.5) };
         dot[!Border.BorderBrushProperty] = new DynamicResourceExtension("MutedTextBrush");
-        _effectColorDots.Add((dot, isBorder));
+        _effectColorDots.Add((dot, kind));
         var button = new Button { Padding = new Thickness(2), Margin = new Thickness(4, 0, 0, 0), Focusable = false, Content = dot };
         button.Classes.Add("flat");
         ToolTip.SetTip(button, Loc.T("Effects.CustomColorTip"));
         AutomationProperties.SetName(button, Loc.T("Effects.CustomColorTip"));
         button.Click += async (_, _) =>
         {
-            var current = isBorder ? _document.Effects.BorderColor : _document.Effects.Background;
+            var current = ColorOf(_document.Effects, kind);
             // The dialog closes the panel: it is shown again with the new color.
             if (await ColorPickerDialog.PickAsync(this, current, PickColorFromImageAsync) is Color color)
-                ChangeEffects(null, e => isBorder ? e with { Border = true, BorderColor = color } : e with { Background = color });
+                ChangeEffects(null, e => kind switch
+                {
+                    EffectColor.Border => e with { Border = true, BorderColor = color },
+                    EffectColor.GradientEnd => WithBackdrop(e) with { FrameEnd = color },
+                    _ => e with { Background = color },
+                });
             EffectsButton.IsChecked = true;
         };
         return button;
     }
+
+    private static Color ColorOf(ImageEffects effects, EffectColor kind) => kind switch
+    {
+        EffectColor.Border => effects.BorderColor,
+        EffectColor.GradientEnd => effects.FrameEnd ?? GradientEnds[0].Color,
+        _ => effects.Background,
+    };
 
     private void OpenEffects()
     {
@@ -1128,6 +1490,10 @@ public partial class EditorWindow : Window
             TornLeftCheck.IsChecked = effects.TornEdges.HasFlag(TornEdges.Left);
             TornRightCheck.IsChecked = effects.TornEdges.HasFlag(TornEdges.Right);
             TornSizeSlider.Value = effects.TornSize;
+            FrameSlider.Value = effects.Frame;
+            GradientCheck.IsChecked = effects.FrameEnd != null;
+            FrameAngleSlider.Value = effects.FrameAngle;
+            FrameRatioBox.SelectedIndex = (int)effects.FrameRatio;
 
             ShadowBlurText.Text = Pixels(effects.ShadowBlur);
             ShadowOpacityText.Text = effects.ShadowOpacity.ToString("P0", Loc.Culture);
@@ -1135,10 +1501,12 @@ public partial class EditorWindow : Window
             BorderWidthText.Text = Pixels(effects.BorderWidth);
             CornerText.Text = Pixels(effects.CornerRadius);
             TornSizeText.Text = Pixels(effects.TornSize);
-            if (shown == null || shown.BorderColor != effects.BorderColor || shown.Background != effects.Background)
+            FrameText.Text = Pixels(effects.Frame);
+            FrameAngleText.Text = Loc.T("Effects.Degrees", Math.Round(effects.FrameAngle));
+            if (shown == null || shown.BorderColor != effects.BorderColor || shown.Background != effects.Background || shown.FrameEnd != effects.FrameEnd)
             {
-                foreach (var (dot, isBorder) in _effectColorDots)
-                    dot.Background = ColorBrush(isBorder ? effects.BorderColor : effects.Background);
+                foreach (var (dot, kind) in _effectColorDots)
+                    dot.Background = ColorBrush(ColorOf(effects, kind));
             }
         }
         finally
@@ -1163,6 +1531,14 @@ public partial class EditorWindow : Window
         var current = _document.Effects;
         var updated = change(current);
         if (updated == current) return;
+        // A shape such as 16:9 around a very long capture would be too big to save.
+        if (!EditorDocument.FitsWith(_document.BaseImage.Width, _document.BaseImage.Height, updated))
+        {
+            _ = Dialogs.ShowAsync(this, Loc.T("Effects.TooLarge"), "Snaplume", DialogButtons.Ok, DialogIcon.Warning);
+            _shownEffects = null;
+            ShowEffects();
+            return;
+        }
         bool amend = sliderKey != null && sliderKey == _effectsKey && _document.Version == _effectsVersion;
         _document.SetEffects(updated, amend);
         _effectsKey = sliderKey;
@@ -1181,6 +1557,8 @@ public partial class EditorWindow : Window
             nameof(BorderWidthSlider) => fx => fx with { Border = true, BorderWidth = v },
             nameof(CornerSlider) => fx => fx with { CornerRadius = v },
             nameof(TornSizeSlider) => fx => fx with { TornSize = v },
+            nameof(FrameSlider) => fx => fx with { Frame = v },
+            nameof(FrameAngleSlider) => fx => fx with { FrameAngle = v },
             _ => null,
         };
         if (change == null || slider.Name == null) return;
@@ -1245,7 +1623,7 @@ public partial class EditorWindow : Window
     {
         ClearBorderTiles();
         var effects = _document.Effects;
-        _bordersShown = (_document.Version, effects.Background, effects.TornSeed);
+        _bordersShown = (_document.Version, BorderPresets.Kept(effects));
         try
         {
             _borderSample = AvaloniaImages.ToBitmap(_document.Thumbnail((int)(2 * BorderSampleWidth), (int)(2 * BorderSampleHeight)));
@@ -1319,10 +1697,10 @@ public partial class EditorWindow : Window
     {
         var effects = _document.Effects;
         if (_bordersShown is not { } shown) return;
-        bool sameLook = shown.Background == effects.Background && shown.Seed == effects.TornSeed;
+        bool sameLook = shown.Kept == BorderPresets.Kept(effects);
         if (sameLook && (_document.IsEffectsChange || shown.Version == _document.Version))
         {
-            _bordersShown = (_document.Version, effects.Background, effects.TornSeed);
+            _bordersShown = (_document.Version, BorderPresets.Kept(effects));
             ShowBorderSelection();
         }
         else
@@ -1539,7 +1917,7 @@ public partial class EditorWindow : Window
     private void SetBusy(bool busy)
     {
         _busy = busy;
-        foreach (var button in new Button[] { SaveButton, CopyButton, ExportButton, PrintButton, EmailButton, ReadTextButton, AutoRedactButton, ResizeButton, RotateButton, InsertButton })
+        foreach (var button in new Button[] { SaveButton, CopyButton, ExportButton, PrintButton, EmailButton, ReadTextButton, AutoRedactButton, ResizeButton, RotateButton, AdjustButton, InsertButton, DragOutButton })
             button.IsEnabled = !busy;
     }
 
@@ -1573,6 +1951,8 @@ public partial class EditorWindow : Window
             await Task.Run(job.Write);
             _document.CompleteSave(job);
             InfoText.Text = Loc.T("Editor.Saved");
+            // Its text was forgotten with the earlier version: read again (none in tests, where there is no App).
+            if (Avalonia.Application.Current is App app) app.Texts?.Add(FilePath);
             return true;
         }
         catch (Exception ex)
@@ -1608,6 +1988,136 @@ public partial class EditorWindow : Window
         {
             // Image too big with its margins, not enough memory...
             ErrorLog.Write("Copie dans le presse-papiers", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Editor.CopyFailed", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
+        }
+        finally
+        {
+            EndCommand();
+        }
+    }
+
+    /// <summary>Width the actions take with every label, and that of the labels on each side, measured while they are shown.</summary>
+    private (double Full, double LeftLabels, double RightLabels) _actionsWidth;
+
+    /// <summary>
+    /// When the actions do not all fit, the labels on the right are hidden first, then those on the left but "Save";
+    /// they come back once there is room.
+    /// </summary>
+    private void UpdateCompactActions()
+    {
+        // A horizontal stack measures its buttons at their natural width.
+        static double Natural(Panel panel) => panel.Children.Where(c => c.IsVisible).Sum(c => c.DesiredSize.Width);
+        static double Labels(Panel panel) => panel.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.Classes.Contains("button-label") && !t.Classes.Contains("keep") && t.IsVisible).Sum(t => t.DesiredSize.Width);
+        bool compactRight = ActionsBar.Classes.Contains("compact-right"), compact = ActionsBar.Classes.Contains("compact");
+        if (!compactRight && !compact)
+            _actionsWidth = (Natural(ActionsLeft) + Natural(ActionsRight) + 24, Labels(ActionsLeft), Labels(ActionsRight));
+        double available = ActionsBar.Bounds.Width - ActionsBar.Padding.Left - ActionsBar.Padding.Right;
+        var (full, left, right) = _actionsWidth;
+        if (available <= 0 || full <= 0) return;
+        bool hideRight = full > available, hideAll = full - right > available;
+        ActionsBar.Classes.Set("compact-right", hideRight && !hideAll);
+        ActionsBar.Classes.Set("compact", hideAll);
+    }
+
+    /// <summary>Pixels the pointer moves, button down, before the image is dragged out.</summary>
+    private const double DragDistance = 4;
+    /// <summary>The press on the drag handle, until the pointer moves (drag) or is released (click).</summary>
+    private PointerPressedEventArgs? _dragPress;
+    private Point _dragStart;
+    /// <summary>The button was released since the press: a drag started from it would drop at once.</summary>
+    private bool _dragReleased;
+    /// <summary>The temporary file of the image for a version of the document: written once, dragged or copied as a file.</summary>
+    private (long Version, Task<string> File)? _exportFile;
+
+    /// <summary>The temporary file of the image as it is now: the one already written for this version, else a new one.</summary>
+    private Task<string> ExportFileAsync()
+    {
+        if (_exportFile is { } written && written.Version == _document.Version && !written.File.IsFaulted && !written.File.IsCanceled
+            && (!written.File.IsCompleted || File.Exists(written.File.Result)))
+            return written.File;
+        var file = WriteTempFileAsync();
+        _exportFile = (_document.Version, file);
+        return file;
+    }
+
+    /// <summary>Starts writing the file ahead of a drag; a failure is said when it is used.</summary>
+    private void PrepareExportFile()
+    {
+        try
+        {
+            _ = ExportFileAsync().ContinueWith(t => ErrorLog.Write("Préparation du glisser", t.Exception!.GetBaseException()),
+                TaskContinuationOptions.OnlyOnFaulted);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Préparation du glisser", ex);
+        }
+    }
+
+    /// <summary>The image as it leaves the editor, written to a temporary file named like the capture (see <see cref="TempExports"/>).</summary>
+    private async Task<string> WriteTempFileAsync()
+    {
+        var image = _document.Flatten();
+        var name = Path.GetFileName(_document.FilePath);
+        var settings = AppServices.Settings;
+        int jpegQuality = settings.JpegQuality, webpQuality = settings.WebpQuality;
+        return await Task.Run(() => TempExports.Write(image, name, jpegQuality, webpQuality));
+    }
+
+    /// <summary>Drags the image, annotations included, onto another application as a file.</summary>
+    private async Task DragOutAsync(PointerPressedEventArgs press)
+    {
+        _dragPress = null;
+        if (_busy || !TryBeginCommand()) return;
+        try
+        {
+            var writing = ExportFileAsync();
+            if (!writing.IsCompleted)
+            {
+                InfoText.Text = Loc.T("Editor.DragOutPreparing");
+                await writing;
+                if (_dragReleased)
+                {
+                    InfoText.Text = Loc.T("Editor.DragOutReady");
+                    return;
+                }
+            }
+            var path = await writing;
+            if (await StorageProvider.TryGetFileFromPathAsync(path) is not { } file) return;
+            var data = new DataTransfer();
+            data.Add(DataTransferItem.CreateFile(file));
+            // Copy only: the file stays where it is for the other application to read.
+            await DragDrop.DoDragDropAsync(press, data, DragDropEffects.Copy);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Glisser l'image vers une autre application", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Editor.CopyFailed", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
+        }
+        finally
+        {
+            EndCommand();
+        }
+    }
+
+    /// <summary>Copies the image as a file (Ctrl+Shift+C): pasted in a file manager or a mail as an attachment.</summary>
+    private async Task CopyAsFileAsync()
+    {
+        if (_busy || !EndPendingEdits() || !TryBeginCommand()) return;
+        try
+        {
+            var path = await ExportFileAsync();
+            if (!await App.Instance.Platform.Clipboard.SetFilesAsync(new[] { path }))
+            {
+                await Dialogs.ShowAsync(this, Loc.T("Editor.CopyError"), "Snaplume", DialogButtons.Ok, DialogIcon.Warning);
+                return;
+            }
+            InfoText.Text = Loc.T("Editor.CopiedAsFile");
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Copie comme fichier", ex);
             await Dialogs.ShowAsync(this, Loc.T("Editor.CopyFailed", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
         }
         finally
@@ -1739,7 +2249,7 @@ public partial class EditorWindow : Window
         if (_busy || !EndPendingEdits()) return;
         try
         {
-            App.Instance.ShowOcr(_document.Flatten());
+            App.Instance.ShowOcr(_document.Flatten(watermark: false));
         }
         catch (Exception ex)
         {
@@ -1772,7 +2282,11 @@ public partial class EditorWindow : Window
             var words = await ocr.RecognizeWordsAsync(image.Pixels, AppServices.Settings.OcrLanguage);
             SetAutoRedactLabel(label);
             // The image may have changed meanwhile (undo is still possible during the reading).
-            if (!ReferenceEquals(image, _document.BaseImage)) return;
+            if (!ReferenceEquals(image, _document.BaseImage))
+            {
+                await Dialogs.ShowAsync(this, Loc.T("Redact.ImageChanged"), Loc.T("Redact.Title"), DialogButtons.Ok, DialogIcon.Information);
+                return;
+            }
             var matches = SensitiveDataDetector.Find(words);
             var areas = SensitiveDataDetector.Suggest(matches, image.Width, image.Height, _document.Annotations, AnnotCanvas.CurrentStyle);
             if (areas.Count == 0)
@@ -1861,6 +2375,66 @@ public partial class EditorWindow : Window
         }
     }
 
+    /// <summary>
+    /// Brightness, contrast, black and white or negative of the image, or of an area dragged first: asked in
+    /// <see cref="AdjustDialog"/>, then applied as one undo step.
+    /// </summary>
+    private async Task AdjustAsync(bool pickArea)
+    {
+        if (_busy || !EndPendingEdits()) return;
+        AnnotCanvas.CancelOperation();
+        PixelRect? area = null;
+        if (pickArea)
+        {
+            var hint = ToolHint.Text;
+            ToolHint.Text = Loc.T("Adjust.AreaHint");
+            AnnotCanvas.Focus();
+            try
+            {
+                area = await AnnotCanvas.PickAreaAsync();
+            }
+            finally
+            {
+                ToolHint.Text = hint;
+            }
+            if (area == null) return;
+        }
+        if (!TryBeginCommand()) return;
+        ImageAdjustment? adjustment;
+        try
+        {
+            adjustment = await new AdjustDialog(_document, area).ShowAsync(this);
+        }
+        finally
+        {
+            EndCommand();
+        }
+        if (adjustment != null) await ApplyAdjustmentAsync(adjustment, area, null);
+    }
+
+    /// <summary>Applies an adjustment of the colors (in the background), as one undo step.</summary>
+    private async Task ApplyAdjustmentAsync(ImageAdjustment adjustment, PixelRect? area, MenuItem? item)
+    {
+        if (_busy || !EndPendingEdits() || !TryBeginCommand()) return;
+        AnnotCanvas.CancelOperation();
+        try
+        {
+            // False when the image changed meanwhile (undo...): nothing to say.
+            if (await _document.AdjustAsync(adjustment, area))
+                InfoText.Text = item?.Header as string ?? Loc.T("Adjust.Done");
+        }
+        catch (Exception ex)
+        {
+            // Mostly not enough memory for a huge image; the document is left as it was.
+            ErrorLog.Write("Réglages de l'image", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Editor.ChangeError", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
+        }
+        finally
+        {
+            EndCommand();
+        }
+    }
+
     /// <summary>Turns or mirrors the image (one undo step, see <see cref="EditorDocument.Rotate"/>).</summary>
     private void Transform(Action change, MenuItem item)
     {
@@ -1876,7 +2450,7 @@ public partial class EditorWindow : Window
         {
             // Mostly not enough memory for a huge image; the document is left as it was.
             ErrorLog.Write("Rotation de l'image", ex);
-            _ = Dialogs.ShowAsync(this, Loc.T("Editor.ResizeError", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
+            _ = Dialogs.ShowAsync(this, Loc.T("Editor.ChangeError", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
         }
         finally
         {
@@ -1929,10 +2503,30 @@ public partial class EditorWindow : Window
             AnnotCanvas.CancelFloatingImage();
             return;
         }
-        if (AnnotCanvas.IsDragging || AnnotCanvas.Selected is not { } selected) return;
+        if (AnnotCanvas.IsDragging || AnnotCanvas.Selection is not { Count: > 0 } selection) return;
+        var removed = selection.ToList();
         var before = _document.BeginChange();
-        _document.Annotations.Remove(selected);
+        foreach (var annotation in removed) _document.Annotations.Remove(annotation);
+        // The later steps move down (1, 2, 4 would be left): the same undo step.
+        StepNumbering.CloseGaps(_document.Annotations, removed);
         _document.CommitChange(before);
+    }
+
+    /// <summary>Ctrl+X: the selection copied, then deleted.</summary>
+    private async Task CutAnnotationsAsync()
+    {
+        if (AnnotCanvas.IsDragging || AnnotCanvas.HasFloatingImage || AnnotCanvas.Selection.Count == 0) return;
+        await CopyAnnotationAsync();
+        DeleteSelected();
+    }
+
+    /// <summary>Numbers the steps 1, 2, 3… again in their order, as one undo step.</summary>
+    private void RenumberSteps()
+    {
+        EndTextEdit();
+        if (AnnotCanvas.IsDragging) return;
+        var before = _document.BeginChange();
+        if (StepNumbering.Renumber(_document.Annotations)) _document.CommitChange(before);
     }
 
     /// <summary>
@@ -1945,17 +2539,45 @@ public partial class EditorWindow : Window
     /// <summary>Offset of a duplicate or a paste from its original, in image pixels.</summary>
     private const double CopyOffset = 16;
 
+    /// <summary>The style taken with Copy style (Ctrl+Alt+C), for the session, and the kind it came from.</summary>
+    private static (DrawingStyle Style, EditorTool Kind)? s_copiedStyle;
+
+    /// <summary>Takes the style of the annotation clicked last (for Paste style).</summary>
+    public void CopyStyle()
+    {
+        EndTextEdit();
+        if (AnnotCanvas.Selected is not { } source || DrawingStyle.From(source, AnnotCanvas.CurrentStyle) is not { } style) return;
+        s_copiedStyle = (style, source.Kind);
+        InfoText.Text = Loc.T("Editor.StyleCopied");
+    }
+
+    /// <summary>Gives the selected annotations the copied style, what makes sense for each (one undo step).</summary>
+    public void PasteStyle()
+    {
+        EndTextEdit();
+        if (s_copiedStyle is not { } copied || AnnotCanvas.Selection.Count == 0 || AnnotCanvas.IsDragging) return;
+        var current = AnnotCanvas.CurrentStyle;
+        var area = AnnotCanvas.ImageArea;
+        DrawingStyle? Pasted(Annotation a) => DrawingStyle.From(a, current) is { } own
+            && DrawingStyle.Transfer(own, a.Kind, copied.Style, copied.Kind) is var pasted && pasted != own ? pasted : null;
+        if (!AnnotCanvas.Selection.Any(a => Pasted(a) != null)) return;
+        AnnotCanvas.ApplyToSelection(a => Pasted(a)?.ApplyTo(a, area));
+        UpdateContext();
+    }
+
     private async Task CopyAnnotationAsync()
     {
         EndTextEdit();
-        if (AnnotCanvas.Selected is not { } selected) return;
-        s_copiedAnnotations = new List<Annotation> { selected.Clone() };
+        if (AnnotCanvas.Selection is not { Count: > 0 } selection) return;
+        s_copiedAnnotations = selection.Select(a => a.Clone()).ToList();
         s_pasteCount = 0;
-        InfoText.Text = Loc.T("Editor.AnnotationCopied");
+        InfoText.Text = selection.Count == 1 ? Loc.T("Editor.AnnotationCopied") : Loc.T("Editor.AnnotationsCopied", selection.Count);
         try
         {
             if (AppServices.HasPlatform)
-                await AppServices.Platform.Clipboard.SetTextAsync(JsonSerializer.Serialize<Annotation>(selected, AnnotationJson.Options));
+                await AppServices.Platform.Clipboard.SetTextAsync(selection.Count == 1
+                    ? JsonSerializer.Serialize<Annotation>(selection[0], AnnotationJson.Options)
+                    : JsonSerializer.Serialize<List<Annotation>>(selection.ToList(), AnnotationJson.Options));
         }
         catch (Exception ex)
         {
@@ -1995,14 +2617,10 @@ public partial class EditorWindow : Window
         AnnotCanvas.CancelOperation();
         s_pasteCount++;
         var before = _document.BeginChange();
-        Annotation? last = null;
-        foreach (var annotation in copied)
-        {
-            last = Offset(annotation.Clone(), s_pasteCount);
-            _document.Annotations.Add(last);
-        }
+        var pasted = Offset(copied.Select(a => a.Clone()).ToList(), s_pasteCount);
+        _document.Annotations.AddRange(pasted);
         _document.CommitChange(before);
-        AnnotCanvas.Select(last);
+        AnnotCanvas.SelectMany(pasted);
         InfoText.Text = Loc.T("Editor.AnnotationPasted");
     }
 
@@ -2010,71 +2628,120 @@ public partial class EditorWindow : Window
     private void DuplicateSelected()
     {
         EndTextEdit();
-        if (AnnotCanvas.IsDragging || AnnotCanvas.HasFloatingImage || AnnotCanvas.Selected is not { } selected) return;
-        var copy = Offset(selected.Clone(), 1);
+        if (AnnotCanvas.IsDragging || AnnotCanvas.HasFloatingImage || AnnotCanvas.Selection is not { Count: > 0 } selection) return;
+        var copies = Offset(selection.Select(a => a.Clone()).ToList(), 1);
         var before = _document.BeginChange();
-        _document.Annotations.Add(copy);
+        _document.Annotations.AddRange(copies);
         _document.CommitChange(before);
-        AnnotCanvas.Select(copy);
+        AnnotCanvas.SelectMany(copies);
     }
 
     /// <summary>
     /// Moves a copy <paramref name="times"/> × <see cref="CopyOffset"/> down and right, or up and left when that would
     /// take it out of the image, so it is seen next to its original.
     /// </summary>
-    private Annotation Offset(Annotation annotation, int times)
+    private List<Annotation> Offset(List<Annotation> annotations, int times)
     {
+        if (annotations.Count == 0) return annotations;
+        // Together: the copies keep their places relative to each other.
         var offset = new Vector(CopyOffset, CopyOffset) * times;
-        var bounds = annotation.GetBounds();
+        var bounds = annotations.Select(a => a.GetBounds()).Aggregate((a, b) => Rects.Union(a, b));
         var image = new Rect(0, 0, _document.BaseImage.Width, _document.BaseImage.Height);
         if (!image.Contains(bounds.BottomRight + offset)) offset = -offset;
         if (!image.Contains(bounds.TopLeft + offset)) offset = default;
-        annotation.Translate(offset);
-        return annotation;
+        foreach (var annotation in annotations) annotation.Translate(offset);
+        return annotations;
     }
 
     /// <summary>Ctrl+Shift+Up / Down: the selected annotation drawn above all the others, or below them.</summary>
     private void MoveSelectedToEdge(bool front)
     {
         EndTextEdit();
-        if (AnnotCanvas.IsDragging || AnnotCanvas.Selected is not { } selected) return;
+        if (AnnotCanvas.IsDragging || AnnotCanvas.Selection is not { Count: > 0 } selection) return;
         var annotations = _document.Annotations;
-        int index = annotations.IndexOf(selected);
-        if (index < 0 || index == (front ? annotations.Count - 1 : 0)) return;
+        var moved = selection.ToList();
+        // Already there: nothing to record.
+        var rest = annotations.Where(a => !moved.Contains(a)).ToList();
+        var reordered = front ? rest.Concat(moved).ToList() : moved.Concat(rest).ToList();
+        if (reordered.SequenceEqual(annotations)) return;
+        var primary = AnnotCanvas.Selected;
         var before = _document.BeginChange();
-        annotations.RemoveAt(index);
-        if (front) annotations.Add(selected);
-        else annotations.Insert(0, selected);
+        annotations.Clear();
+        annotations.AddRange(reordered);
         _document.CommitChange(before);
-        AnnotCanvas.Select(selected);
+        AnnotCanvas.SelectMany(moved.Where(a => !ReferenceEquals(a, primary)).Concat(primary is null ? [] : [primary]));
     }
 
-    /// <summary>Right click on an annotation: selects it and offers what the shortcuts do.</summary>
+    /// <summary>
+    /// Right click on an annotation: selects it and offers what the shortcuts do; anywhere on the image: "Copy as" and
+    /// "Open with".
+    /// </summary>
     private void OnCanvasContextRequested(object? sender, ContextRequestedEventArgs e)
     {
         if (_busy || _textEditor != null || AnnotCanvas.IsDragging || AnnotCanvas.HasFloatingImage) return;
-        if (e.TryGetPosition(AnnotCanvas, out var p) && AnnotCanvas.AnnotationAt(p) is { } hit) AnnotCanvas.Select(hit);
-        if (AnnotCanvas.Selected == null) return;
+        // A right click on one of several selected keeps them all.
+        if (e.TryGetPosition(AnnotCanvas, out var p) && AnnotCanvas.AnnotationAt(p) is { } hit && !AnnotCanvas.IsSelected(hit)) AnnotCanvas.Select(hit);
+        // Steps out of sequence: they can be numbered again from anywhere on the image.
+        bool renumber = StepNumbering.NeedsRenumber(_document.Annotations);
         e.Handled = true;
-        MenuItem Item(string key, string gesture, Action action)
+        MenuItem Item(string key, string? gesture, Action action, bool enabled = true)
         {
-            var item = new MenuItem { Header = Loc.T(key), InputGesture = KeyGesture.Parse(gesture) };
+            var item = new MenuItem { Header = Loc.T(key), InputGesture = gesture == null ? null : KeyGesture.Parse(gesture), IsEnabled = enabled };
             item.Click += (_, _) => action();
             return item;
         }
-        var menu = new ContextMenu
+        var items = new List<Control>();
+        if (AnnotCanvas.Selected is { } selected)
         {
-            ItemsSource = new Control[]
-            {
+            items.AddRange(
+            [
                 Item("Editor.Duplicate", "Ctrl+D", DuplicateSelected),
                 Item("Editor.CopyAnnotation", "Ctrl+C", () => _ = CopyAnnotationAsync()),
+                Item("Editor.CutAnnotation", "Ctrl+X", () => _ = CutAnnotationsAsync()),
+                new Separator(),
+                Item("Editor.CopyStyle", "Ctrl+Alt+C", CopyStyle),
+                Item("Editor.PasteStyle", "Ctrl+Alt+V", PasteStyle, enabled: s_copiedStyle != null),
                 new Separator(),
                 Item("Editor.BringToFront", "Ctrl+Shift+Up", () => MoveSelectedToEdge(front: true)),
                 Item("Editor.SendToBack", "Ctrl+Shift+Down", () => MoveSelectedToEdge(front: false)),
-                new Separator(),
-                Item("Editor.Delete", "Delete", DeleteSelected),
-            },
-        };
+            ]);
+            if (AnnotCanvas.IsMultiSelection)
+            {
+                var align = new MenuItem { Header = Loc.T("Editor.Arrange.Align") };
+                align.ItemsSource = new[]
+                {
+                    (AlignKind.Left, "Editor.Arrange.Align.Left"), (AlignKind.Center, "Editor.Arrange.Align.Center"), (AlignKind.Right, "Editor.Arrange.Align.Right"),
+                    (AlignKind.Top, "Editor.Arrange.Align.Top"), (AlignKind.Middle, "Editor.Arrange.Align.Middle"), (AlignKind.Bottom, "Editor.Arrange.Align.Bottom"),
+                }.Select(a => Item(a.Item2, null, () => AnnotCanvas.AlignSelection(a.Item1))).ToList();
+                items.Add(new Separator());
+                items.Add(align);
+                if (AnnotCanvas.Selection.Count >= 3)
+                {
+                    items.Add(new MenuItem
+                    {
+                        Header = Loc.T("Editor.Arrange.Distribute"),
+                        ItemsSource = new[]
+                        {
+                            Item("Editor.Arrange.Distribute.Horizontally", null, () => AnnotCanvas.DistributeSelection(horizontally: true)),
+                            Item("Editor.Arrange.Distribute.Vertically", null, () => AnnotCanvas.DistributeSelection(horizontally: false)),
+                        },
+                    });
+                }
+            }
+            if (selected is LineAnnotation { Control: not null } && !AnnotCanvas.IsMultiSelection)
+                items.Add(Item("Editor.Straighten", null, () => AnnotCanvas.ApplyToSelection(a => ((LineAnnotation)a).Control = null)));
+            items.Add(new Separator());
+            items.Add(Item("Editor.Delete", "Delete", DeleteSelected));
+        }
+        if (renumber)
+        {
+            if (items.Count > 0) items.Add(new Separator());
+            items.Add(Item("Editor.RenumberSteps", null, RenumberSteps));
+        }
+        // The capture itself: copied as a text, opened in another program.
+        if (items.Count > 0) items.Add(new Separator());
+        items.AddRange(ShareItems());
+        var menu = new ContextMenu { ItemsSource = items };
         menu.Open(AnnotCanvas);
     }
 
@@ -2089,7 +2756,7 @@ public partial class EditorWindow : Window
         if (AnnotCanvas.IsDragging || AnnotCanvas.Selected is not { } selected) return;
         bool sameStep = ReferenceEquals(selected, _nudged) && _document.Version == _nudgeVersion;
         var before = sameStep ? null : _document.BeginChange();
-        selected.Translate(offset);
+        foreach (var annotation in AnnotCanvas.Selection) annotation.Translate(offset);
         if (before == null) _document.AmendLastChange();
         else _document.CommitChange(before);
         _nudged = selected;
@@ -2101,7 +2768,7 @@ public partial class EditorWindow : Window
     {
         if (e.Handled) return;
         // Taking a color from the image: Escape cancels, the other keys wait.
-        if (AnnotCanvas.IsPickingPoint)
+        if (AnnotCanvas.IsPicking)
         {
             e.Handled = true;
             if (e.Key == Key.Escape) AnnotCanvas.CancelPointPick();
@@ -2120,7 +2787,26 @@ public partial class EditorWindow : Window
             if (typing) AnnotCanvas.Focus();
             return;
         }
-        if (_textEditor != null || e.Source is TextBox) return;
+        if (_textEditor != null) return;
+        // F6: from the image to the toolbars and back (the toolbar buttons take the focus from the keyboard only).
+        if (key == Key.F6 && modifiers is KeyModifiers.None or KeyModifiers.Shift)
+        {
+            e.Handled = true;
+            ToggleToolbarFocus();
+            return;
+        }
+        if (e.Source is TextBox) return;
+        // Tab on the image: the next annotation (Shift+Tab, the previous one), not the next control.
+        if (key == Key.Tab && modifiers is KeyModifiers.None or KeyModifiers.Shift && e.Source == AnnotCanvas)
+        {
+            EndPendingEdits();
+            if (AnnotCanvas.SelectNext(backwards: modifiers == KeyModifiers.Shift))
+            {
+                if (AnnotCanvas.Tool != EditorTool.Select) SelectTool(EditorTool.Select);
+                e.Handled = true;
+            }
+            return;
+        }
 
         if (modifiers == KeyModifiers.Control)
         {
@@ -2129,6 +2815,11 @@ public partial class EditorWindow : Window
                 case Key.Z: Undo(); break;
                 case Key.Y: Redo(); break;
                 case Key.C when AnnotCanvas.Selected != null && !AnnotCanvas.HasFloatingImage: _ = CopyAnnotationAsync(); break;
+                case Key.X when AnnotCanvas.Selected != null && !AnnotCanvas.HasFloatingImage: _ = CutAnnotationsAsync(); break;
+                case Key.A when !AnnotCanvas.HasFloatingImage && _document.Annotations.Count > 0:
+                    if (AnnotCanvas.Tool != EditorTool.Select) SelectTool(EditorTool.Select);
+                    AnnotCanvas.SelectAll();
+                    break;
                 case Key.C: _ = CopyAsync(); break;
                 case Key.V: _ = PasteAsync(); break;
                 case Key.D: DuplicateSelected(); break;
@@ -2142,11 +2833,21 @@ public partial class EditorWindow : Window
             e.Handled = true;
             return;
         }
+        if (modifiers == (KeyModifiers.Control | KeyModifiers.Alt) && key is Key.C or Key.V && !AnnotCanvas.HasFloatingImage
+            && AnnotCanvas.Selected != null)
+        {
+            if (key == Key.C) CopyStyle();
+            else PasteStyle();
+            e.Handled = true;
+            return;
+        }
         if (modifiers == (KeyModifiers.Control | KeyModifiers.Shift))
         {
             switch (key)
             {
                 case Key.Z: Redo(); break;
+                case Key.C: _ = CopyAsFileAsync(); break;
+                case Key.X: _ = TrimEdgesAsync(); break;
                 case Key.Up or Key.PageUp: MoveSelectedToEdge(front: true); break;
                 case Key.Down or Key.PageDown: MoveSelectedToEdge(front: false); break;
                 default: return;

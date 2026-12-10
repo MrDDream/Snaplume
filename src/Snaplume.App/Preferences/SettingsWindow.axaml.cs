@@ -3,7 +3,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Snaplume.Capturing;
 using Snaplume.Core;
+using Snaplume.Recording;
 using Snaplume.Editor;
 using Snaplume.Platform;
 using Snaplume.Ui;
@@ -51,6 +53,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow(AppSettings settings, string? page = null)
     {
         InitializeComponent();
+        RowLabels.Apply(this);
         WindowFit.FitToScreen(this, maximize: false);
         Result = settings;
         _original = settings.Clone();
@@ -81,11 +84,29 @@ public partial class SettingsWindow : Window
         FormatBox.SelectedItem = formats.FirstOrDefault(f => Equals(f.Value, settings.ImageFormat)) ?? formats[0];
         TemplateBox.TextChanged += (_, _) => UpdateTemplateExample();
         FormatBox.SelectionChanged += (_, _) => UpdateTemplateExample();
+        var cleanups = CaptureCleanup.Choices
+            .Select(days => new ChoiceItem(days, days == 0 ? Loc.T("Settings.General.CleanupNever") : Loc.Plural(days, "Settings.General.CleanupDays.One", "Settings.General.CleanupDays.Many")))
+            .ToList();
+        CleanupBox.ItemsSource = cleanups;
+        SearchTextCheck.IsChecked = settings.SearchImageText;
+        // Without an OCR engine there is no text to search.
+        SearchTextRow.IsVisible = Workspace.TextIndex.IsAvailable;
+        CleanupBox.SelectedItem = cleanups.FirstOrDefault(c => Equals(c.Value, CaptureCleanup.Normalize(settings.CleanupDays))) ?? cleanups[0];
         EditorCheck.IsChecked = settings.OpenEditorAfterCapture;
         ClipboardCheck.IsChecked = settings.CopyToClipboardAfterCapture;
         WorkspaceCheck.IsChecked = settings.ShowPanelAfterCapture;
+        ClipboardOnlyCheck.IsChecked = settings.ClipboardOnly;
+        // A capture copied only is always copied.
+        ClipboardCheck.IsEnabled = !settings.ClipboardOnly;
+        ClipboardOnlyCheck.IsCheckedChanged += (_, _) => ClipboardCheck.IsEnabled = ClipboardOnlyCheck.IsChecked != true;
+        LoadWatermark(settings);
         StartupCheck.IsChecked = settings.StartWithSession;
         CursorCheck.IsChecked = settings.IncludeCursor;
+        SoundCheck.IsChecked = settings.CaptureSound;
+        CustomRatiosBox.Text = settings.CustomRatios;
+        UpdateCustomRatios();
+        CustomRatiosBox.TextChanged += (_, _) => UpdateCustomRatios();
+        InitEditors(settings);
         var delays = AppSettings.DelayChoices.Select(d => new ChoiceItem(d, Loc.Plural(d, "Common.Second", "Common.Seconds"))).ToList();
         DelayBox.ItemsSource = delays;
         DelayBox.SelectedItem = delays.FirstOrDefault(d => Equals(d.Value, settings.DelaySeconds)) ?? delays.First(d => Equals(d.Value, 3));
@@ -102,6 +123,11 @@ public partial class SettingsWindow : Window
         CursorVideoCheck.IsChecked = settings.VideoShowCursor;
         ClicksCheck.IsChecked = settings.VideoShowClicks;
         ZoomCheck.IsChecked = settings.VideoClickZoom;
+        var keyModes = KeystrokeModes.Ids.Select(id => new ChoiceItem(id, Loc.T("Settings.Video.Keys." + char.ToUpperInvariant(id[0]) + id[1..]))).ToList();
+        KeysBox.ItemsSource = keyModes;
+        KeysBox.SelectedItem = keyModes.First(k => Equals(k.Value, KeystrokeModes.Id(KeystrokeModes.Parse(settings.VideoKeystrokes))));
+        KeysBox.SelectionChanged += (_, _) => UpdateKeysWarning();
+        UpdateKeysWarning();
         var framerates = Framerates.Select(f => new ChoiceItem(f, Loc.T("Settings.Video.FramerateValue", f))).ToList();
         FramerateBox.ItemsSource = framerates;
         FramerateBox.SelectedItem = framerates.FirstOrDefault(f => Equals(f.Value, settings.VideoFramerate)) ?? framerates.First(f => Equals(f.Value, 30));
@@ -120,24 +146,13 @@ public partial class SettingsWindow : Window
         _ = LoadWebcamsAsync(settings.VideoWebcamDevice);
         LoadVideoFormat(settings);
 
-        RegionHotkey.Hotkey = Parse(settings.HotkeyRegion);
-        ScreenHotkey.Hotkey = Parse(settings.HotkeyScreen);
-        WindowHotkey.Hotkey = Parse(settings.HotkeyWindow);
-        RepeatHotkey.Hotkey = Parse(settings.HotkeyRepeat);
-        DelayedHotkey.Hotkey = Parse(settings.HotkeyDelayed);
-        VideoHotkey.Hotkey = Parse(settings.HotkeyVideo);
-        TextHotkey.Hotkey = Parse(settings.HotkeyText);
-        QrHotkey.Hotkey = Parse(settings.HotkeyQr);
-        ColorHotkey.Hotkey = Parse(settings.HotkeyColorPicker);
-        PinHotkey.Hotkey = Parse(settings.HotkeyPin);
+        LoadHotkeys(settings);
+        InitHotkeyRows();
         // The notation itself, the same in every language: what is copied.
         var colorFormats = Enum.GetValues<ColorFormat>()
             .Select(f => new ChoiceItem(ColorFormats.Id(f), ColorFormats.Format(Color.FromRgb(0x29, 0xB6, 0xF6), f))).ToList();
         ColorFormatBox.ItemsSource = colorFormats;
         ColorFormatBox.SelectedItem = colorFormats.First(c => Equals(c.Value, ColorFormats.Id(ColorFormats.FromId(settings.ColorPickerFormat))));
-        ScrollingHotkey.Hotkey = Parse(settings.HotkeyScrolling);
-        PauseHotkey.Hotkey = Parse(settings.HotkeyPauseRecording);
-        QuickPanelHotkey.Hotkey = Parse(settings.HotkeyQuickPanel);
         SnippingCheck.IsChecked = settings.ReplaceSnippingShortcut;
 
         VersionText.Text = Loc.T("Settings.About.Version", AppVersion);
@@ -159,6 +174,10 @@ public partial class SettingsWindow : Window
         };
     }
 
+    /// <summary>"Every key" shows what is typed, passwords included: said under the choice.</summary>
+    private void UpdateKeysWarning() =>
+        KeysWarning.IsVisible = KeysRow.IsEnabled && Equals((KeysBox.SelectedItem as ChoiceItem)?.Value, KeystrokeModes.Id(KeystrokeMode.All));
+
     /// <summary>Hides or explains what this system cannot do (start with the session, click highlight, global shortcuts...).</summary>
     private void AdaptToPlatform()
     {
@@ -170,6 +189,18 @@ public partial class SettingsWindow : Window
         {
             ClicksRow.IsEnabled = false;
             ClicksDescription.Text = Loc.T("Settings.Video.ShowClicksUnavailable");
+        }
+        // The screenshot portal of Wayland never draws the pointer: the option would do nothing.
+        if (platform.Id == "wayland")
+        {
+            CursorRow.IsEnabled = false;
+            CursorDescription.Text = Loc.T("Settings.Capture.IncludeCursorUnavailable");
+        }
+        if (!platform.Has(PlatformFeatures.Keystrokes))
+        {
+            KeysRow.IsEnabled = false;
+            KeysDescription.Text = Loc.T("Settings.Video.KeysUnavailable");
+            UpdateKeysWarning();
         }
         if (!platform.Has(PlatformFeatures.ClickZoom))
         {
@@ -183,7 +214,7 @@ public partial class SettingsWindow : Window
             SelectionHelpText.Text = Loc.T("Settings.Capture.SelectionHelpDragOnly");
             RegionHotkeyLabel.Text = Loc.T("Settings.Hotkeys.Area");
         }
-        WindowHotkeyRow.IsVisible = platform.Has(PlatformFeatures.ActiveWindow);
+        WindowHotkeyRow.IsVisible = App.CanCaptureWindow(platform);
         ScrollingHotkeyRow.IsVisible = platform.Has(PlatformFeatures.ScrollingCapture);
 
         bool hotkeys = platform.Has(PlatformFeatures.GlobalHotkeys) && platform.Hotkeys.IsSupported;
@@ -217,8 +248,10 @@ public partial class SettingsWindow : Window
     /// <summary>The shortcut boxes of the page, in its order.</summary>
     private HotkeyBox[] HotkeyBoxes() =>
     [
-        RegionHotkey, ScreenHotkey, WindowHotkey, RepeatHotkey, DelayedHotkey, VideoHotkey, TextHotkey,
-        QrHotkey, ColorHotkey, PinHotkey, ScrollingHotkey, PauseHotkey, QuickPanelHotkey,
+        RegionHotkey, ScreenHotkey, WindowHotkey, RepeatHotkey, DelayedHotkey, ScrollingHotkey, IntervalHotkey,
+        VideoHotkey, PauseHotkey,
+        TextHotkey, QrHotkey, ColorHotkey, PinHotkey, OpenClipboardHotkey, QuickPanelHotkey,
+        EditLastHotkey, CopyLastHotkey,
     ];
 
     /// <summary>The action of a shortcut box: the title of its row.</summary>
@@ -316,11 +349,23 @@ public partial class SettingsWindow : Window
         ContentScroller.Offset = default;
     }
 
+    /// <summary>What will be kept of the ratios typed: the valid ones, at most 8, or why none is.</summary>
+    private void UpdateCustomRatios()
+    {
+        var ratios = CustomRatios.Parse(CustomRatiosBox.Text);
+        CustomRatiosDescription.Text = ratios.Count > 0
+            ? Loc.T("Settings.Capture.CustomRatiosKept", CustomRatios.Format(ratios))
+            : string.IsNullOrWhiteSpace(CustomRatiosBox.Text)
+                ? Loc.T("Settings.Capture.CustomRatiosDescription", CustomRatios.MaxCount, CustomRatios.MaxTerm)
+                : Loc.T("Settings.Capture.CustomRatiosNone", CustomRatios.MaxTerm);
+    }
+
     private void UpdateTemplateExample()
     {
         var extension = (FormatBox.SelectedItem as ChoiceItem)?.Value as string ?? "png";
         // Built like the real file name (CaptureService); only the sentence around it is translated.
-        var name = FileNameTemplate.Format(TemplateBox.Text, DateTime.Now, Workspaces.DisplayName(Workspaces.ActiveName));
+        var name = FileNameTemplate.Format(TemplateBox.Text, DateTime.Now, Workspaces.DisplayName(Workspaces.ActiveName),
+            context: new NameContext(Loc.T("Settings.General.SampleWindow"), "firefox", 1920, 1080));
         TemplateExample.Text = Loc.T("Settings.General.FileNameExample", $"{name}.{extension}");
     }
 
@@ -379,6 +424,7 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             ErrorLog.Write("Choix du dossier des captures", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Settings.BrowseFailed", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Warning);
         }
     }
 
@@ -577,6 +623,36 @@ public partial class SettingsWindow : Window
     /// window, and only those: what changed elsewhere while it was open (the active workspace, the quick panel, the
     /// recording bar, the update checks...) is kept.
     /// </summary>
+    /// <summary>
+    /// Cleanup turned on, made stricter, or kept on for another captures folder: says how many captures go to the trash
+    /// now (in <paramref name="folder"/>, the captures folder being saved), and lets the user go back. True to go on saving.
+    /// </summary>
+    private async Task<bool> ConfirmCleanupAsync(string folder)
+    {
+        int days = (CleanupBox.SelectedItem as ChoiceItem)?.Value as int? ?? 0;
+        int before = CaptureCleanup.Normalize(_original.CleanupDays);
+        bool moved = !PathRules.SamePath(folder, _original.WorkspaceFolder);
+        if (days == 0 || (before != 0 && days >= before && !moved)) return true;
+        int count;
+        try
+        {
+            var now = DateTime.UtcNow;
+            var folders = moved ? App.CleanupFoldersUnder(folder) : App.CleanupFolders();
+            count = await Task.Run(() => folders.Sum(f => CaptureCleanup.Candidates(f, now, days).Count));
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Nettoyage des anciennes captures", ex);
+            count = 0;
+        }
+        if (count == 0) return true;
+        var answer = await Dialogs.ShowAsync(this, Loc.Plural(count, "Settings.General.CleanupConfirm.One", "Settings.General.CleanupConfirm.Many", days),
+            Loc.T("Settings.General.Cleanup"), DialogButtons.YesNo, DialogIcon.Question, DialogResult.No);
+        if (answer == DialogResult.Yes) return true;
+        CleanupBox.Focus();
+        return false;
+    }
+
     public void MergeInto(AppSettings target)
     {
         void Take<T>(Func<AppSettings, T> get, Action<AppSettings, T> set)
@@ -588,11 +664,27 @@ public partial class SettingsWindow : Window
         Take(s => s.WorkspaceFolder, (s, v) => s.WorkspaceFolder = v);
         Take(s => s.FileNameTemplate, (s, v) => s.FileNameTemplate = v);
         Take(s => s.ImageFormat, (s, v) => s.ImageFormat = v);
+        Take(s => s.CleanupDays, (s, v) => s.CleanupDays = v);
+        Take(s => s.SearchImageText, (s, v) => s.SearchImageText = v);
         Take(s => s.OpenEditorAfterCapture, (s, v) => s.OpenEditorAfterCapture = v);
         Take(s => s.CopyToClipboardAfterCapture, (s, v) => s.CopyToClipboardAfterCapture = v);
         Take(s => s.ShowPanelAfterCapture, (s, v) => s.ShowPanelAfterCapture = v);
+        Take(s => s.ClipboardOnly, (s, v) => s.ClipboardOnly = v);
+        Take(s => s.WatermarkEnabled, (s, v) => s.WatermarkEnabled = v);
+        Take(s => s.WatermarkText, (s, v) => s.WatermarkText = v);
+        Take(s => s.WatermarkImage, (s, v) => s.WatermarkImage = v);
+        Take(s => s.WatermarkPosition, (s, v) => s.WatermarkPosition = v);
+        Take(s => s.WatermarkSize, (s, v) => s.WatermarkSize = v);
+        Take(s => s.WatermarkOpacity, (s, v) => s.WatermarkOpacity = v);
+        Take(s => s.WatermarkMargin, (s, v) => s.WatermarkMargin = v);
+        Take(s => s.WatermarkColor, (s, v) => s.WatermarkColor = v);
         Take(s => s.StartWithSession, (s, v) => s.StartWithSession = v);
         Take(s => s.IncludeCursor, (s, v) => s.IncludeCursor = v);
+        Take(s => s.CaptureSound, (s, v) => s.CaptureSound = v);
+        Take(s => s.CustomRatios, (s, v) => s.CustomRatios = v);
+        // Compared by content: the list is a new one each time.
+        if (!Result.ExternalEditors.Select(e => (e.Name, e.Path)).SequenceEqual(_original.ExternalEditors.Select(e => (e.Name, e.Path))))
+            target.ExternalEditors = Result.ExternalEditors;
         Take(s => s.DelaySeconds, (s, v) => s.DelaySeconds = v);
         Take(s => s.CaptureNotification, (s, v) => s.CaptureNotification = v);
         Take(s => s.VideoSystemAudio, (s, v) => s.VideoSystemAudio = v);
@@ -601,6 +693,7 @@ public partial class SettingsWindow : Window
         Take(s => s.VideoShowCursor, (s, v) => s.VideoShowCursor = v);
         Take(s => s.VideoShowClicks, (s, v) => s.VideoShowClicks = v);
         Take(s => s.VideoClickZoom, (s, v) => s.VideoClickZoom = v);
+        Take(s => s.VideoKeystrokes, (s, v) => s.VideoKeystrokes = v);
         Take(s => s.VideoFramerate, (s, v) => s.VideoFramerate = v);
         Take(s => s.VideoWebcam, (s, v) => s.VideoWebcam = v);
         Take(s => s.VideoWebcamDevice, (s, v) => s.VideoWebcamDevice = v);
@@ -620,6 +713,10 @@ public partial class SettingsWindow : Window
         Take(s => s.HotkeyQr, (s, v) => s.HotkeyQr = v);
         Take(s => s.HotkeyColorPicker, (s, v) => s.HotkeyColorPicker = v);
         Take(s => s.HotkeyPin, (s, v) => s.HotkeyPin = v);
+        Take(s => s.HotkeyInterval, (s, v) => s.HotkeyInterval = v);
+        Take(s => s.HotkeyEditLast, (s, v) => s.HotkeyEditLast = v);
+        Take(s => s.HotkeyCopyLast, (s, v) => s.HotkeyCopyLast = v);
+        Take(s => s.HotkeyOpenClipboard, (s, v) => s.HotkeyOpenClipboard = v);
         Take(s => s.ColorPickerFormat, (s, v) => s.ColorPickerFormat = v);
         Take(s => s.HotkeyScrolling, (s, v) => s.HotkeyScrolling = v);
         Take(s => s.HotkeyPauseRecording, (s, v) => s.HotkeyPauseRecording = v);
@@ -729,15 +826,22 @@ public partial class SettingsWindow : Window
 
         if (!await SaveVideoFormatAsync()) return;
         if (await ValidateFolderAsync() is not { } folder) return;
+        if (!await ConfirmCleanupAsync(folder)) return;
 
         Result.WorkspaceFolder = folder;
         Result.FileNameTemplate = string.IsNullOrWhiteSpace(TemplateBox.Text) ? FileNameTemplate.Default : TemplateBox.Text.Trim();
         Result.ImageFormat = (FormatBox.SelectedItem as ChoiceItem)?.Value as string ?? "png";
+        Result.CleanupDays = (CleanupBox.SelectedItem as ChoiceItem)?.Value as int? ?? 0;
+        if (SearchTextRow.IsVisible) Result.SearchImageText = SearchTextCheck.IsChecked == true;
         Result.OpenEditorAfterCapture = EditorCheck.IsChecked == true;
         Result.CopyToClipboardAfterCapture = ClipboardCheck.IsChecked == true;
         Result.ShowPanelAfterCapture = WorkspaceCheck.IsChecked == true;
+        Result.ClipboardOnly = ClipboardOnlyCheck.IsChecked == true;
+        SaveWatermark(Result);
         Result.StartWithSession = StartupCheck.IsChecked == true;
         Result.IncludeCursor = CursorCheck.IsChecked == true;
+        Result.CaptureSound = SoundCheck.IsChecked == true;
+        Result.CustomRatios = CustomRatios.Format(CustomRatios.Parse(CustomRatiosBox.Text));
         Result.DelaySeconds = (DelayBox.SelectedItem as ChoiceItem)?.Value as int? ?? 3;
         Result.CaptureNotification = (NotificationBox.SelectedItem as ChoiceItem)?.Value as string ?? "auto";
         Result.VideoSystemAudio = SystemAudioCheck.IsChecked == true;
@@ -747,6 +851,8 @@ public partial class SettingsWindow : Window
         Result.VideoShowClicks = ClicksCheck.IsChecked == true;
         // Kept as it was where the system cannot zoom (the row is disabled).
         if (ZoomRow.IsEnabled) Result.VideoClickZoom = ZoomCheck.IsChecked == true;
+        Result.ExternalEditors = ExternalEditors.Clean(_editors);
+        if (KeysRow.IsEnabled) Result.VideoKeystrokes = (KeysBox.SelectedItem as ChoiceItem)?.Value as string ?? "shortcuts";
         Result.VideoFramerate = (FramerateBox.SelectedItem as ChoiceItem)?.Value as int? ?? 30;
         Result.VideoWebcam = WebcamCheck.IsChecked == true;
         if (_webcamsLoaded) Result.VideoWebcamDevice = (WebcamDeviceBox.SelectedItem as ChoiceItem)?.Value as string ?? "";
@@ -762,6 +868,10 @@ public partial class SettingsWindow : Window
         Result.HotkeyQr = QrHotkey.Hotkey.ToString();
         Result.HotkeyColorPicker = ColorHotkey.Hotkey.ToString();
         Result.HotkeyPin = PinHotkey.Hotkey.ToString();
+        Result.HotkeyInterval = IntervalHotkey.Hotkey.ToString();
+        Result.HotkeyEditLast = EditLastHotkey.Hotkey.ToString();
+        Result.HotkeyCopyLast = CopyLastHotkey.Hotkey.ToString();
+        Result.HotkeyOpenClipboard = OpenClipboardHotkey.Hotkey.ToString();
         Result.ColorPickerFormat = (ColorFormatBox.SelectedItem as ChoiceItem)?.Value as string ?? "hex";
         Result.HotkeyScrolling = ScrollingHotkey.Hotkey.ToString();
         Result.HotkeyPauseRecording = PauseHotkey.Hotkey.ToString();

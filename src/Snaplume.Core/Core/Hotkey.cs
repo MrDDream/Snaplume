@@ -46,24 +46,31 @@ public readonly record struct Hotkey(KeyModifiers Modifiers, Key Key)
     /// <summary>Name in the interface language, e.g. "Ctrl+Maj+Impr. écran" (never parsed back).</summary>
     public string DisplayName => IsEmpty ? Loc.T("Hotkey.None") : Format(display: true);
 
-    private string Format(bool display)
+    private string Format(bool display) => IsEmpty ? "" : string.Join("+", Parts(display));
+
+    /// <summary>The modifiers then the key, each in the interface language ("Ctrl", "Maj", "S").</summary>
+    public IReadOnlyList<string> DisplayParts => IsEmpty ? Array.Empty<string>() : Parts(display: true);
+
+    private List<string> Parts(bool display)
     {
-        if (IsEmpty) return "";
         var parts = new List<string>();
         if (Modifiers.HasFlag(KeyModifiers.Control)) parts.Add(display ? Loc.T("Hotkey.Key.Ctrl") : "Ctrl");
         if (Modifiers.HasFlag(KeyModifiers.Alt)) parts.Add(display ? Loc.T("Hotkey.Key.Alt") : "Alt");
         if (Modifiers.HasFlag(KeyModifiers.Shift)) parts.Add(display ? Loc.T("Hotkey.Key.Shift") : "Shift");
         if (Modifiers.HasFlag(KeyModifiers.Meta)) parts.Add(display ? Loc.T(OperatingSystem.IsWindows() ? "Hotkey.Key.Win" : "Hotkey.Key.Super") : "Win");
-        parts.Add(KeyName(display));
-        return string.Join("+", parts);
+        parts.Add(display ? DisplayKey(Key) : KeyName(Key));
+        return parts;
     }
 
-    private string KeyName(bool display) => Key switch
+    private static string KeyName(Key key) => key == Key.Snapshot ? "PrintScreen" : key.ToString();
+
+    /// <summary>Name of a key alone in the interface language ("Échap", "7"); the English name when it has none.</summary>
+    public static string DisplayKey(Key key) => key switch
     {
-        Key.Snapshot => display ? Loc.T("Hotkey.Key.PrintScreen") : "PrintScreen",
-        >= Key.D0 and <= Key.D9 when display => ((int)(Key - Key.D0)).ToString(CultureInfo.InvariantCulture),
-        _ when display && DisplayKeys.TryGetValue(Key, out var name) => Loc.T(name),
-        _ => Key.ToString(),
+        Key.Snapshot => Loc.T("Hotkey.Key.PrintScreen"),
+        >= Key.D0 and <= Key.D9 => ((int)(key - Key.D0)).ToString(CultureInfo.InvariantCulture),
+        _ when DisplayKeys.TryGetValue(key, out var name) => Loc.T(name),
+        _ => key.ToString(),
     };
 
     /// <summary>Keys with a translated name; the others are shown with their English name.</summary>

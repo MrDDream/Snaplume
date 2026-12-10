@@ -37,13 +37,18 @@ public partial class WebExportDialog : Window
     /// <param name="formats">The formats to list and what this computer can make of them (<see cref="WebVideoExport.Offered"/>).</param>
     /// <param name="hasFfmpeg">
     /// An ffmpeg was found. Without one, only MP4 H.264 is listed, and the other formats are offered: the module,
-    /// downloaded from the dialog (Windows), or the system's package (Linux).
+    /// downloaded from the dialog (Windows), or the system's package (Linux). Cuts, speed and silence need it too.
     /// </param>
+    /// <param name="cuts">Passages cut in the player.</param>
     public WebExportDialog(TimeSpan duration, TimeSpan? inPoint, TimeSpan? outPoint, VideoInfo source, IReadOnlyList<WebFormatAvailability> formats,
-        bool hasFfmpeg)
+        bool hasFfmpeg, IReadOnlyList<VideoCut>? cuts = null)
     {
         InitializeComponent();
-        _form = new WebExportForm(duration, inPoint, outPoint, source, formats);
+        _form = new WebExportForm(duration, inPoint, outPoint, source, formats, cuts);
+        var speeds = VideoCuts.Speeds.Select(s => new ExportOption(s, Loc.T("Player.Web.SpeedValue", s))).ToList();
+        SpeedBox.ItemsSource = speeds;
+        SpeedBox.SelectedItem = speeds.First(s => (double)s.Value == 1);
+        MuteBox.IsEnabled = source.HasAudio;
         var settings = AppServices.Settings;
 
         var ranges = ExportOption.Ranges(duration, _form.HasSelection ? (_form.In, _form.Out) : null);
@@ -82,6 +87,8 @@ public partial class WebExportDialog : Window
             _download?.Cancel();
         };
         RangeBox.SelectionChanged += (_, _) => Update();
+        SpeedBox.SelectionChanged += (_, _) => Update();
+        MuteBox.IsCheckedChanged += (_, _) => Update();
         FormatBox.SelectionChanged += (_, _) => Update();
         QualityBox.SelectionChanged += (_, _) => Update();
         TargetBox.SelectionChanged += (_, _) => OnTargetChanged();
@@ -127,6 +134,8 @@ public partial class WebExportDialog : Window
         _form.Quality = (QualityBox.SelectedItem as ExportOption)?.Value as WebQuality? ?? WebQuality.Medium;
         _form.TargetId = SelectedTarget;
         _form.MegabytesText = MegabytesBox.Text ?? "";
+        _form.Mute = MuteBox.IsChecked == true && MuteBox.IsEnabled;
+        _form.Speed = (SpeedBox.SelectedItem as ExportOption)?.Value as double? ?? 1;
         return _form;
     }
 
@@ -139,6 +148,11 @@ public partial class WebExportDialog : Window
         MegabytesPanel.IsVisible = target;
         QualityPanel.IsVisible = !target;
         FormatNote.Text = Loc.T("Player.Web.Note." + WebFormats.Id(form.Format));
+        var (start, end) = form.UseSelection && form.HasSelection ? (form.In, form.Out) : (TimeSpan.Zero, form.Duration);
+        var cut = form.Cuts.Where(c => c.End > start && c.Start < end).ToList();
+        CutsNote.Text = cut.Count == 0 ? "" : Loc.Plural(cut.Count, "Player.Web.Cuts.One", "Player.Web.Cuts.Many",
+            WebVideoExport.FormatDuration(VideoCuts.Duration(VideoCuts.Normalize(cut, end)) ));
+        CutsNote.IsVisible = cut.Count > 0;
         if (form.TryRead(out _, out var error))
         {
             SummaryText.Text = form.Summary();
@@ -194,6 +208,10 @@ public partial class WebExportDialog : Window
         FormatBox.SelectedItem = _formatOptions.FirstOrDefault(o => (WebFormat)o.Value == format) ?? _formatOptions.FirstOrDefault();
 
         bool module = FfmpegModule.IsSupported;
+        _form.HasFfmpeg = hasFfmpeg;
+        MuteBox.IsEnabled = hasFfmpeg && _form.Source.HasAudio;
+        SpeedBox.IsEnabled = hasFfmpeg;
+        EditNote.IsVisible = !hasFfmpeg;
         MoreFormatsPanel.IsVisible = !hasFfmpeg;
         ModuleButton.IsVisible = !hasFfmpeg && module && _download == null;
         ModuleNote.IsVisible = !hasFfmpeg && !module;

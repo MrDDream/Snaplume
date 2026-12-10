@@ -82,6 +82,12 @@ public abstract class Annotation
 
     public abstract Rect GetBounds();
 
+    /// <summary>
+    /// Everything the annotation may paint (a halo, an italic letter or a tail can go past <see cref="GetBounds"/>):
+    /// the area faded as one layer when its <see cref="Opacity"/> is below 1.
+    /// </summary>
+    public virtual Rect GetRenderBounds() => Rects.Grow(GetBounds(), Thickness * 2 + 8);
+
     public virtual bool HitTest(Point p, double tolerance) => Rects.Grow(GetBounds(), tolerance).Contains(p);
 
     public abstract void Translate(Vector offset);
@@ -198,21 +204,128 @@ public abstract class TwoPointAnnotation : Annotation
 
 public class LineAnnotation : TwoPointAnnotation
 {
+    /// <summary>Segments of a curve for hit testing.</summary>
+    private const int CurveSteps = 24;
+
+    /// <summary>
+    /// Control point of a curved line or arrow (quadratic Bézier); null for a straight one. Older versions skip it and
+    /// draw the line straight.
+    /// </summary>
+    public Point? Control { get; set; }
+
     public override EditorTool Kind => EditorTool.Line;
 
-    public override void Render(DrawingContext dc, EditorImage baseImage) => dc.DrawLine(MakePen(), Start, End);
+    public override void Render(DrawingContext dc, EditorImage baseImage)
+    {
+        if (Control is { } control) dc.DrawGeometry(null, MakePen(), Curve(Start, control, End));
+        else dc.DrawLine(MakePen(), Start, End);
+    }
 
-    public override Rect GetBounds() => Inflate(GetRect(), Thickness / 2);
+    /// <summary>A quadratic Bézier curve from <paramref name="from"/> to <paramref name="to"/>.</summary>
+    protected static StreamGeometry Curve(Point from, Point control, Point to)
+    {
+        var geometry = new StreamGeometry();
+        using (var ctx = geometry.Open())
+        {
+            ctx.BeginFigure(from, false);
+            ctx.QuadraticBezierTo(control, to);
+            ctx.EndFigure(false);
+        }
+        return geometry;
+    }
 
-    public override bool HitTest(Point p, double tolerance) =>
-        DistanceToSegment(p, Start, End) <= Thickness / 2 + tolerance;
+    /// <summary>The point of the curve at <paramref name="t"/> (0 at the start, 1 at the end).</summary>
+    public Point PointAt(double t)
+    {
+        if (Control is not { } c) return Start + (End - Start) * t;
+        double u = 1 - t;
+        return new Point(u * u * Start.X + 2 * u * t * c.X + t * t * End.X, u * u * Start.Y + 2 * u * t * c.Y + t * t * End.Y);
+    }
 
-    public override IReadOnlyList<Point> GetHandles() => new[] { Start, End };
+    /// <summary>The length of the line as drawn: along the curve for a curved one.</summary>
+    public double PathLength
+    {
+        get
+        {
+            if (Control == null) return ((Vector)(End - Start)).Length;
+            double length = 0;
+            var previous = Start;
+            for (int i = 1; i <= CurveSteps; i++)
+            {
+                var point = PointAt(i / (double)CurveSteps);
+                length += ((Vector)(point - previous)).Length;
+                previous = point;
+            }
+            return length;
+        }
+    }
+
+    /// <summary>The handle in the middle of the line, on the curve: dragging it bends the line.</summary>
+    public Point Middle => PointAt(0.5);
+
+    /// <summary>The two ends and the control point: the curve stays inside the shape they make.</summary>
+    protected Rect ShapeRect()
+    {
+        if (Control is not { } c) return GetRect();
+        // Rect.Union skips an empty rectangle: a lone point must be added by hand.
+        double left = Math.Min(Math.Min(Start.X, End.X), c.X), top = Math.Min(Math.Min(Start.Y, End.Y), c.Y);
+        double right = Math.Max(Math.Max(Start.X, End.X), c.X), bottom = Math.Max(Math.Max(Start.Y, End.Y), c.Y);
+        return new Rect(left, top, right - left, bottom - top);
+    }
+
+    public override Rect GetBounds() => Inflate(ShapeRect(), Thickness / 2);
+
+    public override bool HitTest(Point p, double tolerance)
+    {
+        if (Control == null) return DistanceToSegment(p, Start, End) <= Thickness / 2 + tolerance;
+        var previous = Start;
+        for (int i = 1; i <= CurveSteps; i++)
+        {
+            var next = PointAt(i / (double)CurveSteps);
+            if (DistanceToSegment(p, previous, next) <= Thickness / 2 + tolerance) return true;
+            previous = next;
+        }
+        return false;
+    }
+
+    public override bool IsValid() => base.IsValid() && (Control is not { } c || IsValidPoint(c));
+
+    public override IReadOnlyList<Point> GetHandles() => new[] { Start, End, Middle };
 
     public override void MoveHandle(int index, Point position)
     {
-        if (index == 0) Start = position;
-        else End = position;
+        switch (index)
+        {
+            case 0:
+                Start = position;
+                break;
+            case 1:
+                End = position;
+                break;
+            default:
+                // The middle of the curve follows the mouse: B(0.5) = (Start + 2 Control + End) / 4.
+                var chordMiddle = Start + (End - Start) / 2;
+                Control = new Point(2 * position.X - chordMiddle.X, 2 * position.Y - chordMiddle.Y);
+                break;
+        }
+    }
+
+    public override void Translate(Vector offset)
+    {
+        base.Translate(offset);
+        if (Control is { } c) Control = c + offset;
+    }
+
+    public override void Scale(double sx, double sy)
+    {
+        if (Control is { } c) Control = Scaled(c, sx, sy);
+        base.Scale(sx, sy);
+    }
+
+    public override void Transform(Func<Point, Point> map)
+    {
+        base.Transform(map);
+        if (Control is { } c) Control = map(c);
     }
 }
 
@@ -236,19 +349,29 @@ public sealed class ArrowAnnotation : LineAnnotation
             base.Render(dc, baseImage);
             return;
         }
-        Vector v = End - Start;
-        double length = v.Length;
+        // Along the curve: a U-shaped arrow whose ends come close keeps its heads.
+        double length = PathLength;
         if (length < 1) return;
-        v /= length;
+        Vector chord = End - Start;
+        chord = chord.Length >= 0.5 ? chord / chord.Length : Direction(End - (Control ?? Start), new Vector(1, 0));
+        // A curve ends along its tangents (from the control point to each end), a straight arrow along its line.
+        var atEnd = Direction(End - (Control ?? Start), chord);
+        var atStart = Direction((Control ?? End) - Start, chord);
 
         bool both = Heads == ArrowHeads.Both;
         double headLength = Math.Min(HeadLength, both ? length / 2 : length);
         // Shaft stops inside the heads so its round caps do not stick out of the tips.
         double inset = headLength - Math.Min(headLength * 0.5, Thickness);
-        dc.DrawLine(MakePen(), both ? Start + v * inset : Start, End - v * inset);
-        DrawHead(dc, End, v, headLength);
-        if (both) DrawHead(dc, Start, -v, headLength);
+        var from = both ? Start + atStart * inset : Start;
+        var to = End - atEnd * inset;
+        if (Control is { } control) dc.DrawGeometry(null, MakePen(), Curve(from, control, to));
+        else dc.DrawLine(MakePen(), from, to);
+        DrawHead(dc, End, atEnd, headLength);
+        if (both) DrawHead(dc, Start, -atStart, headLength);
     }
+
+    /// <summary>The unit vector of <paramref name="v"/>, or <paramref name="fallback"/> when it is too short (a control point on an end).</summary>
+    private static Vector Direction(Vector v, Vector fallback) => v.Length < 0.5 ? fallback : v / v.Length;
 
     private void DrawHead(DrawingContext dc, Point tip, Vector direction, double headLength)
     {
@@ -273,7 +396,7 @@ public sealed class ArrowAnnotation : LineAnnotation
         dc.DrawGeometry(brush, _headPen, head);
     }
 
-    public override Rect GetBounds() => Inflate(GetRect(), HeadLength * 0.6);
+    public override Rect GetBounds() => Inflate(ShapeRect(), HeadLength * 0.6);
 
     private double HeadLength => Math.Max(16, Thickness * 5);
 }
@@ -436,8 +559,9 @@ public sealed class PixelateAnnotation : BoxAnnotation
             dc.DrawRectangle(new ImmutableSolidColorBrush(SolidColor), null, rect);
             return;
         }
+        var (bitmap, region) = Mode == RedactMode.Blur ? baseImage.BlurredBitmap(BlurSigma, area) : baseImage.PixelatedBitmap(BlockSize, area);
         using (dc.PushClip(rect))
-            dc.DrawImage(Mode == RedactMode.Blur ? baseImage.BlurredBitmap(BlurSigma) : baseImage.PixelatedBitmap(BlockSize), baseImage.Bounds);
+            dc.DrawImage(bitmap, new Rect(region.X, region.Y, region.Width, region.Height));
     }
 }
 
@@ -510,12 +634,91 @@ public sealed class TextAnnotation : Annotation
     /// </summary>
     public Color? OutlineColor { get; set; }
 
+    /// <summary>
+    /// Tip of the tail of a speech bubble (with <see cref="HasBackground"/>); null for none. Older versions skip it and
+    /// show the text in its white box.
+    /// </summary>
+    public Point? Tail { get; set; }
+
     public override EditorTool Kind => EditorTool.Text;
 
     public override bool IsValid() =>
         base.IsValid() && Text != null && Text.Length <= 100_000 && IsValidPoint(Position)
         && double.IsFinite(FontSize) && FontSize >= MinValidFontSize && FontSize <= MaxFontSize
-        && IsValidFontName(FontName) && Enum.IsDefined(Align);
+        && IsValidFontName(FontName) && Enum.IsDefined(Align) && (Tail is not { } tail || IsValidPoint(tail));
+
+    private bool HasTail => HasBackground && Tail != null;
+
+    /// <summary>Where the tail of a new bubble points: below its start, inside <paramref name="area"/> (the image) if given.</summary>
+    public Point DefaultTail(Rect? area = null)
+    {
+        var box = GetBounds();
+        var tail = new Point(box.X + Math.Min(box.Width * 0.25, FontSize * 1.5), box.Bottom + FontSize * 1.5 + 8);
+        if (area is { } image && !image.Contains(tail)) tail = new Point(tail.X, box.Y - FontSize * 1.5 - 8);
+        return area is { } bounds
+            ? new Point(Math.Clamp(tail.X, bounds.Left, bounds.Right), Math.Clamp(tail.Y, bounds.Top, bounds.Bottom))
+            : tail;
+    }
+
+    /// <summary>
+    /// Where the tail points as drawn: <see cref="Tail"/>, or below the box when the box has grown over it (more lines,
+    /// a larger font), so that a bubble never loses its tail.
+    /// </summary>
+    private Point? DrawnTip()
+    {
+        if (!HasTail || Tail is not { } tip) return null;
+        var box = GetBounds();
+        return box.Contains(tip) ? new Point(Math.Clamp(tip.X, box.Left, box.Right), box.Bottom + Math.Max(10, FontSize * 0.75)) : tip;
+    }
+
+    /// <summary>The tail as placed after typing: a tail still where it was put by default, or now covered, goes below the text.</summary>
+    /// <param name="wasDefault">The tail had not been moved yet (a new bubble).</param>
+    public void FitTail(bool wasDefault, Rect? area = null)
+    {
+        if (Tail is not { } tip || !HasBackground) return;
+        if (wasDefault || GetBounds().Contains(tip)) Tail = DefaultTail(area);
+    }
+
+    /// <summary>The triangle of the tail: its base on the side of the box facing the tip, away from the rounded corners.</summary>
+    private (Point A, Point B, Point Tip)? TailTriangle()
+    {
+        if (DrawnTip() is not { } tip) return null;
+        var box = GetBounds();
+        var center = box.Center;
+        var d = tip - center;
+        const double corner = 6, inside = 2;
+        // The side the tip is facing: compared in proportion to the box, so a wide box still gets side tails.
+        bool horizontal = Math.Abs(d.X) * box.Height > Math.Abs(d.Y) * box.Width;
+        double side = horizontal ? box.Height : box.Width;
+        double half = Math.Min(Math.Max(FontSize * 0.5, 6), Math.Max(2, (side - 2 * corner) / 2));
+        if (horizontal)
+        {
+            double x = d.X > 0 ? box.Right - inside : box.Left + inside;
+            double y = Math.Clamp(tip.Y, box.Top + corner + half, Math.Max(box.Top + corner + half, box.Bottom - corner - half));
+            return (new Point(x, y - half), new Point(x, y + half), tip);
+        }
+        else
+        {
+            double y = d.Y > 0 ? box.Bottom - inside : box.Top + inside;
+            double x = Math.Clamp(tip.X, box.Left + corner + half, Math.Max(box.Left + corner + half, box.Right - corner - half));
+            return (new Point(x - half, y), new Point(x + half, y), tip);
+        }
+    }
+
+    public override IReadOnlyList<Point> GetHandles() => DrawnTip() is { } tip ? new[] { tip } : Array.Empty<Point>();
+
+    public override void MoveHandle(int index, Point position)
+    {
+        if (index == 0 && Tail != null) Tail = position;
+    }
+
+    public override bool HitTest(Point p, double tolerance)
+    {
+        if (base.HitTest(p, tolerance)) return true;
+        if (TailTriangle() is not var (a, b, tip)) return false;
+        var middle = a + (b - a) / 2;
+        return DistanceToSegment(p, middle, tip) <= ((Vector)(b - a)).Length / 2 + tolerance;
+    }
 
     /// <summary>
     /// A plain family name: no path or address (a font name such as "avares://…#Name" or "file:…" would load a font file),
@@ -596,12 +799,39 @@ public sealed class TextAnnotation : Annotation
         return new Rect(Position.X, Position.Y, text.WidthIncludingTrailingWhitespace + 2 * Pad, text.Height + 2 * Pad);
     }
 
+    /// <summary>The box, the halo (half its width past the letters) and room for italic or wide glyphs that overhang.</summary>
+    public override Rect GetRenderBounds()
+    {
+        var bounds = Rects.Grow(GetBounds(), Math.Max(2, FontSize / 7) / 2 + FontSize * 0.3 + 4);
+        if (DrawnTip() is not { } tip) return bounds;
+        double pen = Math.Max(1.5, Thickness / 2) + 2;
+        return bounds.Union(new Rect(tip.X - pen, tip.Y - pen, 2 * pen, 2 * pen));
+    }
+
     public override void Render(DrawingContext dc, EditorImage baseImage)
     {
         var text = Format();
         if (HasBackground)
         {
-            dc.DrawRectangle(Brushes.White, MakePen(Math.Max(1.5, Thickness / 2)), GetBounds(), 4, 4);
+            var pen = MakePen(Math.Max(1.5, Thickness / 2));
+            if (TailTriangle() is var (a, b, tip))
+            {
+                // One outline around the box and its tail.
+                var tail = new StreamGeometry();
+                using (var ctx = tail.Open())
+                {
+                    ctx.BeginFigure(a, true);
+                    ctx.LineTo(tip);
+                    ctx.LineTo(b);
+                    ctx.EndFigure(true);
+                }
+                var bubble = new CombinedGeometry(GeometryCombineMode.Union, new RectangleGeometry(GetBounds(), 4, 4), tail);
+                dc.DrawGeometry(Brushes.White, pen, bubble);
+            }
+            else
+            {
+                dc.DrawRectangle(Brushes.White, pen, GetBounds(), 4, 4);
+            }
             dc.DrawText(text, Position + (Vector)TextOrigin);
         }
         else
@@ -628,17 +858,23 @@ public sealed class TextAnnotation : Annotation
         }
     }
 
-    public override void Translate(Vector offset) => Position += offset;
+    public override void Translate(Vector offset)
+    {
+        Position += offset;
+        if (Tail is { } tip) Tail = tip + offset;
+    }
 
     public override void Transform(Func<Point, Point> map)
     {
         var bounds = GetBounds();
         Position = map(bounds.Center) - new Vector(bounds.Width / 2, bounds.Height / 2);
+        if (Tail is { } tip) Tail = map(tip);
     }
 
     public override void Scale(double sx, double sy)
     {
         Position = Scaled(Position, sx, sy);
+        if (Tail is { } tip) Tail = Scaled(tip, sx, sy);
         FontSize = Math.Clamp(FontSize * (sx + sy) / 2, MinFontSize, MaxFontSize);
         base.Scale(sx, sy);
     }
@@ -963,13 +1199,20 @@ public sealed class StampAnnotation : BoxAnnotation
 
     public string StampId { get; set; } = "";
 
+    /// <summary>
+    /// The image of a personal stamp (<see cref="UserStamps"/>), PNG in base64, so the document shows it anywhere; null
+    /// for the built-in stamps. Older versions skip it and draw the dashed frame of an unknown stamp.
+    /// </summary>
+    public string? ImageData { get; set; }
+
     public override EditorTool Kind => EditorTool.Stamp;
 
-    public override bool IsValid() => base.IsValid() && StampId != null && StampId.Length <= 200;
+    public override bool IsValid() => base.IsValid() && StampId != null && StampId.Length <= 200
+        && (ImageData == null || ImageData.Length <= UserStamps.MaxDataLength);
 
     public override void Render(DrawingContext dc, EditorImage baseImage)
     {
-        if (StampLibrary.Find(StampId) is { } stamp) stamp.Render(dc, GetRect());
+        if ((StampLibrary.Find(StampId) ?? UserStamps.FromData(StampId, ImageData)) is { } stamp) stamp.Render(dc, GetRect());
         else dc.DrawRectangle(null, MissingPen, GetRect());
     }
 

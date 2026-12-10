@@ -52,10 +52,51 @@ public sealed class AppSettings
 
     public bool OpenEditorAfterCapture { get; set; }
     public bool CopyToClipboardAfterCapture { get; set; } = true;
+
+    /// <summary>
+    /// A capture goes to the clipboard only: no file, unless the copy fails, the capture is edited or saved from its
+    /// notification, or it is taken from the command line or in a series.
+    /// </summary>
+    public bool ClipboardOnly { get; set; }
+
+    /// <summary>A watermark is drawn on new captures (see <see cref="CurrentWatermark"/>).</summary>
+    public bool WatermarkEnabled { get; set; }
+    public string WatermarkText { get; set; } = "";
+    /// <summary>A picture used instead of the text; empty for the text.</summary>
+    public string WatermarkImage { get; set; } = "";
+    /// <summary>"bottom-right", "bottom-left", "top-right", "top-left" or "center".</summary>
+    public string WatermarkPosition { get; set; } = "bottom-right";
+    /// <summary>Height, in percent of the shorter side of the capture.</summary>
+    public int WatermarkSize { get; set; } = 4;
+    /// <summary>In percent.</summary>
+    public int WatermarkOpacity { get; set; } = 60;
+    /// <summary>From the edges, in percent of the shorter side of the capture.</summary>
+    public int WatermarkMargin { get; set; } = 2;
+    public string WatermarkColor { get; set; } = "#FFFFFFFF";
+
+    /// <summary>The watermark for a new capture, or null when there is none (off, or nothing to draw).</summary>
+    public Imaging.Watermark? CurrentWatermark()
+    {
+        if (!WatermarkEnabled) return null;
+        var watermark = new Imaging.Watermark
+        {
+            Text = WatermarkText?.Trim() ?? "",
+            ImagePath = string.IsNullOrWhiteSpace(WatermarkImage) ? null : WatermarkImage.Trim(),
+            Position = Imaging.Watermark.PositionFromId(WatermarkPosition),
+            Size = WatermarkSize,
+            Opacity = WatermarkOpacity / 100.0,
+            Margin = WatermarkMargin,
+            Color = Editor.HexColor.TryParse(WatermarkColor, out var color) ? color : Avalonia.Media.Colors.White,
+        };
+        return watermark.IsValid() ? watermark : null;
+    }
     /// <summary>Shows the quick panel after a capture (stored under its former name).</summary>
     [JsonPropertyName("ShowWorkspaceAfterCapture")]
     public bool ShowPanelAfterCapture { get; set; } = true;
     public bool IncludeCursor { get; set; }
+
+    /// <summary>A short sound when a capture is saved or copied (off by default); once per interval series.</summary>
+    public bool CaptureSound { get; set; }
     public int DelaySeconds { get; set; } = 3;
     /// <summary>The timer delays offered (settings, tray menu), in seconds.</summary>
     public static readonly int[] DelayChoices = [1, 2, 3, 5, 10, 15];
@@ -87,6 +128,19 @@ public sealed class AppSettings
     public string HotkeyColorPicker { get; set; } = "";
     /// <summary>Captures an area and pins it on the screen (no key by default).</summary>
     public string HotkeyPin { get; set; } = "";
+    /// <summary>Starts or stops a series of captures at an interval (no key by default).</summary>
+    public string HotkeyInterval { get; set; } = "";
+    /// <summary>Opens the last capture in the editor (no key by default).</summary>
+    public string HotkeyEditLast { get; set; } = "";
+    /// <summary>Copies the last capture (no key by default).</summary>
+    public string HotkeyCopyLast { get; set; } = "";
+    /// <summary>Opens the image of the clipboard in the editor, as a new capture (no key by default).</summary>
+    public string HotkeyOpenClipboard { get; set; } = "";
+    /// <summary>Last values of the interval capture dialog: seconds between captures, number of captures.</summary>
+    public int IntervalSeconds { get; set; } = 10;
+    public int IntervalCount { get; set; } = 10;
+    /// <summary>Last mode of the interval capture dialog: "region", "screen" or "all".</summary>
+    public string IntervalMode { get; set; } = "region";
     /// <summary>Win+Shift+S captures an area with Snaplume instead of opening the Snipping Tool (Windows).</summary>
     public bool ReplaceSnippingShortcut { get; set; }
     /// <summary>OCR language tag ("fr-FR"...), empty for the system language.</summary>
@@ -101,6 +155,11 @@ public sealed class AppSettings
     public bool VideoShowCursor { get; set; } = true;
     /// <summary>The video zooms in briefly around each mouse click.</summary>
     public bool VideoClickZoom { get; set; }
+    /// <summary>
+    /// Keys shown on screen during a recording: "off", "shortcuts" (combinations with Ctrl, Alt or Win, never what is
+    /// typed) or "all" (Recording.KeystrokeModes).
+    /// </summary>
+    public string VideoKeystrokes { get; set; } = "shortcuts";
     public int VideoFramerate { get; set; } = 30;
     /// <summary>Webcam inlaid in a corner of the recording (picture-in-picture).</summary>
     public bool VideoWebcam { get; set; }
@@ -140,12 +199,49 @@ public sealed class AppSettings
 
     /// <summary>The colors chosen last, "#RRGGBB", the most recent first (<see cref="Editor.RecentColors"/>).</summary>
     public List<string> RecentColors { get; set; } = new();
+    /// <summary>The programs of "Open with" (gallery and editor), chosen in Settings › General.</summary>
+    public List<ExternalEditor> ExternalEditors { get; set; } = new();
 
     /// <summary>How the screen color picker copies a color: "hex", "rgb" or "hsl" (<see cref="Editor.ColorFormats"/>).</summary>
     public string ColorPickerFormat { get; set; } = "hex";
 
     /// <summary>The ratio of the last area selected: "free", "16:9", "4:3" or "1:1" (R during the selection).</summary>
     public string SelectionRatio { get; set; } = "free";
+
+    /// <summary>Ratios added to the selection (R) and to the Crop tool, such as "9:16, 3:2" (<see cref="Capturing.CustomRatios"/>).</summary>
+    public string CustomRatios { get; set; } = "";
+
+    /// <summary>
+    /// Captures older than this many days go to the trash (<see cref="CaptureCleanup"/>): 0 (off, the default), 7, 30,
+    /// 90 or 365.
+    /// </summary>
+    public int CleanupDays { get; set; }
+
+    // Last choices of the gallery's "Combine" dialog.
+    /// <summary>"horizontal" or "vertical".</summary>
+    public string CombineDirection { get; set; } = "horizontal";
+    /// <summary>"start", "center" or "end".</summary>
+    public string CombineAlign { get; set; } = "center";
+    public int CombineSpacing { get; set; } = 20;
+    /// <summary>"white", "transparent" or "black".</summary>
+    public string CombineBackground { get; set; } = "white";
+
+    // Last choices of the gallery's "Convert" dialog.
+    /// <summary>"keep", "png", "jpeg" or "webp".</summary>
+    public string BatchFormat { get; set; } = "png";
+    /// <summary>"none", "percent" or "maxwidth".</summary>
+    public string BatchResize { get; set; } = "none";
+    public int BatchPercent { get; set; } = 50;
+    public int BatchMaxWidth { get; set; } = 1280;
+
+    /// <summary>
+    /// The text of the captures is read in the background (OCR), and the gallery's search finds it; offered when an OCR
+    /// engine is there.
+    /// </summary>
+    public bool SearchImageText { get; set; } = true;
+
+    /// <summary>The ratio of the editor's Crop tool: "free", "original", "16:9", "4:3", "1:1" or "9:16".</summary>
+    public string CropRatio { get; set; } = "free";
 
     /// <summary>The fixed size of the last area selected, "800x600"; empty for a free area (S during the selection).</summary>
     public string SelectionFixedSize { get; set; } = "";
@@ -301,11 +397,32 @@ public sealed class AppSettings
         HotkeyQuickPanel ??= defaults.HotkeyQuickPanel;
         HotkeyColorPicker ??= defaults.HotkeyColorPicker;
         HotkeyPin ??= defaults.HotkeyPin;
+        HotkeyInterval ??= defaults.HotkeyInterval;
+        HotkeyEditLast ??= defaults.HotkeyEditLast;
+        HotkeyCopyLast ??= defaults.HotkeyCopyLast;
+        HotkeyOpenClipboard ??= defaults.HotkeyOpenClipboard;
+        IntervalSeconds = Math.Clamp(IntervalSeconds, IntervalSeries.MinInterval, IntervalSeries.MaxInterval);
+        IntervalCount = Math.Clamp(IntervalCount, IntervalSeries.MinCount, IntervalSeries.MaxCount);
+        IntervalMode = IntervalModes.Id(IntervalModes.Parse(IntervalMode));
+        ExternalEditors = global::Snaplume.Core.ExternalEditors.Clean(ExternalEditors);
         RecentColors = Editor.RecentColors.Read(RecentColors).Select(c => Editor.ColorFormats.Format(c, Editor.ColorFormat.Hex)).ToList();
         ColorPickerFormat = Editor.ColorFormats.Id(Editor.ColorFormats.FromId(ColorPickerFormat));
         CaptureNotification = CaptureNotifications.FirstOrDefault(n => string.Equals(n, CaptureNotification?.Trim(), StringComparison.OrdinalIgnoreCase))
                               ?? defaults.CaptureNotification;
-        SelectionRatio = Capturing.SelectionShape.Ratios[Capturing.SelectionShape.RatioIndex(SelectionRatio)].Name;
+        CustomRatios = Capturing.CustomRatios.Format(Capturing.CustomRatios.Parse(CustomRatios));
+        var selectionRatios = Capturing.SelectionShape.RatiosWith(CustomRatios);
+        SelectionRatio = selectionRatios[Capturing.SelectionShape.RatioIndex(SelectionRatio, selectionRatios)].Name;
+        var cropRatios = Editor.CropRatios.AllWith(CustomRatios);
+        CropRatio = cropRatios[Editor.CropRatios.Index(CropRatio, cropRatios)].Name;
+        CleanupDays = CaptureCleanup.Normalize(CleanupDays);
+        CombineDirection = CombineDirection is "horizontal" or "vertical" ? CombineDirection : defaults.CombineDirection;
+        CombineAlign = CombineAlign is "start" or "center" or "end" ? CombineAlign : defaults.CombineAlign;
+        CombineSpacing = Math.Clamp(CombineSpacing, 0, 100);
+        CombineBackground = CombineBackground is "white" or "transparent" or "black" ? CombineBackground : defaults.CombineBackground;
+        BatchFormat = BatchFormat is "keep" or "png" or "jpeg" or "webp" ? BatchFormat : defaults.BatchFormat;
+        BatchResize = BatchResize is "none" or "percent" or "maxwidth" ? BatchResize : defaults.BatchResize;
+        BatchPercent = Math.Clamp(BatchPercent, 1, 99);
+        BatchMaxWidth = Math.Clamp(BatchMaxWidth, 16, 20000);
         SelectionFixedSize = Capturing.SelectionShape.ParseSize(SelectionFixedSize) is { } fixedSize ? Capturing.SelectionShape.FormatSize(fixedSize) : "";
         OcrLanguage ??= defaults.OcrLanguage;
         UpdateNotifiedVersion ??= defaults.UpdateNotifiedVersion;
@@ -329,6 +446,7 @@ public sealed class AppSettings
         VideoFramerate = Math.Clamp(VideoFramerate, 5, 60);
         VideoMicrophoneDevice = VideoMicrophoneDevice?.Trim() ?? defaults.VideoMicrophoneDevice;
         VideoWebcamDevice = VideoWebcamDevice?.Trim() ?? defaults.VideoWebcamDevice;
+        VideoKeystrokes = global::Snaplume.Recording.KeystrokeModes.Id(global::Snaplume.Recording.KeystrokeModes.Parse(VideoKeystrokes));
         VideoWebcamCorner = WebcamCorners.FirstOrDefault(c => string.Equals(c, VideoWebcamCorner, StringComparison.OrdinalIgnoreCase))
                             ?? defaults.VideoWebcamCorner;
         VideoWebcamSize = Math.Clamp(VideoWebcamSize, 10, 40);
@@ -348,6 +466,15 @@ public sealed class AppSettings
         WebExportMegabytes = double.IsFinite(WebExportMegabytes)
             ? Math.Clamp(WebExportMegabytes, Player.SizeTargets.MinMegabytes, Player.SizeTargets.MaxMegabytes)
             : defaults.WebExportMegabytes;
+        WatermarkText = (WatermarkText ?? "").Trim() is var watermarkText && watermarkText.Length > 200 ? watermarkText[..200] : watermarkText;
+        WatermarkImage = WatermarkImage?.Trim() is { Length: > 0 } image && Imaging.Watermark.IsSafeImagePath(image) ? image : "";
+        WatermarkPosition = Imaging.Watermark.PositionId(Imaging.Watermark.PositionFromId(WatermarkPosition));
+        WatermarkSize = Math.Clamp(WatermarkSize, (int)Imaging.Watermark.MinSize, (int)Imaging.Watermark.MaxSize);
+        WatermarkOpacity = Math.Clamp(WatermarkOpacity, 10, 100);
+        WatermarkMargin = Math.Clamp(WatermarkMargin, 0, (int)Imaging.Watermark.MaxMargin);
+        WatermarkColor = Editor.HexColor.TryParse(WatermarkColor, out var watermarkColor)
+            ? Editor.HexColor.Format(watermarkColor)
+            : defaults.WatermarkColor;
         EditorCanvasBackground = Editor.HexColor.TryParse(EditorCanvasBackground, out var canvasBackground)
             ? Editor.HexColor.Format(canvasBackground)
             : defaults.EditorCanvasBackground;
@@ -468,7 +595,9 @@ public sealed class AppSettings
         bool folderHere;
         try
         {
-            folderHere = Directory.Exists(imported.WorkspaceFolder) || Directory.CreateDirectory(imported.WorkspaceFolder).Exists;
+            // Nothing is created before the user confirms: a missing folder whose parent exists is created when applied.
+            string folder = Path.GetFullPath(imported.WorkspaceFolder);
+            folderHere = Directory.Exists(folder) || Path.GetDirectoryName(folder) is { } parent && Directory.Exists(parent);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
@@ -545,6 +674,7 @@ public sealed class AppSettings
         var copy = (AppSettings)MemberwiseClone();
         copy.WorkspaceFolders = new Dictionary<string, string>(WorkspaceFolders, StringComparer.OrdinalIgnoreCase);
         copy.RecentColors = new List<string>(RecentColors);
+        copy.ExternalEditors = ExternalEditors.Select(e => new ExternalEditor { Name = e.Name, Path = e.Path }).ToList();
         return copy;
     }
 
