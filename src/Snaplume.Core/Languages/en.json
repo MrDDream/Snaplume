@@ -218,7 +218,7 @@
   "Editor.Tool.PixelateTip": "Hide an area: pixelate, blur or solid box (B)",
   "Editor.Tool.Crop": "Crop",
   "Editor.Tool.CropTip": "Crop (C)",
-  "Editor.Hint.Select": "Click an annotation to change it · drag to move it · double-click text to edit it",
+  "Editor.Hint.Select": "Click an annotation to change it · drag to move it (Alt: without guides) · drag on the empty image or Shift+click to select several · double-click text to edit it",
   "Editor.Hint.Arrow": "Drag from the start to the tip · Shift: 45° angles · drag its middle to curve it",
   "Editor.Hint.Line": "Drag to draw · Shift: 45° angles · drag its middle to curve it",
   "Editor.Hint.Rectangle": "Drag to draw · Shift: square",
@@ -1390,5 +1390,15 @@
   "Editor.Selection.Many": "{0} annotations selected",
   "Editor.AnnotationsCopied": "{0} annotations copied: Ctrl+V to paste them",
   "Editor.CutAnnotation": "Cut",
-  "Editor.A11y.SelectedMany": "{0} annotations selected of {1}"
+  "Editor.A11y.SelectedMany": "{0} annotations selected of {1}",
+  "Editor.Arrange.Align": "Align",
+  "Editor.Arrange.Align.Left": "Left edges",
+  "Editor.Arrange.Align.Center": "Centers (horizontally)",
+  "Editor.Arrange.Align.Right": "Right edges",
+  "Editor.Arrange.Align.Top": "Top edges",
+  "Editor.Arrange.Align.Middle": "Middles (vertically)",
+  "Editor.Arrange.Align.Bottom": "Bottom edges",
+  "Editor.Arrange.Distribute": "Distribute",
+  "Editor.Arrange.Distribute.Horizontally": "Horizontally",
+  "Editor.Arrange.Distribute.Vertically": "Vertically"
 }

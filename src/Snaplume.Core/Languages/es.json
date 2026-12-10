@@ -218,7 +218,7 @@
   "Editor.Tool.PixelateTip": "Ocultar una zona: pixelar, desenfocar o recuadro sólido (B)",
   "Editor.Tool.Crop": "Recortar",
   "Editor.Tool.CropTip": "Recortar (C)",
-  "Editor.Hint.Select": "Haga clic en una anotación para modificarla · arrastre para moverla · doble clic en un texto para editarlo",
+  "Editor.Hint.Select": "Haga clic en una anotación para modificarla · arrastre para moverla (Alt: sin guías) · arrastre sobre el vacío o Mayús+clic para seleccionar varias · doble clic en un texto para editarlo",
   "Editor.Hint.Arrow": "Arrastre desde el inicio hacia la punta · Mayús: ángulos de 45° · arrastre su centro para curvarla",
   "Editor.Hint.Line": "Arrastre para trazar · Mayús: ángulos de 45° · arrastre su centro para curvarla",
   "Editor.Hint.Rectangle": "Arrastre para trazar · Mayús: cuadrado",
@@ -1390,5 +1390,15 @@
   "Editor.Selection.Many": "{0} anotaciones seleccionadas",
   "Editor.AnnotationsCopied": "{0} anotaciones copiadas: Ctrl+V para pegarlas",
   "Editor.CutAnnotation": "Cortar",
-  "Editor.A11y.SelectedMany": "{0} anotaciones seleccionadas de {1}"
+  "Editor.A11y.SelectedMany": "{0} anotaciones seleccionadas de {1}",
+  "Editor.Arrange.Align": "Alinear",
+  "Editor.Arrange.Align.Left": "Bordes izquierdos",
+  "Editor.Arrange.Align.Center": "Centros (horizontalmente)",
+  "Editor.Arrange.Align.Right": "Bordes derechos",
+  "Editor.Arrange.Align.Top": "Bordes superiores",
+  "Editor.Arrange.Align.Middle": "Centros (verticalmente)",
+  "Editor.Arrange.Align.Bottom": "Bordes inferiores",
+  "Editor.Arrange.Distribute": "Distribuir",
+  "Editor.Arrange.Distribute.Horizontally": "Horizontalmente",
+  "Editor.Arrange.Distribute.Vertically": "Verticalmente"
 }

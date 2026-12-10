@@ -2587,6 +2587,29 @@ public partial class EditorWindow : Window
                 Item("Editor.BringToFront", "Ctrl+Shift+Up", () => MoveSelectedToEdge(front: true)),
                 Item("Editor.SendToBack", "Ctrl+Shift+Down", () => MoveSelectedToEdge(front: false)),
             ]);
+            if (AnnotCanvas.IsMultiSelection)
+            {
+                var align = new MenuItem { Header = Loc.T("Editor.Arrange.Align") };
+                align.ItemsSource = new[]
+                {
+                    (AlignKind.Left, "Editor.Arrange.Align.Left"), (AlignKind.Center, "Editor.Arrange.Align.Center"), (AlignKind.Right, "Editor.Arrange.Align.Right"),
+                    (AlignKind.Top, "Editor.Arrange.Align.Top"), (AlignKind.Middle, "Editor.Arrange.Align.Middle"), (AlignKind.Bottom, "Editor.Arrange.Align.Bottom"),
+                }.Select(a => Item(a.Item2, null, () => AnnotCanvas.AlignSelection(a.Item1))).ToList();
+                items.Add(new Separator());
+                items.Add(align);
+                if (AnnotCanvas.Selection.Count >= 3)
+                {
+                    items.Add(new MenuItem
+                    {
+                        Header = Loc.T("Editor.Arrange.Distribute"),
+                        ItemsSource = new[]
+                        {
+                            Item("Editor.Arrange.Distribute.Horizontally", null, () => AnnotCanvas.DistributeSelection(horizontally: true)),
+                            Item("Editor.Arrange.Distribute.Vertically", null, () => AnnotCanvas.DistributeSelection(horizontally: false)),
+                        },
+                    });
+                }
+            }
             if (selected is LineAnnotation { Control: not null } && !AnnotCanvas.IsMultiSelection)
                 items.Add(Item("Editor.Straighten", null, () => AnnotCanvas.ApplyToSelection(a => ((LineAnnotation)a).Control = null)));
             items.Add(new Separator());

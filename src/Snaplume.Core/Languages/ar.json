@@ -220,7 +220,7 @@
   "Editor.Tool.PixelateTip": "إخفاء منطقة: بكسلة أو تمويه أو مربع مصمت (B)",
   "Editor.Tool.Crop": "اقتصاص",
   "Editor.Tool.CropTip": "اقتصاص (C)",
-  "Editor.Hint.Select": "انقر على تعليق توضيحي لتعديله · اسحب للنقل · انقر نقرًا مزدوجًا على نص لتحريره",
+  "Editor.Hint.Select": "انقر على تعليق توضيحي لتعديله · اسحب للنقل (Alt: بدون أدلة) · اسحب على مساحة فارغة أو Shift+نقر لتحديد عدة تعليقات · انقر نقرًا مزدوجًا على نص لتحريره",
   "Editor.Hint.Arrow": "اسحب من نقطة البداية إلى رأس السهم · Shift: زوايا 45° · اسحب منتصفها لتقويسها",
   "Editor.Hint.Line": "اسحب للرسم · Shift: زوايا 45° · اسحب منتصفها لتقويسها",
   "Editor.Hint.Rectangle": "اسحب للرسم · Shift: مربع",
@@ -1435,5 +1435,15 @@
   "Editor.Selection.Many": "{0} تعليقات توضيحية محددة",
   "Editor.AnnotationsCopied": "تم نسخ {0} تعليقات توضيحية: Ctrl+V للصقها",
   "Editor.CutAnnotation": "قص",
-  "Editor.A11y.SelectedMany": "{0} تعليقات محددة من {1}"
+  "Editor.A11y.SelectedMany": "{0} تعليقات محددة من {1}",
+  "Editor.Arrange.Align": "محاذاة",
+  "Editor.Arrange.Align.Left": "الحواف اليسرى",
+  "Editor.Arrange.Align.Center": "المراكز (أفقيًا)",
+  "Editor.Arrange.Align.Right": "الحواف اليمنى",
+  "Editor.Arrange.Align.Top": "الحواف العلوية",
+  "Editor.Arrange.Align.Middle": "المنتصفات (عموديًا)",
+  "Editor.Arrange.Align.Bottom": "الحواف السفلية",
+  "Editor.Arrange.Distribute": "توزيع",
+  "Editor.Arrange.Distribute.Horizontally": "أفقيًا",
+  "Editor.Arrange.Distribute.Vertically": "عموديًا"
 }

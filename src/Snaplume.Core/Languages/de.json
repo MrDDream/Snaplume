@@ -218,7 +218,7 @@
   "Editor.Tool.PixelateTip": "Bereich verbergen: verpixeln, weichzeichnen oder gefülltes Feld (B)",
   "Editor.Tool.Crop": "Zuschneiden",
   "Editor.Tool.CropTip": "Zuschneiden (C)",
-  "Editor.Hint.Select": "Klicken Sie auf eine Anmerkung, um sie zu ändern · Ziehen zum Verschieben · Doppelklick auf einen Text zum Bearbeiten",
+  "Editor.Hint.Select": "Klicken Sie auf eine Anmerkung, um sie zu ändern · Ziehen zum Verschieben (Alt: ohne Hilfslinien) · Ziehen auf freier Fläche oder Umschalt+Klick wählt mehrere aus · Doppelklick auf einen Text zum Bearbeiten",
   "Editor.Hint.Arrow": "Vom Anfang zur Spitze ziehen · Umschalt: 45°-Winkel · Mitte ziehen, um sie zu biegen",
   "Editor.Hint.Line": "Zum Zeichnen ziehen · Umschalt: 45°-Winkel · Mitte ziehen, um sie zu biegen",
   "Editor.Hint.Rectangle": "Zum Zeichnen ziehen · Umschalt: Quadrat",
@@ -1381,5 +1381,15 @@
   "Editor.Selection.Many": "{0} Anmerkungen ausgewählt",
   "Editor.AnnotationsCopied": "{0} Anmerkungen kopiert: Strg+V zum Einfügen",
   "Editor.CutAnnotation": "Ausschneiden",
-  "Editor.A11y.SelectedMany": "{0} von {1} Anmerkungen ausgewählt"
+  "Editor.A11y.SelectedMany": "{0} von {1} Anmerkungen ausgewählt",
+  "Editor.Arrange.Align": "Ausrichten",
+  "Editor.Arrange.Align.Left": "Linke Kanten",
+  "Editor.Arrange.Align.Center": "Mitten (horizontal)",
+  "Editor.Arrange.Align.Right": "Rechte Kanten",
+  "Editor.Arrange.Align.Top": "Obere Kanten",
+  "Editor.Arrange.Align.Middle": "Mitten (vertikal)",
+  "Editor.Arrange.Align.Bottom": "Untere Kanten",
+  "Editor.Arrange.Distribute": "Verteilen",
+  "Editor.Arrange.Distribute.Horizontally": "Horizontal",
+  "Editor.Arrange.Distribute.Vertically": "Vertikal"
 }

@@ -28,6 +28,10 @@ public sealed class AnnotationCanvas : Control
     /// <summary>Distance, in screen pixels, under which a moved image sticks to an edge of the capture.</summary>
     private const double SnapOnScreen = 8;
 
+    /// <summary>Distance, in screen pixels, under which an annotation sticks to an edge or center of another (Alt: never).</summary>
+    private const double GuideOnScreen = 6;
+    private static readonly IImmutableSolidColorBrush GuideBrush = new ImmutableSolidColorBrush(Color.FromRgb(0xE1, 0x1D, 0x74));
+
     private static readonly IImmutableSolidColorBrush AccentBrush = new ImmutableSolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB));
     private static readonly IImmutableSolidColorBrush CropShade = new ImmutableSolidColorBrush(Color.FromArgb(0x88, 0, 0, 0));
     private static readonly ImmutableDashStyle Dash = new(new double[] { 4, 3 }, 0);
@@ -67,6 +71,11 @@ public sealed class AnnotationCanvas : Control
     /// <summary>State before the drag in progress: committed as one undo step, or restored by Escape.</summary>
     private EditorDocument.Snapshot? _checkpoint;
     private Rect? _cropRect;
+    /// <summary>A move: the bounds of what is moved when it started, and the offset applied so far (sticking included).</summary>
+    private Rect _moveBounds;
+    private Vector _moved;
+    /// <summary>The lines what is dragged sticks to, drawn while dragging.</summary>
+    private IReadOnlyList<SnapGuide> _guides = [];
 
     /// <summary>The ratio the Crop tool keeps (<see cref="CropRatios"/>); in free mode, Shift keeps the image's.</summary>
     public string CropRatio { get; set; } = "free";
@@ -84,7 +93,7 @@ public sealed class AnnotationCanvas : Control
     private PixelSize? _canvasSize;
 
     // Pens one screen pixel wide, rebuilt when the zoom changes.
-    private IPen? _selectionPen, _selectionDashPen, _cropPen, _floatingOutlinePen, _canvasHandlePen, _canvasOutlinePen;
+    private IPen? _selectionPen, _selectionDashPen, _cropPen, _floatingOutlinePen, _canvasHandlePen, _canvasOutlinePen, _guidePen;
 
     public event Action? SelectionChanged;
     /// <summary>An image started or stopped floating (see <see cref="FloatImage"/>).</summary>
@@ -169,7 +178,7 @@ public sealed class AnnotationCanvas : Control
         set
         {
             _viewScale = value;
-            _selectionPen = _selectionDashPen = _cropPen = _floatingOutlinePen = _canvasHandlePen = _canvasOutlinePen = null;
+            _selectionPen = _selectionDashPen = _cropPen = _floatingOutlinePen = _canvasHandlePen = _canvasOutlinePen = _guidePen = null;
             InvalidateVisual();
             _overlayLayer.InvalidateVisual();
         }
@@ -340,6 +349,24 @@ public sealed class AnnotationCanvas : Control
         InvalidateLayers();
     }
 
+    /// <summary>Lines up the selected annotations (one undo step).</summary>
+    public void AlignSelection(AlignKind kind) =>
+        MoveSelection(Snapping.Align(Selection.Select(a => a.GetBounds()).ToList(), kind));
+
+    /// <summary>Leaves the same gap between the selected annotations, the outermost staying (one undo step).</summary>
+    public void DistributeSelection(bool horizontally) =>
+        MoveSelection(Snapping.Distribute(Selection.Select(a => a.GetBounds()).ToList(), horizontally));
+
+    private void MoveSelection(Vector[] offsets)
+    {
+        var selection = Selection;
+        if (_document == null || offsets.Length != selection.Count || offsets.All(o => o == default)) return;
+        var before = _document.BeginChange();
+        for (int i = 0; i < selection.Count; i++) selection[i].Translate(offsets[i]);
+        _document.CommitChange(before);
+        InvalidateLayers();
+    }
+
     /// <summary>
     /// Aborts a drag in progress: a shape being drawn disappears, a moved or resized one goes back
     /// where it was, without undo step. Returns false if nothing was in progress.
@@ -372,6 +399,7 @@ public sealed class AnnotationCanvas : Control
             }
         }
         _marquee = null;
+        _guides = [];
         if (mode is DragMode.FloatMove or DragMode.FloatHandle) _floatingRect = _floatingStart;
         _selected?.EndHandleDrag();
         _creating = null;
@@ -516,6 +544,15 @@ public sealed class AnnotationCanvas : Control
             _selectionDashPen ??= new ImmutablePen(AccentBrush, 1 / _viewScale, Dash);
             dc.DrawRectangle(MarqueeFill, _selectionDashPen, marquee);
         }
+        if (_guides.Count > 0)
+        {
+            _guidePen ??= new ImmutablePen(GuideBrush, 1 / _viewScale);
+            foreach (var g in _guides)
+            {
+                if (g.Vertical) dc.DrawLine(_guidePen, new Point(g.Position, g.From), new Point(g.Position, g.To));
+                else dc.DrawLine(_guidePen, new Point(g.From, g.Position), new Point(g.To, g.Position));
+            }
+        }
         if (_floatingBitmap != null) DrawFloatingOutside(dc, bounds);
         if (ShowsCanvasHandles) DrawCanvasSize(dc, bounds);
     }
@@ -581,9 +618,9 @@ public sealed class AnnotationCanvas : Control
         DrawFrame(dc, _floatingRect, FloatingHandles());
     }
 
-    /// <summary>Dashed frame around <paramref name="bounds"/> (none if null) and square handles, one screen pixel thin.</summary>
     private static readonly IImmutableBrush MarqueeFill = new ImmutableSolidColorBrush(Color.FromArgb(0x22, 0x3B, 0x82, 0xF6));
 
+    /// <summary>Dashed frame around <paramref name="bounds"/> (none if null) and square handles, one screen pixel thin.</summary>
     private void DrawFrame(DrawingContext dc, Rect? bounds, IReadOnlyList<Point> handles)
     {
         double unit = 1 / _viewScale;
@@ -883,6 +920,9 @@ public sealed class AnnotationCanvas : Control
                 break;
 
             default:
+                // A shape drawn from a point (not by hand) starts on the line it is close to.
+                if (!e.KeyModifiers.HasFlag(KeyModifiers.Alt) && _tool != EditorTool.Pen) p = SnapPoint(p, [], alt: false);
+                _guides = [];
                 var shape = CreateAnnotation(p);
                 if (shape == null) return;
                 // The undo step is recorded on release, only if the shape is kept.
@@ -917,19 +957,29 @@ public sealed class AnnotationCanvas : Control
         }
 
         bool shift = e.KeyModifiers.HasFlag(KeyModifiers.Shift);
+        bool alt = e.KeyModifiers.HasFlag(KeyModifiers.Alt);
         switch (_mode)
         {
             case DragMode.Move when _selected != null:
                 if (p == _lastPosition) return;
                 EnsureCheckpoint();
+                // From where the drag started, so that sticking to a line never builds up.
+                Vector wanted = p - _dragStart;
+                Vector offset = wanted;
+                _guides = [];
+                // A magnifier moves its lens or its area alone: its bounds do not follow the mouse.
+                if (!alt && (IsMultiSelection || _selected is not MagnifierAnnotation))
+                    (offset, _guides) = Snapping.Snap(_moveBounds, wanted, SnapCandidates(Selection), GuideOnScreen / _viewScale);
+                var step = offset - _moved;
+                _moved = offset;
                 if (IsMultiSelection)
                 {
-                    foreach (var annotation in Selection) annotation.Translate(p - _lastPosition);
+                    foreach (var annotation in Selection) annotation.Translate(step);
                     _lastPosition = p;
                     InvalidateLayers();
                     return;
                 }
-                _selected.Translate(p - _lastPosition);
+                _selected.Translate(step);
                 break;
 
             case DragMode.Marquee:
@@ -944,6 +994,7 @@ public sealed class AnnotationCanvas : Control
                 // Shift: 45° steps for the ends (the middle of a line bends it freely).
                 if (shift && _selected is LineAnnotation line && _handleIndex < 2)
                     p = Constrain(_handleIndex == 0 ? line.End : line.Start, p, isLine: true);
+                else p = SnapPoint(p, [_selected], alt);
                 _selected.MoveHandle(_handleIndex, p);
                 break;
 
@@ -954,7 +1005,7 @@ public sealed class AnnotationCanvas : Control
             case DragMode.Create when _creating is TwoPointAnnotation shape:
                 // A circle magnifier always takes a square area.
                 bool square = shift || shape is MagnifierAnnotation { LensShape: MagnifierShape.Circle };
-                shape.End = square ? Constrain(shape.Start, p, shape is LineAnnotation) : p;
+                shape.End = square ? Constrain(shape.Start, p, shape is LineAnnotation) : SnapPoint(p, [shape], alt);
                 if (shape is MagnifierAnnotation magnifier) magnifier.PlaceLens(ImageArea);
                 break;
 
@@ -1017,6 +1068,7 @@ public sealed class AnnotationCanvas : Control
         var checkpoint = _checkpoint;
         _mode = DragMode.None;
         _checkpoint = null;
+        _guides = [];
         ReleaseCapture();
 
         switch (mode)
@@ -1097,10 +1149,40 @@ public sealed class AnnotationCanvas : Control
         };
     }
 
+    /// <summary>The bounds of the image and of every annotation but <paramref name="moving"/>, to stick to.</summary>
+    private List<Rect> SnapCandidates(IReadOnlyCollection<Annotation> moving)
+    {
+        var candidates = new List<Rect> { ImageArea };
+        if (_document == null) return candidates;
+        foreach (var annotation in _document.Annotations)
+        {
+            if (!moving.Any(m => ReferenceEquals(m, annotation))) candidates.Add(annotation.GetBounds());
+        }
+        return candidates;
+    }
+
+    /// <summary><paramref name="p"/> on the nearest edge or center within reach (and its guides), or as it is with Alt.</summary>
+    private Point SnapPoint(Point p, IReadOnlyCollection<Annotation> moving, bool alt)
+    {
+        if (alt)
+        {
+            _guides = [];
+            return p;
+        }
+        (var snapped, _guides) = Snapping.SnapPoint(p, SnapCandidates(moving), GuideOnScreen / _viewScale);
+        return snapped;
+    }
+
     private void BeginDrag(DragMode mode, Point p, PointerEventArgs e)
     {
         _mode = mode;
         _dragStart = _lastPosition = p;
+        _guides = [];
+        if (mode == DragMode.Move)
+        {
+            _moved = default;
+            _moveBounds = Selection.Select(a => a.GetBounds()).DefaultIfEmpty().Aggregate(Rects.Union);
+        }
         _capturedPointer = e.Pointer;
         e.Pointer.Capture(this);
     }

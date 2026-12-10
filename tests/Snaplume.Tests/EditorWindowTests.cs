@@ -198,6 +198,58 @@ public class EditorWindowTests
     }
 
     [AvaloniaFact]
+    public void A_moved_annotation_sticks_to_another_and_a_group_is_lined_up()
+    {
+        var (window, canvas, folder) = Open(400, 260);
+        using (folder)
+        {
+            var document = canvas.Document!;
+            var fixedBox = new RectangleAnnotation { Start = new(240, 40), End = new(300, 100), Thickness = 2 };
+            var moving = new RectangleAnnotation { Start = new(40, 160), End = new(80, 200), Thickness = 2 };
+            document.Annotations.AddRange([fixedBox, moving]);
+            canvas.Tool = EditorTool.Select;
+            Dispatcher.UIThread.RunJobs();
+            double scale = canvas.ViewScale;
+
+            // Dragged so that its left edge lands 3 screen pixels from the other one's: it sticks.
+            var start = OnWindow(window, canvas, 40, 170);
+            double dx = fixedBox.GetBounds().Left - moving.GetBounds().Left + 3 / scale;
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(OnWindow(window, canvas, 40 + dx / 2, 170));
+            window.MouseMove(OnWindow(window, canvas, 40 + dx, 170));
+            window.MouseUp(OnWindow(window, canvas, 40 + dx, 170), MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(fixedBox.GetBounds().Left, moving.GetBounds().Left, 3);
+
+            // With Alt, it goes exactly where it is dropped.
+            double left = moving.GetBounds().Left;
+            var from = OnWindow(window, canvas, left + 1, 170);
+            window.MouseDown(from, MouseButton.Left);
+            window.MouseMove(from + new Vector(3, 0), RawInputModifiers.Alt);
+            window.MouseUp(from + new Vector(3, 0), MouseButton.Left, RawInputModifiers.Alt);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(left + 3 / scale, moving.GetBounds().Left, 3);
+
+            // Lined up on the bottom edge, then spaced out: one undo step each.
+            var third = new RectangleAnnotation { Start = new(330, 10), End = new(350, 30), Thickness = 2 };
+            document.Annotations.Add(third);
+            canvas.SelectMany([fixedBox, moving, third]);
+            int undo = document.UndoCount;
+            canvas.AlignSelection(AlignKind.Bottom);
+            Assert.Equal(undo + 1, document.UndoCount);
+            Assert.All(new[] { fixedBox, moving, third }, a => Assert.Equal(200, a.GetBounds().Bottom, 3));
+            canvas.DistributeSelection(horizontally: true);
+            var sorted = new[] { fixedBox, moving, third }.Select(a => a.GetBounds()).OrderBy(r => r.Left).ToArray();
+            Assert.Equal(sorted[1].Left - sorted[0].Right, sorted[2].Left - sorted[1].Right, 3);
+            window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, "z");
+            window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, "z");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(new Point(330, 10), ((RectangleAnnotation)document.Annotations[2]).Start);
+            ForceClose(window);
+        }
+    }
+
+    [AvaloniaFact]
     public void Ctrl_A_selects_all_and_a_cut_group_is_pasted_back()
     {
         var (window, canvas, folder) = Open(400, 260);
