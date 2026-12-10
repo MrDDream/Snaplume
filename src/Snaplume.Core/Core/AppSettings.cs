@@ -125,6 +125,13 @@ public sealed class AppSettings
     public string HotkeyColorPicker { get; set; } = "";
     /// <summary>Captures an area and pins it on the screen (no key by default).</summary>
     public string HotkeyPin { get; set; } = "";
+    /// <summary>Starts or stops a series of captures at an interval (no key by default).</summary>
+    public string HotkeyInterval { get; set; } = "";
+    /// <summary>Last values of the interval capture dialog: seconds between captures, number of captures.</summary>
+    public int IntervalSeconds { get; set; } = 10;
+    public int IntervalCount { get; set; } = 10;
+    /// <summary>Last mode of the interval capture dialog: "region", "screen" or "all".</summary>
+    public string IntervalMode { get; set; } = "region";
     /// <summary>Win+Shift+S captures an area with Snaplume instead of opening the Snipping Tool (Windows).</summary>
     public bool ReplaceSnippingShortcut { get; set; }
     /// <summary>OCR language tag ("fr-FR"...), empty for the system language.</summary>
@@ -339,6 +346,10 @@ public sealed class AppSettings
         HotkeyQuickPanel ??= defaults.HotkeyQuickPanel;
         HotkeyColorPicker ??= defaults.HotkeyColorPicker;
         HotkeyPin ??= defaults.HotkeyPin;
+        HotkeyInterval ??= defaults.HotkeyInterval;
+        IntervalSeconds = Math.Clamp(IntervalSeconds, IntervalSeries.MinInterval, IntervalSeries.MaxInterval);
+        IntervalCount = Math.Clamp(IntervalCount, IntervalSeries.MinCount, IntervalSeries.MaxCount);
+        IntervalMode = IntervalModes.Id(IntervalModes.Parse(IntervalMode));
         RecentColors = Editor.RecentColors.Read(RecentColors).Select(c => Editor.ColorFormats.Format(c, Editor.ColorFormat.Hex)).ToList();
         ColorPickerFormat = Editor.ColorFormats.Id(Editor.ColorFormats.FromId(ColorPickerFormat));
         CaptureNotification = CaptureNotifications.FirstOrDefault(n => string.Equals(n, CaptureNotification?.Trim(), StringComparison.OrdinalIgnoreCase))

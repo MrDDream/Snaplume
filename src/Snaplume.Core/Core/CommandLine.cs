@@ -20,11 +20,12 @@ public enum CaptureKind
 
 /// <summary>
 /// Command line: [--tray] [--capture region|screen|all|window|repeat|scrolling|text|qr|color|pin] [--delay N]
-/// [--record region|screen] [--duration N] [--workspace name] [--exit] [--settings] [--window] [image to edit or video to play]
+/// [--interval N] [--count N] [--record region|screen] [--duration N] [--workspace name] [--exit] [--settings] [--window] [image to edit or video to play]
 /// </summary>
 /// <remarks>When Snaplume is already running, the command line is run by that instance ("--exit" is then ignored).</remarks>
 public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySeconds, bool Exit, string? EditPath,
-    string? Record, int DurationSeconds, bool Settings, bool Text, string? Workspace, bool Window = false, bool Qr = false, bool Color = false, bool Pin = false)
+    string? Record, int DurationSeconds, bool Settings, bool Text, string? Workspace, bool Window = false, bool Qr = false, bool Color = false, bool Pin = false,
+    int IntervalSeconds = 0, int Count = 0)
 {
     /// <summary>
     /// The option at <paramref name="i"/> takes the next argument as its value: always for --capture, --record and
@@ -35,7 +36,7 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
         i + 1 < args.Length && args[i].ToLowerInvariant() switch
         {
             "--capture" or "--record" or "--workspace" => true,
-            "--delay" or "--duration" => TryParseInt(args[i + 1], out _),
+            "--delay" or "--duration" or "--interval" or "--count" => TryParseInt(args[i + 1], out _),
             _ => false,
         };
 
@@ -43,7 +44,7 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
     {
         bool tray = false, exit = false, settings = false, text = false, window = false, qr = false, color = false, pin = false;
         CaptureKind? capture = null;
-        int delay = 0, duration = 0;
+        int delay = 0, duration = 0, interval = 0, count = 0;
         string? editPath = null, record = null, workspace = null;
         for (int i = 0; i < args.Length; i++)
         {
@@ -81,6 +82,14 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
                     TryParseInt(args[++i], out var s);
                     duration = Math.Clamp(s, 1, 24 * 3600);
                     break;
+                case "--interval" when TakesValue(args, i):
+                    TryParseInt(args[++i], out var every);
+                    interval = Math.Clamp(every, IntervalSeries.MinInterval, IntervalSeries.MaxInterval);
+                    break;
+                case "--count" when TakesValue(args, i):
+                    TryParseInt(args[++i], out var times);
+                    count = Math.Clamp(times, IntervalSeries.MinCount, IntervalSeries.MaxCount);
+                    break;
                 case "--workspace" when TakesValue(args, i):
                     workspace = args[++i].Trim();
                     break;
@@ -95,7 +104,7 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
                     break;
             }
         }
-        return new CommandLine(tray, capture, delay, exit, editPath, record, duration, settings, text, workspace, window, qr, color, pin);
+        return new CommandLine(tray, capture, delay, exit, editPath, record, duration, settings, text, workspace, window, qr, color, pin, interval, count);
     }
 
     /// <summary>Asks for the list of options (-h, --help, /?, -?).</summary>
@@ -114,6 +123,8 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
             ("--capture region|screen|all|window|repeat", "Cli.Capture"),
             ("--capture scrolling|text|qr|color|pin", "Cli.CaptureMore"),
             ("--delay N", "Cli.Delay"),
+            ("--interval N", "Cli.Interval"),
+            ("--count N", "Cli.Count"),
             ("--record region|screen", "Cli.Record"),
             ("--duration N", "Cli.Duration"),
             ("--workspace NAME", "Cli.Workspace"),

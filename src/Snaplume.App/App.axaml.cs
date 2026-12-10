@@ -40,6 +40,7 @@ public partial class App : Application
     public IPlatform Platform => AppServices.Platform;
     public CaptureService Captures { get; private set; } = null!;
     public VideoService Videos { get; private set; } = null!;
+    public Capturing.IntervalCapture Intervals { get; private set; } = null!;
     /// <summary>Conversions of the recordings that follow them (Settings › Video › Video format).</summary>
     public RecordingConverter Conversions { get; private set; } = null!;
     public ITray? Tray { get; private set; }
@@ -140,6 +141,7 @@ public partial class App : Application
         var unavailableFolder = EnsureWorkspaceFolder();
         Captures = new CaptureService(this);
         Videos = new VideoService(this);
+        Intervals = new Capturing.IntervalCapture(this);
         Conversions = new RecordingConverter(this);
         CreateTray();
         HotkeyBox.FocusChanged += OnHotkeyBoxFocusChanged;
@@ -341,7 +343,11 @@ public partial class App : Application
         if (args.Workspace != null) SelectWorkspace(args.Workspace);
         bool exit = args.Exit && startup;
 
-        if (args.Capture is CaptureKind mode)
+        if (args.IntervalSeconds > 0)
+        {
+            _ = RunCommandLineIntervalAsync(args, exit);
+        }
+        else if (args.Capture is CaptureKind mode)
         {
             _ = RunCommandLineCaptureAsync(mode, args, exit);
         }
@@ -412,6 +418,71 @@ public partial class App : Application
         }
         if (exit) ExitApp();
     }
+
+    /// <summary>
+    /// "--interval 10 --count 30 [--capture screen] [--exit]": a series of captures (the mode of the last series without
+    /// "--capture", the count of the last one without "--count"); with "--exit", Snaplume quits once it is over.
+    /// </summary>
+    private async Task RunCommandLineIntervalAsync(CommandLine args, bool exit)
+    {
+        try
+        {
+            var mode = args.Capture ?? IntervalModes.Parse(Settings.IntervalMode);
+            int count = args.Count > 0 ? args.Count : Settings.IntervalCount;
+            if (args.DelaySeconds > 0) await Task.Delay(TimeSpan.FromSeconds(args.DelaySeconds));
+            await Intervals.RunAsync(mode, args.IntervalSeconds, count);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Ligne de commande : captures à intervalle", ex);
+        }
+        if (exit) ExitApp();
+    }
+
+    /// <summary>Opens the interval capture dialog, then runs the series asked for; stops the series running instead.</summary>
+    public async Task ToggleIntervalAsync(bool ask = true)
+    {
+        if (Intervals.IsRunning)
+        {
+            Intervals.Stop();
+            return;
+        }
+        if (_intervalDialog != null)
+        {
+            _intervalDialog.Activate();
+            return;
+        }
+        (CaptureKind Mode, int Seconds, int Count)? series;
+        if (ask)
+        {
+            _intervalDialog = new Capturing.IntervalDialog(Settings);
+            try
+            {
+                series = await _intervalDialog.ShowAsync(null);
+            }
+            finally
+            {
+                _intervalDialog = null;
+            }
+        }
+        else
+        {
+            series = (IntervalModes.Parse(Settings.IntervalMode), Settings.IntervalSeconds, Settings.IntervalCount);
+        }
+        if (series is not { } chosen || IsExiting) return;
+        try
+        {
+            // The dialog must be gone from the screen before the first capture.
+            await Task.Delay(200);
+            await Intervals.RunAsync(chosen.Mode, chosen.Seconds, chosen.Count);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Captures à intervalle", ex);
+        }
+    }
+
+    private Capturing.IntervalDialog? _intervalDialog;
 
     /// <summary>"--capture text|qr --exit": quits once the result window is closed (or the selection cancelled).</summary>
     private async Task RunCommandLineWindowAsync(Task<Window?> capture, bool exit)
@@ -511,6 +582,8 @@ public partial class App : Application
         Register("qr", "Tray.ReadQr", Settings.HotkeyQr, () => _ = Captures.CaptureQrAsync());
         Register("color", "Tray.PickColor", Settings.HotkeyColorPicker, () => _ = Captures.PickColorAsync());
         Register("pin", "Tray.PinCapture", Settings.HotkeyPin, () => _ = Captures.PinCaptureAsync());
+        // Starts a series with the values of the last one, or stops the one running.
+        Register("interval", "Settings.Hotkeys.Interval", Settings.HotkeyInterval, () => _ = ToggleIntervalAsync(ask: false));
         if (Platform.Has(PlatformFeatures.ScrollingCapture))
             Register("scrolling", "Settings.Hotkeys.Scrolling", Settings.HotkeyScrolling, () => _ = Captures.CaptureAsync(CaptureKind.Scrolling));
         Register("pause", "Settings.Hotkeys.PauseRecording", Settings.HotkeyPauseRecording, Videos.TogglePause);
@@ -921,6 +994,8 @@ public partial class App : Application
     {
         if (IsExiting) return;
         if (restart) _restartOnExit = true;
+        // A series of captures ends with the capture in progress, stopped below.
+        Intervals?.Stop();
         if (Videos is { IsBusy: true })
         {
             // Save the video in progress first, then quit (StopThen runs once the recorder is idle).

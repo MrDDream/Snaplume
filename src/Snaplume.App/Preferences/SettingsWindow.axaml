@@ -302,7 +302,7 @@
                                             <RadioButton Name="WatermarkTextMode" GroupName="WatermarkKind" Content="{l:T Settings.Watermark.Text}" Margin="0,0,16,0" />
                                             <RadioButton Name="WatermarkImageMode" GroupName="WatermarkKind" Content="{l:T Settings.Watermark.Image}" />
                                         </WrapPanel>
-                                        <TextBox Name="WatermarkTextBox" MaxLength="200" Watermark="{l:T Settings.Watermark.TextHint}"
+                                        <TextBox Name="WatermarkTextBox" MaxLength="200" PlaceholderText="{l:T Settings.Watermark.TextHint}"
                                                  AutomationProperties.Name="{l:T Settings.Watermark.Text}" />
                                         <DockPanel Name="WatermarkImagePanel">
                                             <Button Name="WatermarkBrowseButton" DockPanel.Dock="Right" Classes="flat outlined" Margin="6,0,0,0"
@@ -735,6 +735,12 @@
                                 <DockPanel>
                                     <local:HotkeyBox Name="PinHotkey" DockPanel.Dock="Right" />
                                     <TextBlock Classes="row-title" Text="{l:T Tray.PinCapture}" VerticalAlignment="Center" />
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="IntervalHotkey" DockPanel.Dock="Right" />
+                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Interval}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                 </DockPanel>
                             </Border>
                             <Border Name="ScrollingHotkeyRow" Classes="row">

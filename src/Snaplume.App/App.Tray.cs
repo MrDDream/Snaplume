@@ -106,6 +106,10 @@ public partial class App
         items.Add(new(Loc.T("Tray.ReadQr"), OnUi(() => _ = Captures.CaptureQrAsync(settleMs: 200))));
         items.Add(new(Loc.T("Tray.PickColor"), OnUi(() => _ = Captures.PickColorAsync(settleMs: 200))));
         items.Add(new(Loc.T("Tray.PinCapture"), OnUi(() => _ = Captures.PinCaptureAsync(settleMs: 200))));
+        // During a series, where it is and how to stop it.
+        items.Add(Intervals.IsRunning
+            ? new(Loc.T("Tray.StopInterval", Intervals.Number, Intervals.Count), OnUi(Intervals.Stop))
+            : new(Loc.T("Tray.Interval"), OnUi(() => _ = ToggleIntervalAsync())));
         if (Pin.PinWindow.All.Count > 0)
             items.Add(new(Loc.T("Tray.ClosePins", Pin.PinWindow.All.Count), OnUi(Pin.PinWindow.CloseAll)));
 

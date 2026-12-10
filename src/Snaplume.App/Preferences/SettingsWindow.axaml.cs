@@ -135,6 +135,7 @@ public partial class SettingsWindow : Window
         QrHotkey.Hotkey = Parse(settings.HotkeyQr);
         ColorHotkey.Hotkey = Parse(settings.HotkeyColorPicker);
         PinHotkey.Hotkey = Parse(settings.HotkeyPin);
+        IntervalHotkey.Hotkey = Parse(settings.HotkeyInterval);
         // The notation itself, the same in every language: what is copied.
         var colorFormats = Enum.GetValues<ColorFormat>()
             .Select(f => new ChoiceItem(ColorFormats.Id(f), ColorFormats.Format(Color.FromRgb(0x29, 0xB6, 0xF6), f))).ToList();
@@ -223,7 +224,7 @@ public partial class SettingsWindow : Window
     private HotkeyBox[] HotkeyBoxes() =>
     [
         RegionHotkey, ScreenHotkey, WindowHotkey, RepeatHotkey, DelayedHotkey, VideoHotkey, TextHotkey,
-        QrHotkey, ColorHotkey, PinHotkey, ScrollingHotkey, PauseHotkey, QuickPanelHotkey,
+        QrHotkey, ColorHotkey, PinHotkey, IntervalHotkey, ScrollingHotkey, PauseHotkey, QuickPanelHotkey,
     ];
 
     /// <summary>The action of a shortcut box: the title of its row.</summary>
@@ -634,6 +635,7 @@ public partial class SettingsWindow : Window
         Take(s => s.HotkeyQr, (s, v) => s.HotkeyQr = v);
         Take(s => s.HotkeyColorPicker, (s, v) => s.HotkeyColorPicker = v);
         Take(s => s.HotkeyPin, (s, v) => s.HotkeyPin = v);
+        Take(s => s.HotkeyInterval, (s, v) => s.HotkeyInterval = v);
         Take(s => s.ColorPickerFormat, (s, v) => s.ColorPickerFormat = v);
         Take(s => s.HotkeyScrolling, (s, v) => s.HotkeyScrolling = v);
         Take(s => s.HotkeyPauseRecording, (s, v) => s.HotkeyPauseRecording = v);
@@ -778,6 +780,7 @@ public partial class SettingsWindow : Window
         Result.HotkeyQr = QrHotkey.Hotkey.ToString();
         Result.HotkeyColorPicker = ColorHotkey.Hotkey.ToString();
         Result.HotkeyPin = PinHotkey.Hotkey.ToString();
+        Result.HotkeyInterval = IntervalHotkey.Hotkey.ToString();
         Result.ColorPickerFormat = (ColorFormatBox.SelectedItem as ChoiceItem)?.Value as string ?? "hex";
         Result.HotkeyScrolling = ScrollingHotkey.Hotkey.ToString();
         Result.HotkeyPauseRecording = PauseHotkey.Hotkey.ToString();

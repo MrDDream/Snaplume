@@ -19,6 +19,10 @@ public sealed class CaptureService
     private readonly App _app;
     private readonly ScreenOperation _operation = new();
     private PixelRect? _lastRegion; // absolute screen coordinates
+    /// <summary>The area of the interval capture in progress (<see cref="CaptureSeriesShotAsync"/>), absolute.</summary>
+    private PixelRect? _seriesArea;
+    /// <summary>The area of the series was no longer entirely on the screen.</summary>
+    private bool _seriesAreaLost;
     /// <summary>Cancelled by <see cref="StopThen"/>: the capture in progress ends as soon as possible.</summary>
     private CancellationTokenSource _stop = new();
     private Action? _afterEnd;
@@ -57,10 +61,33 @@ public sealed class CaptureService
     /// <param name="hide">Window to hide during the capture (e.g. the workspace).</param>
     /// <param name="settleMs">Pause letting a menu or window disappear before the screenshot.</param>
     /// <param name="quiet">Only save (and copy): no editor, no workspace, no notification.</param>
-    /// <returns>Path of the saved file, or null if cancelled.</returns>
     /// <returns>Path of the saved file, or null if cancelled (or copied to the clipboard only, see <see cref="AppSettings.ClipboardOnly"/>).</returns>
     public async Task<string?> CaptureAsync(CaptureKind mode, int delaySeconds = 0, Window? hide = null, int settleMs = 0, bool quiet = false) =>
         (await CaptureCoreAsync(mode, delaySeconds, hide, settleMs, quiet))?.Path;
+
+    /// <summary>The area of the last region capture (absolute screen coordinates), or null.</summary>
+    public PixelRect? LastRegion => _lastRegion;
+
+    /// <summary>
+    /// One capture of a series (<see cref="Capturing.IntervalCapture"/>): quiet and always saved. With an area, that very area
+    /// (never the selection, even when it left the screen); otherwise <paramref name="mode"/>, the selection for a region.
+    /// </summary>
+    public async Task<SeriesShot> CaptureSeriesShotAsync(CaptureKind mode, PixelRect? area)
+    {
+        // Another capture, or a video choosing its area.
+        if (!_operation.CanBegin) return SeriesShot.Busy;
+        _seriesArea = area;
+        _seriesAreaLost = false;
+        try
+        {
+            var path = await CaptureAsync(area != null ? CaptureKind.RepeatLast : mode, quiet: true);
+            return path != null ? SeriesShot.Saved : _seriesAreaLost ? SeriesShot.AreaLost : SeriesShot.Cancelled;
+        }
+        finally
+        {
+            _seriesArea = null;
+        }
+    }
 
     /// <summary>
     /// <see cref="CaptureAsync"/>, also giving the captured pixels (as taken, before a lossy format, watermark included).
@@ -591,6 +618,13 @@ public sealed class CaptureService
             case CaptureKind.Scrolling:
                 return await RegionSelectorWindow.PickAsync(desktop, Loc.T("Scroll.SelectTitle"));
 
+            case CaptureKind.RepeatLast when _seriesArea is PixelRect series:
+                // A series keeps its size from one capture to the next: an area partly off the screen ends it.
+                var onScreen = CaptureGeometry.ToDesktop(series, desktop.Bounds);
+                if (onScreen.Width == series.Width && onScreen.Height == series.Height) return onScreen;
+                _seriesAreaLost = true;
+                return null;
+
             case CaptureKind.RepeatLast when _lastRegion is PixelRect last:
                 var relative = CaptureGeometry.ToDesktop(last, desktop.Bounds);
                 return relative.IsEmpty ? await RegionSelectorWindow.PickAsync(desktop, title, remember: true) : relative;
@@ -671,3 +705,15 @@ public sealed class CaptureService
 /// <param name="Image">Null when cancelled or failed, or when <paramref name="Busy"/>.</param>
 /// <param name="Busy">Another capture, or a video choosing its area, was in progress: nothing was done.</param>
 public sealed record ImagePick(PixelBuffer? Image, bool Busy);
+
+/// <summary>What became of one capture of a series (<see cref="CaptureService.CaptureSeriesShotAsync"/>).</summary>
+public enum SeriesShot
+{
+    Saved,
+    /// <summary>Another capture was in progress: nothing was done.</summary>
+    Busy,
+    /// <summary>Selection cancelled, or the capture failed (already said).</summary>
+    Cancelled,
+    /// <summary>The area of the series is no longer entirely on the screen.</summary>
+    AreaLost,
+}
