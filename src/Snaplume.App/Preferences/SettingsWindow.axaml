@@ -429,7 +429,7 @@
                             <Border Classes="row">
                                 <DockPanel>
                                     <TextBox Name="CustomRatiosBox" DockPanel.Dock="Right" Width="200" VerticalAlignment="Center"
-                                             Watermark="9:16, 3:2, 21:9" AutomationProperties.Name="{l:T Settings.Capture.CustomRatios}" />
+                                             PlaceholderText="9:16, 3:2, 21:9" AutomationProperties.Name="{l:T Settings.Capture.CustomRatios}" />
                                     <StackPanel>
                                         <TextBlock Classes="row-title" Text="{l:T Settings.Capture.CustomRatios}" />
                                         <TextBlock Name="CustomRatiosDescription" Classes="row-description" TextWrapping="Wrap" />
@@ -742,114 +742,135 @@
                                     Classes="flat outlined" BorderBrush="{DynamicResource WarningBorderBrush}" Click="OnOpenKeyboardSettings" />
                         </StackPanel>
                     </Border>
-                    <Border Name="HotkeysCard" Classes="card">
-                        <StackPanel>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="RegionHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Name="RegionHotkeyLabel" Classes="row-title" Text="{l:T Settings.Hotkeys.Region}" VerticalAlignment="Center" />
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="ScreenHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Screen}" VerticalAlignment="Center" />
-                                </DockPanel>
-                            </Border>
-                            <Border Name="WindowHotkeyRow" Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="WindowHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Window}" VerticalAlignment="Center" />
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="RepeatHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Repeat}" VerticalAlignment="Center" />
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="DelayedHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Delayed}" VerticalAlignment="Center" />
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="VideoHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Video}" VerticalAlignment="Center" />
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="TextHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Ocr.CaptureText}" VerticalAlignment="Center" />
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="QrHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Tray.ReadQr}" VerticalAlignment="Center" />
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="ColorHotkey" DockPanel.Dock="Right" />
-                                    <ComboBox Name="ColorFormatBox" DockPanel.Dock="Right" Margin="0,0,10,0" MinWidth="150" VerticalAlignment="Center"
-                                              ToolTip.Tip="{l:T Settings.ColorFormat}" AutomationProperties.Name="{l:T Settings.ColorFormat}" />
-                                    <TextBlock Classes="row-title" Text="{l:T Tray.PickColor}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="PinHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Tray.PinCapture}" VerticalAlignment="Center" />
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="IntervalHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Interval}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="EditLastHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.EditLast}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="CopyLastHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.CopyLast}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="OpenClipboardHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Tray.OpenClipboard}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                </DockPanel>
-                            </Border>
-                            <Border Name="ScrollingHotkeyRow" Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="ScrollingHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Scrolling}" VerticalAlignment="Center" />
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="PauseHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.PauseRecording}" VerticalAlignment="Center" />
-                                </DockPanel>
-                            </Border>
-                            <Border Classes="row last">
-                                <DockPanel>
-                                    <local:HotkeyBox Name="QuickPanelHotkey" DockPanel.Dock="Right" />
-                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.QuickPanel}" VerticalAlignment="Center" />
-                                </DockPanel>
-                            </Border>
-                        </StackPanel>
-                    </Border>
+                    <!-- One card per kind of action; each row gets a "Clear" button (InitHotkeyRows) -->
+                    <StackPanel Name="HotkeysCard">
+                        <TextBlock Classes="card-header" Text="{l:T Settings.Hotkeys.CaptureHeader}" />
+                        <Border Classes="card">
+                            <StackPanel>
+                                <Border Classes="row">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="RegionHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Name="RegionHotkeyLabel" Classes="row-title" Text="{l:T Settings.Hotkeys.Region}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Classes="row">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="ScreenHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Screen}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Name="WindowHotkeyRow" Classes="row">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="WindowHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Window}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Classes="row">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="RepeatHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Repeat}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Classes="row">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="DelayedHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Delayed}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Name="ScrollingHotkeyRow" Classes="row">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="ScrollingHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Scrolling}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Classes="row last">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="IntervalHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Interval}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Classes="card-header" Text="{l:T Settings.Hotkeys.VideoHeader}" />
+                        <Border Classes="card">
+                            <StackPanel>
+                                <Border Classes="row">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="VideoHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Video}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Classes="row last">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="PauseHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.PauseRecording}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Classes="card-header" Text="{l:T Settings.Hotkeys.ToolsHeader}" />
+                        <Border Classes="card">
+                            <StackPanel>
+                                <Border Classes="row">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="TextHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Ocr.CaptureText}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Classes="row">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="QrHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Tray.ReadQr}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Classes="row">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="ColorHotkey" DockPanel.Dock="Right" />
+                                        <ComboBox Name="ColorFormatBox" DockPanel.Dock="Right" Margin="0,0,10,0" MinWidth="150" VerticalAlignment="Center"
+                                                  ToolTip.Tip="{l:T Settings.ColorFormat}" AutomationProperties.Name="{l:T Settings.ColorFormat}" />
+                                        <TextBlock Classes="row-title" Text="{l:T Tray.PickColor}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Classes="row">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="PinHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Tray.PinCapture}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Classes="row">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="OpenClipboardHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Tray.OpenClipboard}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Classes="row last">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="QuickPanelHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.QuickPanel}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                        <TextBlock Classes="card-header" Text="{l:T Settings.Hotkeys.LastHeader}" />
+                        <Border Classes="card">
+                            <StackPanel>
+                                <Border Classes="row">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="EditLastHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.EditLast}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                </Border>
+                                <Border Classes="row last">
+                                    <DockPanel>
+                                        <local:HotkeyBox Name="CopyLastHotkey" DockPanel.Dock="Right" />
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.CopyLast}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                    </DockPanel>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                        <Button Name="ResetHotkeysButton" Classes="flat outlined" HorizontalAlignment="Left" Margin="0,4,0,14"
+                                Content="{l:T Settings.Hotkeys.Reset}" Click="OnResetHotkeys" />
+                    </StackPanel>
 
                     <!-- Win+Shift+S: Snaplume instead of the Snipping Tool (Windows) -->
                     <StackPanel Name="SnippingSection">

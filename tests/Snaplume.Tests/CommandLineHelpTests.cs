@@ -38,12 +38,12 @@ public class CommandLineHelpTests
             var help = CommandLine.HelpText("1.2.3");
             Assert.StartsWith("Snaplume 1.2.3", help);
             foreach (var option in new[] { "--capture", "scrolling|text|qr", "--delay", "--interval", "--count", "--record", "--duration", "--workspace", "--tray",
-                         "--window", "--settings", "--exit", "FILE", "--help", "--version" })
+                         "--window", "--settings", "--exit", "FILE", "--help", "--version", "--region", "--output", "--format", "--clipboard" })
                 Assert.Contains(option, help);
             // Every description is translated: no key name shows.
             Assert.DoesNotContain("Cli.", help);
-            // Title, usage, blank line, 15 options, blank line, how a running Snaplume answers.
-            Assert.Equal(20, help.Split('\n').Length);
+            // Title, usage, blank line, 19 options, blank line, how a running Snaplume answers.
+            Assert.Equal(24, help.Split('\n').Length);
         }
         finally
         {

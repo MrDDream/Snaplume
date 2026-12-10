@@ -1,4 +1,5 @@
 using System.Globalization;
+using Snaplume.Capturing;
 using Snaplume.Imaging;
 
 namespace Snaplume.Core;
@@ -20,13 +21,17 @@ public enum CaptureKind
 
 /// <summary>
 /// Command line: [--tray] [--capture region|screen|all|window|repeat|scrolling|text|qr|color|pin] [--delay N]
-/// [--interval N] [--count N] [--record region|screen] [--duration N] [--workspace name] [--exit] [--settings] [--window] [image to edit or video to play]
+/// [--interval N] [--count N] [--record region|screen] [--duration N] [--workspace name] [--exit] [--settings] [--window]
+/// [--output file|folder] [--clipboard] [--region x,y,w,h] [--format png|jpeg|webp] [image to edit or video to play]
 /// </summary>
 /// <remarks>When Snaplume is already running, the command line is run by that instance ("--exit" is then ignored).</remarks>
 public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySeconds, bool Exit, string? EditPath,
     string? Record, int DurationSeconds, bool Settings, bool Text, string? Workspace, bool Window = false, bool Qr = false, bool Color = false, bool Pin = false,
-    int IntervalSeconds = 0, int Count = 0)
+    int IntervalSeconds = 0, int Count = 0, string? Output = null, bool Clipboard = false, PixelRect? Region = null, string? Format = null)
 {
+    /// <summary>Where and how a capture of the command line is kept (<c>--output</c>, <c>--format</c>, <c>--clipboard</c>).</summary>
+    public CaptureTarget? Target => Output == null && Format == null && !Clipboard ? null : CaptureTarget.Resolve(Output, Format, Clipboard);
+
     /// <summary>
     /// The option at <paramref name="i"/> takes the next argument as its value: always for --capture, --record and
     /// --workspace, only a number for --delay and --duration (else the next argument is read on its own). Shared by
@@ -35,7 +40,7 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
     private static bool TakesValue(string[] args, int i) =>
         i + 1 < args.Length && args[i].ToLowerInvariant() switch
         {
-            "--capture" or "--record" or "--workspace" => true,
+            "--capture" or "--record" or "--workspace" or "--output" or "--format" or "--region" => true,
             "--delay" or "--duration" or "--interval" or "--count" => TryParseInt(args[i + 1], out _),
             _ => false,
         };
@@ -45,7 +50,9 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
         bool tray = false, exit = false, settings = false, text = false, window = false, qr = false, color = false, pin = false;
         CaptureKind? capture = null;
         int delay = 0, duration = 0, interval = 0, count = 0;
-        string? editPath = null, record = null, workspace = null;
+        string? editPath = null, record = null, workspace = null, output = null, format = null;
+        bool clipboard = false;
+        PixelRect? region = null;
         for (int i = 0; i < args.Length; i++)
         {
             switch (args[i].ToLowerInvariant())
@@ -93,6 +100,18 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
                 case "--workspace" when TakesValue(args, i):
                     workspace = args[++i].Trim();
                     break;
+                case "--output" when TakesValue(args, i):
+                    output = FullPathOrNull(args[++i]);
+                    break;
+                case "--format" when TakesValue(args, i):
+                    format = CaptureTarget.FormatOf(args[++i]);
+                    break;
+                case "--region" when TakesValue(args, i):
+                    region = ParseRegion(args[++i]);
+                    // A given area is a region capture, chosen without the selection.
+                    if (region != null) capture ??= CaptureKind.Region;
+                    break;
+                case "--clipboard": clipboard = true; break;
                 case "--settings": settings = true; break;
                 case "--window": window = true; break;
                 case "--restarted": break;
@@ -104,7 +123,8 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
                     break;
             }
         }
-        return new CommandLine(tray, capture, delay, exit, editPath, record, duration, settings, text, workspace, window, qr, color, pin, interval, count);
+        return new CommandLine(tray, capture, delay, exit, editPath, record, duration, settings, text, workspace, window, qr, color, pin, interval, count,
+            output, clipboard, region, format);
     }
 
     private static readonly string[] CaptureModes =
@@ -118,16 +138,72 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
     /// </summary>
     public static string? Error(string[] args)
     {
+        string? capture = null, output = null, format = null;
+        bool region = false, clipboard = false, interval = false;
         for (int i = 0; i < args.Length; i++)
         {
             var option = args[i].ToLowerInvariant();
-            if (option is not ("--capture" or "--record")) continue;
+            if (option == "--clipboard") clipboard = true;
+            if (option == "--interval") interval = true;
+            if (option is not ("--capture" or "--record" or "--output" or "--format" or "--region")) continue;
             if (i + 1 >= args.Length) return Loc.T("Cli.Error.MissingValue", option);
-            var value = args[++i].ToLowerInvariant();
+            var raw = args[++i];
+            var value = raw.ToLowerInvariant();
+            switch (option)
+            {
+                case "--output":
+                    if (raw.Trim().Length == 0 || FullPathOrNull(raw) == null) return Loc.T("Cli.Error.BadOutput", raw);
+                    output = raw;
+                    continue;
+                case "--format":
+                    if (CaptureTarget.FormatOf(value) is not { } known) return Loc.T("Cli.Error.UnknownFormat", raw, "png, jpeg, webp");
+                    format = known;
+                    continue;
+                case "--region":
+                    if (ParseRegion(value) == null) return Loc.T("Cli.Error.BadRegion", raw);
+                    region = true;
+                    continue;
+            }
             var modes = option == "--capture" ? CaptureModes : RecordModes;
             if (!modes.Contains(value)) return Loc.T("Cli.Error.UnknownMode", value, option, string.Join(", ", modes.Where(m => m is not ("scroll" or "colour"))));
+            if (option == "--capture") capture = value;
         }
+        bool saving = output != null || format != null || clipboard || region;
+        if (!saving) return null;
+        if (interval) return Loc.T("Cli.Error.NotWithInterval");
+        // Only the captures that make an image: not text, QR codes, colors or pins.
+        if (capture is not (null or "region" or "screen" or "all" or "window" or "repeat" or "scrolling" or "scroll") || (capture == null && !region))
+            return Loc.T("Cli.Error.NeedsCapture");
+        if (region && capture is not (null or "region")) return Loc.T("Cli.Error.RegionNeedsRegion");
+        if (clipboard && output != null) return Loc.T("Cli.Error.ClipboardAndOutput");
+        if (output != null && format != null && CaptureTarget.FormatOf(Path.GetExtension(output).TrimStart('.')) is { } typed && typed != format)
+            return Loc.T("Cli.Error.FormatMismatch", Path.GetFileName(output), format);
         return null;
+    }
+
+    /// <summary>"x,y,w,h" in physical pixels of the desktop (x and y may be negative, the size at least 1).</summary>
+    public static PixelRect? ParseRegion(string text)
+    {
+        var parts = text.Split(',', StringSplitOptions.TrimEntries);
+        if (parts.Length != 4) return null;
+        var values = new int[4];
+        for (int i = 0; i < 4; i++)
+            if (!TryParseInt(parts[i], out values[i])) return null;
+        if (values[2] is < 1 or > 100_000 || values[3] is < 1 or > 100_000 || Math.Abs(values[0]) > 100_000 || Math.Abs(values[1]) > 100_000)
+            return null;
+        return new PixelRect(values[0], values[1], values[2], values[3]);
+    }
+
+    private static string? FullPathOrNull(string path)
+    {
+        try
+        {
+            return path.Trim().Length == 0 ? null : Path.GetFullPath(path);
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Asks for the list of options (-h, --help, /?, -?).</summary>
@@ -150,6 +226,10 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
             ("--count N", "Cli.Count"),
             ("--record region|screen", "Cli.Record"),
             ("--duration N", "Cli.Duration"),
+            ("--region X,Y,W,H", "Cli.Region"),
+            ("--output FILE|FOLDER", "Cli.Output"),
+            ("--format png|jpeg|webp", "Cli.Format"),
+            ("--clipboard", "Cli.Clipboard"),
             ("--workspace NAME", "Cli.Workspace"),
             ("--tray", "Cli.Tray"),
             ("--window", "Cli.Window"),
@@ -178,6 +258,8 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
         {
             if (TakesValue(result, i))
             {
+                // The folder or file of the capture, from the folder the command was typed in.
+                if (result[i].Equals("--output", StringComparison.OrdinalIgnoreCase) && FullPathOrNull(result[i + 1]) is { } full) result[i + 1] = full;
                 i++;
                 continue;
             }

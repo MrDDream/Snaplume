@@ -435,14 +435,27 @@ public partial class App : Application
         ExitApp();
     }
 
-    /// <summary>"--capture screen --exit" allows scripting captures.</summary>
+    /// <summary>
+    /// "--capture screen --exit" allows scripting captures; "--region x,y,w,h" takes that area without the selection,
+    /// "--output", "--format" and "--clipboard" say where the capture goes. An area off the screens is refused (exit
+    /// code 2, like a wrong option).
+    /// </summary>
     private async Task RunCommandLineCaptureAsync(CaptureKind mode, CommandLine args, bool exit)
     {
         bool failed = false;
         try
         {
-            // Always saved, even with "clipboard only": a script expects a file.
-            await Captures.CaptureAsync(mode, args.DelaySeconds, settleMs: 100, quiet: args.Exit, forceSave: true);
+            if (args.Region is { } region && !CaptureTarget.FitsOn(region, Platform.Screen.Monitors.Select(m => m.Bounds)))
+            {
+                RefuseCommandLine(Loc.T("Cli.Error.RegionOffScreen", $"{region.X},{region.Y},{region.Width},{region.Height}"), exit);
+                return;
+            }
+            var shot = await Captures.CaptureForCommandLineAsync(mode, args.DelaySeconds, args.Target, args.Region, quiet: args.Exit);
+            if (shot == SeriesShot.AreaLost)
+            {
+                RefuseCommandLine(Loc.T("Cli.Error.RegionOffScreen", $"{args.Region?.X},{args.Region?.Y},{args.Region?.Width},{args.Region?.Height}"), exit);
+                return;
+            }
             failed = Captures.LastCaptureFailed;
         }
         catch (Exception ex)
@@ -451,6 +464,16 @@ public partial class App : Application
             failed = true;
         }
         if (exit) ExitAfterCommandLine(failed);
+    }
+
+    /// <summary>A command line that cannot be run as asked: said, and with "--exit", exit code 2.</summary>
+    private void RefuseCommandLine(string message, bool exit)
+    {
+        ErrorLog.Write("Ligne de commande", message);
+        Tray?.ShowError(Loc.T("Capture.Failed"), message);
+        if (!exit) return;
+        _exitCode = 2;
+        ExitApp();
     }
 
     /// <summary>

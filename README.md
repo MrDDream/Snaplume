@@ -193,13 +193,14 @@ Mouse: click play / pause · double-click full screen · <kbd>Wheel</kbd> ±10 s
 
 ### Gallery
 
-<kbd>Ctrl</kbd>+<kbd>D</kbd> add to / remove from favorites · <kbd>Del</kbd> move to the recycle bin
+<kbd>F</kbd> add to / remove from favorites · <kbd>T</kbd> tags and note · <kbd>Del</kbd> move to the recycle bin
 
 ## Command line
 
 ```text
 Snaplume.exe [--tray] [--capture region|screen|all|window|repeat|text|scrolling|qr|color|pin] [--delay N]
-             [--workspace name] [--record region|screen] [--duration N] [--exit]
+             [--region X,Y,W,H] [--output file|folder] [--format png|jpeg|webp] [--clipboard]
+             [--interval N] [--count N] [--workspace name] [--record region|screen] [--duration N] [--exit]
              [--settings] [--window] [file]
 Snaplume.exe --help | --version
 ```
@@ -209,6 +210,11 @@ Snaplume.exe --help | --version
 | `--tray` | Start quietly in the notification area. |
 | `--capture <mode>` | Capture right away: `region`, `screen`, `all` screens, active `window`, `repeat` last region, `text` (OCR), `scrolling`, `qr` code, `color` (copies the color of a pixel), `pin` (pins a region on the screen). |
 | `--delay N` | Wait N seconds before capturing. |
+| `--region X,Y,W,H` | Capture this area (desktop pixels) without selecting it. |
+| `--output file\|folder` | Save the capture to this file (replaced if it exists) or into this folder, instead of the workspace. |
+| `--format png\|jpeg\|webp` | Image format (otherwise the extension of `--output`, otherwise the settings). |
+| `--clipboard` | Copy the capture to the clipboard only, without a file. |
+| `--interval N` / `--count N` | Take a capture every N seconds / this many times. |
 | `--workspace name` | Save into this workspace (created if needed). |
 | `--record region\|screen` | Start a video recording. |
 | `--duration N` | Stop the recording after N seconds. |
@@ -217,12 +223,14 @@ Snaplume.exe --help | --version
 | `file` | Open an image in the editor or a video in the player. |
 | `--help` / `--version` | List the options / show the version, then quit. |
 
-If Snaplume is already running, the command is handed to the running instance (through a channel reserved to the current user).
+If Snaplume is already running, the command is handed to the running instance (through a channel reserved to the current user). A wrong option or an area off the screens shows an error and the exit code is 2.
 
 ```powershell
 Snaplume.exe --capture screen --exit                              # one screenshot, then quit
 Snaplume.exe --capture region --delay 5 --workspace "Bug reports" # region after 5 s, in a workspace
 Snaplume.exe --record screen --duration 30 --exit                 # 30-second screen video
+Snaplume.exe --region 0,0,1280,720 --output shots\home.png --exit  # a fixed area into a file
+Snaplume.exe --capture window --clipboard --exit                  # active window, clipboard only
 ```
 
 ## Privacy

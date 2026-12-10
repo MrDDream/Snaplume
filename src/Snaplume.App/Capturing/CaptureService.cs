@@ -23,6 +23,8 @@ public sealed class CaptureService
     private PixelRect? _seriesArea;
     /// <summary>The area of the series was no longer entirely on the screen.</summary>
     private bool _seriesAreaLost;
+    /// <summary>Where the capture of the command line goes (<c>--output</c>, <c>--format</c>, <c>--clipboard</c>).</summary>
+    private CaptureTarget? _target;
     /// <summary>A shot of an interval series after the first: no capture sound.</summary>
     private bool _seriesSilent;
     /// <summary>Cancelled by <see cref="StopThen"/>: the capture in progress ends as soon as possible.</summary>
@@ -81,6 +83,29 @@ public sealed class CaptureService
     public PixelRect? LastRegion => _lastRegion;
 
     /// <summary>
+    /// A capture of the command line: <paramref name="region"/> taken as it is (no selection), kept where
+    /// <paramref name="target"/> says. Quiet when Snaplume quits after it.
+    /// </summary>
+    /// <returns>Saved (or copied), cancelled, or an area not entirely on the screens.</returns>
+    public async Task<SeriesShot> CaptureForCommandLineAsync(CaptureKind mode, int delaySeconds, CaptureTarget? target, PixelRect? region, bool quiet)
+    {
+        _target = target;
+        _seriesArea = region;
+        _seriesAreaLost = false;
+        try
+        {
+            // Always saved without --clipboard, even with "clipboard only": a script expects a file.
+            var shot = await CaptureCoreAsync(region != null ? CaptureKind.RepeatLast : mode, delaySeconds, null, 100, quiet, forceSave: true);
+            return shot != null ? SeriesShot.Saved : _seriesAreaLost ? SeriesShot.AreaLost : SeriesShot.Cancelled;
+        }
+        finally
+        {
+            _target = null;
+            _seriesArea = null;
+        }
+    }
+
+    /// <summary>
     /// One capture of a series (<see cref="Capturing.IntervalCapture"/>): quiet and always saved. With an area, that very area
     /// (never the selection, even when it left the screen); otherwise <paramref name="mode"/>, the selection for a region.
     /// </summary>
@@ -114,7 +139,8 @@ public sealed class CaptureService
         LastCaptureFailed = false;
         try
         {
-            if (await CaptureAndSaveAsync(mode, delaySeconds, settleMs, clipboardOnly: Settings.ClipboardOnly && !quiet && !forceSave, stop) is not { } saved)
+            bool clipboardOnly = _target is { } target ? target.ClipboardOnly : Settings.ClipboardOnly && !quiet && !forceSave;
+            if (await CaptureAndSaveAsync(mode, delaySeconds, settleMs, clipboardOnly, stop) is not { } saved)
                 return null;
             PlayShutter();
             var (path, image, nothingScrolled, keep) = saved;
@@ -767,8 +793,9 @@ public sealed class CaptureService
     private Task<string> SaveToWorkspaceAsync(PixelBuffer image, PixelBuffer output, Watermark? watermark, ActiveWindowInfo? window = null)
     {
         var context = new NameContext(window?.Title ?? "", window?.App ?? "", output.Width, output.Height);
-        var folder = Workspaces.ActiveFolder;
-        var extension = Settings.ImageExtension;
+        var target = _target;
+        var folder = target?.Folder ?? Workspaces.ActiveFolder;
+        var extension = target?.Extension ?? Settings.ImageExtension;
         var template = Settings.FileNameTemplate;
         var workspace = Workspaces.DisplayName(Workspaces.ActiveName);
         var now = DateTime.Now;
@@ -776,12 +803,14 @@ public sealed class CaptureService
         return Task.Run(() =>
         {
             Directory.CreateDirectory(folder);
-            // Named in the background: {counter} reads the folder.
-            var baseName = FileNameTemplate.Format(template, now, workspace, folder, context);
-            var path = FileOps.UniquePath(folder, baseName, extension);
+            // A file named on the command line is replaced; otherwise named in the background ({counter} reads the folder).
+            var path = target?.FileName is { } named
+                ? Path.Combine(folder, named + extension)
+                : FileOps.UniquePath(folder, FileNameTemplate.Format(template, now, workspace, folder, context), extension);
             EditorDocument.SaveCapture(path, image, output, watermark, quality, webpQuality);
-            // Made by Snaplume: the automatic cleanup may take it one day, never a picture the user put here.
-            SidecarFiles.MarkCaptured(path);
+            // Made by Snaplume: the automatic cleanup may take it one day, never a picture the user put here. A place
+            // chosen on the command line is the script's: nothing is added there.
+            if (target?.Folder == null) SidecarFiles.MarkCaptured(path);
             return path;
         });
     }

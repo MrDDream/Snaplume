@@ -146,28 +146,13 @@ public partial class SettingsWindow : Window
         _ = LoadWebcamsAsync(settings.VideoWebcamDevice);
         LoadVideoFormat(settings);
 
-        RegionHotkey.Hotkey = Parse(settings.HotkeyRegion);
-        ScreenHotkey.Hotkey = Parse(settings.HotkeyScreen);
-        WindowHotkey.Hotkey = Parse(settings.HotkeyWindow);
-        RepeatHotkey.Hotkey = Parse(settings.HotkeyRepeat);
-        DelayedHotkey.Hotkey = Parse(settings.HotkeyDelayed);
-        VideoHotkey.Hotkey = Parse(settings.HotkeyVideo);
-        TextHotkey.Hotkey = Parse(settings.HotkeyText);
-        QrHotkey.Hotkey = Parse(settings.HotkeyQr);
-        ColorHotkey.Hotkey = Parse(settings.HotkeyColorPicker);
-        PinHotkey.Hotkey = Parse(settings.HotkeyPin);
-        IntervalHotkey.Hotkey = Parse(settings.HotkeyInterval);
-        EditLastHotkey.Hotkey = Parse(settings.HotkeyEditLast);
-        CopyLastHotkey.Hotkey = Parse(settings.HotkeyCopyLast);
-        OpenClipboardHotkey.Hotkey = Parse(settings.HotkeyOpenClipboard);
+        LoadHotkeys(settings);
+        InitHotkeyRows();
         // The notation itself, the same in every language: what is copied.
         var colorFormats = Enum.GetValues<ColorFormat>()
             .Select(f => new ChoiceItem(ColorFormats.Id(f), ColorFormats.Format(Color.FromRgb(0x29, 0xB6, 0xF6), f))).ToList();
         ColorFormatBox.ItemsSource = colorFormats;
         ColorFormatBox.SelectedItem = colorFormats.First(c => Equals(c.Value, ColorFormats.Id(ColorFormats.FromId(settings.ColorPickerFormat))));
-        ScrollingHotkey.Hotkey = Parse(settings.HotkeyScrolling);
-        PauseHotkey.Hotkey = Parse(settings.HotkeyPauseRecording);
-        QuickPanelHotkey.Hotkey = Parse(settings.HotkeyQuickPanel);
         SnippingCheck.IsChecked = settings.ReplaceSnippingShortcut;
 
         VersionText.Text = Loc.T("Settings.About.Version", AppVersion);
@@ -263,8 +248,10 @@ public partial class SettingsWindow : Window
     /// <summary>The shortcut boxes of the page, in its order.</summary>
     private HotkeyBox[] HotkeyBoxes() =>
     [
-        RegionHotkey, ScreenHotkey, WindowHotkey, RepeatHotkey, DelayedHotkey, VideoHotkey, TextHotkey,
-        QrHotkey, ColorHotkey, PinHotkey, IntervalHotkey, EditLastHotkey, CopyLastHotkey, OpenClipboardHotkey, ScrollingHotkey, PauseHotkey, QuickPanelHotkey,
+        RegionHotkey, ScreenHotkey, WindowHotkey, RepeatHotkey, DelayedHotkey, ScrollingHotkey, IntervalHotkey,
+        VideoHotkey, PauseHotkey,
+        TextHotkey, QrHotkey, ColorHotkey, PinHotkey, OpenClipboardHotkey, QuickPanelHotkey,
+        EditLastHotkey, CopyLastHotkey,
     ];
 
     /// <summary>The action of a shortcut box: the title of its row.</summary>
