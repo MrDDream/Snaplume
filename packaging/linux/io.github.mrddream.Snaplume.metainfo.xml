@@ -88,6 +88,12 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.5.0" date="2026-12-10">
+      <description>
+        <p>Multiple selection, alignment guides, copy and paste of the style, curved arrows, speech bubbles and personal stamps in the editor; watermark, showcase backdrop, image adjustments, trim edges and crop ratios; interval captures, clipboard-only captures, custom ratios and new file name tokens; cut passages, speed and keys on screen for videos; tags, notes, text search, combine, convert and a safe clean-up in the gallery; Copy as and Open with; and new command-line options.</p>
+        <p xml:lang="fr">Sélection multiple, repères d'alignement, copier-coller du style, flèches courbes, bulles et tampons personnels dans l'éditeur ; filigrane, fond de présentation, réglages de l'image, rognage des bords et ratios de recadrage ; captures à intervalle, captures dans le presse-papiers seul, ratios personnels et nouveaux jetons de nom ; passages coupés, vitesse et touches à l'écran pour les vidéos ; étiquettes, notes, recherche dans le texte, combiner, convertir et nettoyage sûr dans la galerie ; Copier comme et Ouvrir avec ; et nouvelles options de ligne de commande.</p>
+      </description>
+    </release>
     <release version="1.4.0" date="2026-12-09">
       <description>
         <p>Pin captures on the screen, a screen color picker, fixed ratio and size for the selected area, a notification with buttons after a capture, sensitive data found and hidden in the editor, blur and solid boxes, opacity and text style for annotations, favorites and filters in the gallery, a microphone meter while recording, and a backup of the settings.</p>

@@ -60,7 +60,7 @@
         <a class="btn btn-primary" href="#download" data-hero-download data-label-windows="Télécharger pour Windows" data-label-deb="Télécharger pour Linux (.deb)" data-label-rpm="Télécharger pour Linux (.rpm)"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger gratuitement</a>
         <a class="btn btn-ghost" href="https://github.com/MrDDream/Snaplume"><svg aria-hidden="true"><use href="#i-github"/></svg>Voir sur GitHub</a>
       </div>
-      <a class="hero-new" href="https://github.com/MrDDream/Snaplume/releases/latest"><strong>Nouveau dans la 1.4</strong> Captures épinglées, pipette de couleur, masquage des données sensibles, favoris et plus</a>
+      <a class="hero-new" href="https://github.com/MrDDream/Snaplume/releases/latest"><strong>Nouveau dans la 1.5</strong> Sélection multiple, filigrane, coupes vidéo, touches à l'écran, étiquettes et plus</a>
       <p class="hero-meta"><span>Windows 10 (2004+) et 11, x64</span><span>Linux, x64 et ARM64</span><span>Licence MIT</span></p>
       <div class="hero-shot">
         <img src="../assets/hero.svg" width="1400" height="820" alt="L'éditeur de Snaplume avec une capture annotée d'une flèche, d'étapes numérotées, d'un surligneur, d'une adresse e-mail pixelisée et d'un tampon APPROVED, et devant lui le panneau sombre « Mes captures »">
@@ -137,9 +137,11 @@
           <ul>
             <li>Détection des zones, fenêtres et éléments, avec loupe</li>
             <li>Écran entier, tous les écrans, fenêtre active, dernière zone</li>
-            <li>Retardateur pour les menus et info-bulles</li>
+            <li>Retardateur pour les menus et info-bulles, et captures à intervalle (toutes les N secondes)</li>
             <li>Capture défilante avec assemblage automatique</li>
-            <li>Noms de fichiers selon un modèle : date, heure, numéro, espace de travail</li>
+            <li>Ratios et tailles fixes, y compris vos propres ratios</li>
+            <li>Noms de fichiers selon un modèle : date, heure, numéro, espace de travail, fenêtre, programme</li>
+            <li>Captures dans le presse-papiers seul, avec un son de capture optionnel</li>
             <li>Option : <kbd>Win</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd> ouvre Snaplume au lieu de l'Outil Capture</li>
           </ul>
         </article>
@@ -148,7 +150,7 @@
           <h3>Texte et codes</h3>
           <ul>
             <li>Capture de texte (OCR) directement dans le presse-papiers</li>
-            <li>Lecture du texte de n'importe quelle capture</li>
+            <li>Lecture du texte de n'importe quelle capture, et recherche dans la galerie par ce texte</li>
             <li>Lecture de QR codes et de codes-barres</li>
             <li>Moteur OCR de Windows, ou Tesseract sous Linux, entièrement hors ligne</li>
           </ul>
@@ -158,12 +160,14 @@
           <h3>Éditeur</h3>
           <ul>
             <li>Flèches, lignes, formes, crayon, texte, numéros d'étapes</li>
-            <li>54 tampons vectoriels, surligneur, pixelisation, projecteur, loupe</li>
+            <li>Flèches courbes, bulles, 54 tampons vectoriels et les vôtres, surligneur, pixelisation, flou, projecteur, loupe</li>
+            <li>Sélection multiple, repères d'alignement, aligner et répartir, copier-coller du style</li>
             <li>Insertion d'images : coller, ouvrir, glisser-déposer ou capturer</li>
             <li>Bordures en un clic : contour, cadre, ombre, coins arrondis, bords déchirés, avec coins transparents</li>
-            <li>Recadrage, redimensionnement, rotation et miroir, styles par outil, annuler / rétablir</li>
+            <li>Recadrage avec ratio, rognage des bords, redimensionnement, rotation et miroir, fond de présentation, luminosité et contraste</li>
+            <li>Filigrane texte ou image, styles par outil, annuler / rétablir</li>
             <li>Annotations toujours modifiables : dupliquer, copier, coller, mettre au premier plan</li>
-            <li>PNG, JPEG, WebP, BMP, impression, e-mail</li>
+            <li>PNG, JPEG, WebP, BMP, impression, e-mail, glisser vers une application, copier en Markdown ou HTML, ouvrir avec vos éditeurs</li>
           </ul>
         </article>
         <article class="card">
@@ -174,7 +178,8 @@
             <li>Barre d'options avant l'enregistrement : micro, son de l'ordinateur, webcam, zoom sur les clics, taille de la zone</li>
             <li>MP4 H.264 ou H.265, AV1, WebM, avec une qualité ou une taille maximale</li>
             <li>Export / compression en H.265, AV1, WebM ou WebP animé sous une taille donnée, comme les 10 Mo de Discord</li>
-            <li>Lecteur intégré : découpe, export GIF et image</li>
+            <li>Touches à l'écran pendant l'enregistrement (raccourcis seuls par défaut)</li>
+            <li>Lecteur intégré : découpe, passages coupés, export GIF et image, sans le son ou à une autre vitesse</li>
             <li>Module ffmpeg optionnel pour les formats web, téléchargé à la demande</li>
           </ul>
         </article>
@@ -183,10 +188,11 @@
           <h3>Organiser et partager</h3>
           <ul>
             <li>Panneau « Mes captures » avec les espaces de travail dans un volet latéral</li>
-            <li>Recherche des captures par nom, tri par date, nom ou taille</li>
+            <li>Recherche des captures par nom, étiquettes, notes ou texte ; filtre par favori ou étiquette ; tri par date, nom ou taille</li>
             <li>Espaces de travail dans n'importe quel dossier : autre disque, projet, partage réseau</li>
             <li>Glissez les captures dans un mail, une messagerie, un document</li>
-            <li>Générateur de documents : PDF, Word (DOCX), HTML</li>
+            <li>Générateur de documents : PDF, Word (DOCX), HTML, Markdown</li>
+            <li>Combiner, convertir, et nettoyer sans risque les vieilles captures</li>
             <li>Impression ou envoi par e-mail d'une sélection</li>
           </ul>
         </article>
@@ -196,7 +202,7 @@
           <ul>
             <li>Windows et Linux (X11 ou Wayland)</li>
             <li>6 langues, dont l'arabe (de droite à gauche)</li>
-            <li>Thème clair, sombre ou automatique</li>
+            <li>Thème clair, sombre ou automatique, et contraste élevé</li>
             <li>Installeur, portable, MSI, .deb ou .rpm ; raccourcis configurables</li>
             <li>Mises à jour depuis l'application, vérifiées par SHA-256</li>
             <li>Ligne de commande scriptable (<code>--help</code> liste toutes les options)</li>
@@ -271,12 +277,12 @@
         <div class="dl-main">
           <div>
             <h3>Snaplume pour Windows</h3>
-            <p class="dl-meta">Version <span data-version>1.4.0</span> · Windows 10 (2004 ou ultérieure) ou 11, 64 bits</p>
+            <p class="dl-meta">Version <span data-version>1.5.0</span> · Windows 10 (2004 ou ultérieure) ou 11, 64 bits</p>
           </div>
-          <a class="btn btn-primary btn-big" data-asset="Snaplume-Setup-{v}.exe" href="https://github.com/MrDDream/Snaplume/releases/download/v1.4.0/Snaplume-Setup-1.4.0.exe"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger pour Windows</a>
+          <a class="btn btn-primary btn-big" data-asset="Snaplume-Setup-{v}.exe" href="https://github.com/MrDDream/Snaplume/releases/download/v1.5.0/Snaplume-Setup-1.5.0.exe"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger pour Windows</a>
         </div>
         <ol class="steps">
-          <li><strong>Ouvrez le fichier téléchargé</strong> <code data-asset-name="Snaplume-Setup-{v}.exe">Snaplume-Setup-1.4.0.exe</code>, en général dans votre dossier Téléchargements.</li>
+          <li><strong>Ouvrez le fichier téléchargé</strong> <code data-asset-name="Snaplume-Setup-{v}.exe">Snaplume-Setup-1.5.0.exe</code>, en général dans votre dossier Téléchargements.</li>
           <li><strong>« Windows a protégé votre ordinateur » ?</strong> Cliquez sur <em>Informations complémentaires</em>, puis sur <em>Exécuter quand même</em>. Snaplume est sûr, il n'est simplement pas encore signé.</li>
           <li><strong>Suivez l'installation.</strong> Choisissez <em>Installer uniquement pour moi</em> (sans droits administrateur), puis <em>Suivant</em> et <em>Installer</em>. Snaplume démarre dans la zone de notification : appuyez sur <kbd>Impr. écran</kbd> pour votre première capture.</li>
         </ol>
@@ -286,13 +292,13 @@
         <div class="dl-main">
           <div>
             <h3>Snaplume pour Ubuntu, Debian, Mint…</h3>
-            <p class="dl-meta">Version <span data-version>1.4.0</span> · paquet <code>.deb</code>, <span data-arch-label>x64</span></p>
+            <p class="dl-meta">Version <span data-version>1.5.0</span> · paquet <code>.deb</code>, <span data-arch-label>x64</span></p>
           </div>
-          <a class="btn btn-primary btn-big" data-asset="snaplume_{v}-1_amd64.deb" data-asset-arm="snaplume_{v}-1_arm64.deb" href="https://github.com/MrDDream/Snaplume/releases/download/v1.4.0/snaplume_1.4.0-1_amd64.deb"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger le .deb</a>
+          <a class="btn btn-primary btn-big" data-asset="snaplume_{v}-1_amd64.deb" data-asset-arm="snaplume_{v}-1_arm64.deb" href="https://github.com/MrDDream/Snaplume/releases/download/v1.5.0/snaplume_1.5.0-1_amd64.deb"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger le .deb</a>
         </div>
         <ol class="steps">
           <li><strong>Double-cliquez sur le fichier téléchargé</strong> pour l'ouvrir dans votre logithèque, puis cliquez sur <em>Installer</em>.</li>
-          <li>Ou dans un terminal, depuis votre dossier Téléchargements : <code data-asset-cmd="sudo apt install ./snaplume_{v}-1_amd64.deb">sudo apt install ./snaplume_1.4.0-1_amd64.deb</code></li>
+          <li>Ou dans un terminal, depuis votre dossier Téléchargements : <code data-asset-cmd="sudo apt install ./snaplume_{v}-1_amd64.deb">sudo apt install ./snaplume_1.5.0-1_amd64.deb</code></li>
           <li><strong>Lancez Snaplume</strong> depuis le menu des applications, puis appuyez sur <kbd>Impr. écran</kbd>.</li>
         </ol>
       </div>
@@ -301,13 +307,13 @@
         <div class="dl-main">
           <div>
             <h3>Snaplume pour Fedora, openSUSE…</h3>
-            <p class="dl-meta">Version <span data-version>1.4.0</span> · paquet <code>.rpm</code>, <span data-arch-label>x64</span></p>
+            <p class="dl-meta">Version <span data-version>1.5.0</span> · paquet <code>.rpm</code>, <span data-arch-label>x64</span></p>
           </div>
-          <a class="btn btn-primary btn-big" data-asset="snaplume-{v}-1.x86_64.rpm" data-asset-arm="snaplume-{v}-1.aarch64.rpm" href="https://github.com/MrDDream/Snaplume/releases/download/v1.4.0/snaplume-1.4.0-1.x86_64.rpm"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger le .rpm</a>
+          <a class="btn btn-primary btn-big" data-asset="snaplume-{v}-1.x86_64.rpm" data-asset-arm="snaplume-{v}-1.aarch64.rpm" href="https://github.com/MrDDream/Snaplume/releases/download/v1.5.0/snaplume-1.5.0-1.x86_64.rpm"><svg aria-hidden="true"><use href="#i-download"/></svg>Télécharger le .rpm</a>
         </div>
         <ol class="steps">
           <li><strong>Double-cliquez sur le fichier téléchargé</strong> pour l'ouvrir dans votre logithèque, puis cliquez sur <em>Installer</em>.</li>
-          <li>Ou dans un terminal, depuis votre dossier Téléchargements : <code data-asset-cmd="sudo dnf install ./snaplume-{v}-1.x86_64.rpm">sudo dnf install ./snaplume-1.4.0-1.x86_64.rpm</code></li>
+          <li>Ou dans un terminal, depuis votre dossier Téléchargements : <code data-asset-cmd="sudo dnf install ./snaplume-{v}-1.x86_64.rpm">sudo dnf install ./snaplume-1.5.0-1.x86_64.rpm</code></li>
           <li><strong>Lancez Snaplume</strong> depuis le menu des applications, puis appuyez sur <kbd>Impr. écran</kbd>.</li>
         </ol>
       </div>
@@ -320,11 +326,11 @@
           <table>
             <thead><tr><th scope="col">Fichier</th><th scope="col">Pour</th></tr></thead>
             <tbody>
-              <tr><td><a data-asset="Snaplume-{v}-portable.zip" href="https://github.com/MrDDream/Snaplume/releases/download/v1.4.0/Snaplume-1.4.0-portable.zip">Zip portable pour Windows</a></td><td>Sans installation : décompressez n'importe où, même sur une clé USB, et lancez <code>Snaplume.exe</code>. Les paramètres restent dans le dossier.</td></tr>
-              <tr><td><a data-asset="Snaplume-{v}-x64.msi" href="https://github.com/MrDDream/Snaplume/releases/download/v1.4.0/Snaplume-1.4.0-x64.msi">Paquet MSI pour Windows</a></td><td>Services informatiques : installation pour tous les utilisateurs par Intune, stratégie de groupe ou <code>msiexec /qn</code>. Droits administrateur requis.</td></tr>
-              <tr><td><a data-asset="snaplume_{v}-1_arm64.deb" href="https://github.com/MrDDream/Snaplume/releases/download/v1.4.0/snaplume_1.4.0-1_arm64.deb">.deb pour ARM64</a></td><td>Ubuntu, Debian ou Raspberry Pi OS sur un ordinateur ARM 64 bits.</td></tr>
-              <tr><td><a data-asset="snaplume-{v}-1.aarch64.rpm" href="https://github.com/MrDDream/Snaplume/releases/download/v1.4.0/snaplume-1.4.0-1.aarch64.rpm">.rpm pour ARM64</a></td><td>Fedora ou openSUSE sur un ordinateur ARM 64 bits.</td></tr>
-              <tr><td><a data-asset="SHA256SUMS.txt" href="https://github.com/MrDDream/Snaplume/releases/download/v1.4.0/SHA256SUMS.txt">SHA256SUMS.txt</a> · <a data-asset="SHA256SUMS-linux.txt" href="https://github.com/MrDDream/Snaplume/releases/download/v1.4.0/SHA256SUMS-linux.txt">SHA256SUMS-linux.txt</a></td><td>Pour vérifier un téléchargement : <code>Get-FileHash</code> dans PowerShell, <code>sha256sum -c</code> sous Linux.</td></tr>
+              <tr><td><a data-asset="Snaplume-{v}-portable.zip" href="https://github.com/MrDDream/Snaplume/releases/download/v1.5.0/Snaplume-1.5.0-portable.zip">Zip portable pour Windows</a></td><td>Sans installation : décompressez n'importe où, même sur une clé USB, et lancez <code>Snaplume.exe</code>. Les paramètres restent dans le dossier.</td></tr>
+              <tr><td><a data-asset="Snaplume-{v}-x64.msi" href="https://github.com/MrDDream/Snaplume/releases/download/v1.5.0/Snaplume-1.5.0-x64.msi">Paquet MSI pour Windows</a></td><td>Services informatiques : installation pour tous les utilisateurs par Intune, stratégie de groupe ou <code>msiexec /qn</code>. Droits administrateur requis.</td></tr>
+              <tr><td><a data-asset="snaplume_{v}-1_arm64.deb" href="https://github.com/MrDDream/Snaplume/releases/download/v1.5.0/snaplume_1.5.0-1_arm64.deb">.deb pour ARM64</a></td><td>Ubuntu, Debian ou Raspberry Pi OS sur un ordinateur ARM 64 bits.</td></tr>
+              <tr><td><a data-asset="snaplume-{v}-1.aarch64.rpm" href="https://github.com/MrDDream/Snaplume/releases/download/v1.5.0/snaplume-1.5.0-1.aarch64.rpm">.rpm pour ARM64</a></td><td>Fedora ou openSUSE sur un ordinateur ARM 64 bits.</td></tr>
+              <tr><td><a data-asset="SHA256SUMS.txt" href="https://github.com/MrDDream/Snaplume/releases/download/v1.5.0/SHA256SUMS.txt">SHA256SUMS.txt</a> · <a data-asset="SHA256SUMS-linux.txt" href="https://github.com/MrDDream/Snaplume/releases/download/v1.5.0/SHA256SUMS-linux.txt">SHA256SUMS-linux.txt</a></td><td>Pour vérifier un téléchargement : <code>Get-FileHash</code> dans PowerShell, <code>sha256sum -c</code> sous Linux.</td></tr>
             </tbody>
           </table>
         </div>
@@ -351,7 +357,7 @@
             <tr><td>Zone avec retardateur</td><td><kbd>Ctrl</kbd> + <kbd>Maj</kbd> + <kbd>Impr. écran</kbd></td></tr>
             <tr><td>Démarrer / arrêter une vidéo</td><td><kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Impr. écran</kbd></td></tr>
             <tr><td>Zone, à la place de l'Outil Capture (Windows, option dans Paramètres › Raccourcis clavier)</td><td><kbd>Win</kbd> + <kbd>Maj</kbd> + <kbd>S</kbd></td></tr>
-            <tr><td>Capturer du texte, lire un QR code, capture défilante, pause / reprise d'une vidéo, afficher / masquer Mes captures</td><td>Au choix, dans Paramètres › Raccourcis clavier</td></tr>
+            <tr><td>Capturer du texte, lire un QR code, capture défilante, captures à intervalle, modifier ou copier la dernière capture, pause / reprise d'une vidéo, afficher / masquer Mes captures</td><td>Au choix, dans Paramètres › Raccourcis clavier</td></tr>
           </tbody>
         </table>
       </div>
@@ -360,6 +366,8 @@ Snaplume.exe --capture screen --exit
 Snaplume.exe --capture region --delay 5 --workspace "Projet client"
 Snaplume.exe --capture scrolling
 Snaplume.exe --record screen --duration 30 --exit
+Snaplume.exe --region 0,0,1280,720 --output captures\accueil.png --exit
+Snaplume.exe --capture window --clipboard --exit
 Snaplume.exe --help</code></pre>
     </div>
   </section>
