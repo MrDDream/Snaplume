@@ -224,7 +224,7 @@
   "Editor.Hint.Rectangle": "Glissez pour tracer · Maj : carré",
   "Editor.Hint.Ellipse": "Glissez pour tracer · Maj : cercle",
   "Editor.Hint.Pen": "Dessinez à main levée",
-  "Editor.Hint.Text": "Cliquez pour écrire · Ctrl+Entrée ou Échap pour valider",
+  "Editor.Hint.Text": "Cliquez pour écrire · Ctrl+Entrée pour valider, Échap pour annuler",
   "Editor.Hint.Step": "Chaque clic ajoute le numéro suivant",
   "Editor.Hint.Stamp": "Choisissez un tampon puis cliquez sur l'image pour le poser",
   "Editor.Hint.Highlight": "Glissez sur la zone à mettre en évidence",
@@ -1200,7 +1200,7 @@
   "Gallery.Size.Medium": "Moyennes",
   "Gallery.Size.Large": "Grandes",
   "Gallery.NoFavorite": "Aucune capture favorite",
-  "Gallery.NoFavoriteHint": "Ctrl+D ajoute la capture sélectionnée aux favoris (aussi dans le menu du clic droit).",
+  "Gallery.NoFavoriteHint": "F ajoute la capture sélectionnée aux favoris (aussi dans le menu du clic droit).",
   "Gallery.NoMatchFilterHint": "Choisissez « Tout » pour afficher toutes les captures.",
   "Settings.Video.ShowCursor": "Afficher le pointeur de la souris",
   "Settings.Video.ShowCursorDescription": "Le pointeur apparaît dans les enregistrements.",
@@ -1371,5 +1371,11 @@
   "Editor.A11y.Image": "Image en cours de modification, {0} × {1} pixels, {2} annotations. Tab les sélectionne, F6 passe aux barres d'outils.",
   "Editor.A11y.Selected": "{0}, annotation {1} sur {2}",
   "Settings.Capture.Sound": "Son de capture",
-  "Settings.Capture.SoundDescription": "Un court bruit d'obturateur quand une capture est enregistrée ou copiée (une seule fois pour une série à intervalle)"
+  "Settings.Capture.SoundDescription": "Un court bruit d'obturateur quand une capture est enregistrée ou copiée (une seule fois pour une série à intervalle)",
+  "Gallery.Summary.Video.One": "{0} vidéo",
+  "Gallery.Summary.Video.Many": "{0} vidéos",
+  "Gallery.Summary.Both": "{0}, {1}",
+  "Cli.Error.MissingValue": "{0} demande une valeur.",
+  "Cli.Error.UnknownMode": "« {0} » n'est pas un mode de {1}. Modes : {2}.",
+  "Cli.Error.SeeHelp": "Voir snaplume --help."
 }

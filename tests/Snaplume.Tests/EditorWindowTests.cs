@@ -255,6 +255,51 @@ public class EditorWindowTests
     }
 
     [AvaloniaFact]
+    public void Esc_gives_up_the_text_typed_and_Ctrl_Enter_keeps_it()
+    {
+        var (window, canvas, folder) = Open();
+        using (folder)
+        {
+            var document = canvas.Document!;
+            var begin = typeof(EditorWindow).GetMethod("BeginTextEdit", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            var layer = window.FindControl<Canvas>("TextLayer")!;
+            TextBox Type(TextAnnotation text, bool isNew, string typed)
+            {
+                begin.Invoke(window, new object[] { text, isNew });
+                Dispatcher.UIThread.RunJobs();
+                var box = Assert.IsType<TextBox>(Assert.Single(layer.Children));
+                box.Text = typed;
+                box.Focus();
+                return box;
+            }
+
+            // An existing text edited, then Esc: as it was.
+            var hello = new TextAnnotation { Position = new(20, 20), Text = "Hello" };
+            document.Annotations.Add(hello);
+            Type(hello, false, "Changed");
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Empty(layer.Children);
+            Assert.Equal("Hello", Assert.IsType<TextAnnotation>(Assert.Single(document.Annotations)).Text);
+            Assert.False(document.CanUndo);
+
+            // A new text, then Esc: nothing added.
+            Type(new TextAnnotation { Position = new(60, 60) }, true, "New");
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Single(document.Annotations);
+
+            // Ctrl+Enter keeps it.
+            Type(new TextAnnotation { Position = new(60, 60) }, true, "Kept");
+            window.KeyPress(Key.Enter, RawInputModifiers.Control, PhysicalKey.Enter, null);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(2, document.Annotations.Count);
+            Assert.Equal("Kept", ((TextAnnotation)document.Annotations[1]).Text);
+            ForceClose(window);
+        }
+    }
+
+    [AvaloniaFact]
     public void Closing_with_changes_asks_first_and_closes_after_the_answer()
     {
         var (window, canvas, folder) = Open();
@@ -297,14 +342,22 @@ public class EditorWindowTests
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             Assert.Equal(EditorTool.Select, canvas.Tool);
 
-            // A text typed in the editing box becomes an annotation when Escape ends the edit.
+            // A text typed in the editing box: Escape gives it up, clicking elsewhere keeps it.
             window.KeyPress(Key.T, RawInputModifiers.None, PhysicalKey.T, "t");
             window.MouseDown(OnWindow(window, canvas, 40, 40), MouseButton.Left);
             window.MouseUp(OnWindow(window, canvas, 40, 40), MouseButton.Left);
             Dispatcher.UIThread.RunJobs();
-            window.KeyTextInput("Bonjour");
+            window.KeyTextInput("Oublié");
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
-            var text = Assert.IsType<TextAnnotation>(Assert.Single(canvas.Document!.Annotations));
+            Assert.Empty(canvas.Document!.Annotations);
+            window.MouseDown(OnWindow(window, canvas, 40, 40), MouseButton.Left);
+            window.MouseUp(OnWindow(window, canvas, 40, 40), MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            window.KeyTextInput("Bonjour");
+            window.MouseDown(OnWindow(window, canvas, 300, 220), MouseButton.Left);
+            window.MouseUp(OnWindow(window, canvas, 300, 220), MouseButton.Left);
+            Dispatcher.UIThread.RunJobs();
+            var text = Assert.IsType<TextAnnotation>(Assert.Single(canvas.Document!.Annotations, a => a is TextAnnotation { Text.Length: > 0 }));
             Assert.Equal("Bonjour", text.Text);
 
             // Ctrl+Enter also ends the edit (the text box would take it as a new line).

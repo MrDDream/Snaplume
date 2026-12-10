@@ -73,7 +73,7 @@
                     <MenuItem Name="ReadTextMenu" Header="{l:T Ocr.ReadText}" Click="OnReadText" />
                     <MenuItem Name="ReadQrMenu" Header="{l:T Gallery.Menu.ReadQr}" Click="OnReadQr" />
                     <MenuItem Name="PinMenu" Header="{l:T Gallery.Menu.Pin}" Click="OnPin" />
-                    <MenuItem Name="FavoriteMenu" Header="{l:T Gallery.Menu.Favorite}" Click="OnToggleFavorite" InputGesture="Ctrl+D" />
+                    <MenuItem Name="FavoriteMenu" Header="{l:T Gallery.Menu.Favorite}" Click="OnToggleFavorite" InputGesture="F" />
                     <Separator />
                     <!-- Sharing: images only for documents and printing, videos too for e-mail -->
                     <MenuItem Name="CreateDocumentMenu" Header="{l:T Gallery.Menu.CreateDocument}" Click="OnCreateDocument" />

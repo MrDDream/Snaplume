@@ -1,12 +1,13 @@
 using Avalonia.Headless.XUnit;
 using Avalonia.Media;
+using Snaplume.Core;
 using Snaplume.Imaging;
 using Snaplume.Ui;
 using static Snaplume.Tests.TestImages;
 
 namespace Snaplume.Tests;
 
-/// <summary>High contrast colors where two roles share a color, and the dates of a capture saved again.</summary>
+/// <summary>High contrast colors where two roles share a color, the dates of a capture saved again, the words of Linux.</summary>
 [Collection(ApplicationState.Name)]
 public class ContrastAndDatesTests
 {
@@ -33,5 +34,28 @@ public class ContrastAndDatesTests
         File.SetLastWriteTimeUtc(path, old);
         ImageIO.Save(Solid(10, 10, Colors.Black), path);
         Assert.True(File.GetLastWriteTimeUtc(path) > DateTime.UtcNow.AddMinutes(-5));
+    }
+
+    [Fact]
+    public void Linux_words_are_used_under_Linux_only_where_the_language_has_them()
+    {
+        var saved = (Loc.Code, Loc.UseLinuxTerms);
+        try
+        {
+            Loc.Initialize("en");
+            Loc.UseLinuxTerms = true;
+            Assert.Equal("Move to Trash", Loc.T("Gallery.Menu.Delete"));
+            Loc.UseLinuxTerms = false;
+            Assert.Equal("Move to Recycle Bin", Loc.T("Gallery.Menu.Delete"));
+            // French says "corbeille" everywhere: no variant, and never the English one.
+            Loc.Initialize("fr");
+            Loc.UseLinuxTerms = true;
+            Assert.Equal("Mettre à la corbeille", Loc.T("Gallery.Menu.Delete"));
+        }
+        finally
+        {
+            Loc.Initialize(saved.Code);
+            Loc.UseLinuxTerms = saved.UseLinuxTerms;
+        }
     }
 }

@@ -224,7 +224,7 @@
   "Editor.Hint.Rectangle": "Zum Zeichnen ziehen · Umschalt: Quadrat",
   "Editor.Hint.Ellipse": "Zum Zeichnen ziehen · Umschalt: Kreis",
   "Editor.Hint.Pen": "Freihand zeichnen",
-  "Editor.Hint.Text": "Zum Schreiben klicken · Strg+Eingabe oder Esc zum Bestätigen",
+  "Editor.Hint.Text": "Zum Schreiben klicken · Strg+Eingabe zum Bestätigen, Esc zum Abbrechen",
   "Editor.Hint.Step": "Jeder Klick fügt die nächste Nummer hinzu",
   "Editor.Hint.Stamp": "Wählen Sie einen Stempel und klicken Sie dann auf das Bild, um ihn zu platzieren",
   "Editor.Hint.Highlight": "Über den hervorzuhebenden Bereich ziehen",
@@ -1200,7 +1200,7 @@
   "Gallery.Size.Medium": "Mittel",
   "Gallery.Size.Large": "Groß",
   "Gallery.NoFavorite": "Keine Favoriten",
-  "Gallery.NoFavoriteHint": "Strg+D fügt die ausgewählte Aufnahme zu den Favoriten hinzu (auch im Kontextmenü).",
+  "Gallery.NoFavoriteHint": "F fügt die ausgewählte Aufnahme zu den Favoriten hinzu (auch im Kontextmenü).",
   "Gallery.NoMatchFilterHint": "Wählen Sie „Alle“, um alle Aufnahmen anzuzeigen.",
   "Settings.Video.ShowCursor": "Mauszeiger anzeigen",
   "Settings.Video.ShowCursorDescription": "Der Zeiger erscheint in den Aufnahmen.",
@@ -1371,5 +1371,11 @@
   "Editor.A11y.Image": "Bearbeitetes Bild, {0} × {1} Pixel, {2} Anmerkungen. Tab wählt sie aus, F6 wechselt zu den Symbolleisten.",
   "Editor.A11y.Selected": "{0}, Anmerkung {1} von {2}",
   "Settings.Capture.Sound": "Aufnahmeton",
-  "Settings.Capture.SoundDescription": "Ein kurzes Auslösergeräusch, wenn eine Aufnahme gespeichert oder kopiert wird (einmal pro Intervallserie)"
+  "Settings.Capture.SoundDescription": "Ein kurzes Auslösergeräusch, wenn eine Aufnahme gespeichert oder kopiert wird (einmal pro Intervallserie)",
+  "Gallery.Summary.Video.One": "{0} Video",
+  "Gallery.Summary.Video.Many": "{0} Videos",
+  "Gallery.Summary.Both": "{0}, {1}",
+  "Cli.Error.MissingValue": "{0} benötigt einen Wert.",
+  "Cli.Error.UnknownMode": "„{0}“ ist kein Modus von {1}. Modi: {2}.",
+  "Cli.Error.SeeHelp": "Siehe snaplume --help."
 }

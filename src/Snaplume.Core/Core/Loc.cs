@@ -80,10 +80,24 @@ public static class Loc
         }
     }
 
-    public static string T(string key) =>
-        _strings.TryGetValue(key, out var text) || _english.TryGetValue(key, out text) || _french.TryGetValue(key, out text)
+    /// <summary>
+    /// Words of the system: a text may have a "&lt;key&gt;.Linux" variant ("Trash" rather than "Recycle Bin"), used under
+    /// Linux when the active language has one; a language that says the same everywhere has none.
+    /// </summary>
+    public static bool UseLinuxTerms { get; set; } = OperatingSystem.IsLinux();
+
+    /// <summary>The ending of the variants of <see cref="UseLinuxTerms"/>.</summary>
+    public const string LinuxSuffix = ".Linux";
+
+    public static string T(string key)
+    {
+        if (UseLinuxTerms && (_strings.TryGetValue(key + LinuxSuffix, out var variant)
+                              || (!_strings.ContainsKey(key) && _english.TryGetValue(key + LinuxSuffix, out variant))))
+            return variant;
+        return _strings.TryGetValue(key, out var text) || _english.TryGetValue(key, out text) || _french.TryGetValue(key, out text)
             ? text
             : key;
+    }
 
     /// <summary>Text with {0}, {1}... placeholders filled in. A malformed translation is shown as is.</summary>
     public static string T(string key, params object?[] args)

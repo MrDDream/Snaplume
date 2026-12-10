@@ -107,6 +107,29 @@ public sealed record CommandLine(bool Tray, CaptureKind? Capture, int DelaySecon
         return new CommandLine(tray, capture, delay, exit, editPath, record, duration, settings, text, workspace, window, qr, color, pin, interval, count);
     }
 
+    private static readonly string[] CaptureModes =
+        ["region", "screen", "all", "window", "repeat", "scrolling", "scroll", "text", "qr", "color", "colour", "pin"];
+
+    private static readonly string[] RecordModes = ["region", "screen"];
+
+    /// <summary>
+    /// What is wrong with the command line, in the active language: an unknown --capture or --record mode; null when it
+    /// can be run. Checked before starting (exit code 2), rather than doing something else than asked.
+    /// </summary>
+    public static string? Error(string[] args)
+    {
+        for (int i = 0; i < args.Length; i++)
+        {
+            var option = args[i].ToLowerInvariant();
+            if (option is not ("--capture" or "--record")) continue;
+            if (i + 1 >= args.Length) return Loc.T("Cli.Error.MissingValue", option);
+            var value = args[++i].ToLowerInvariant();
+            var modes = option == "--capture" ? CaptureModes : RecordModes;
+            if (!modes.Contains(value)) return Loc.T("Cli.Error.UnknownMode", value, option, string.Join(", ", modes.Where(m => m is not ("scroll" or "colour"))));
+        }
+        return null;
+    }
+
     /// <summary>Asks for the list of options (-h, --help, /?, -?).</summary>
     public static bool WantsHelp(string[] args) =>
         args.Any(a => a.ToLowerInvariant() is "-h" or "--help" or "/?" or "-?");

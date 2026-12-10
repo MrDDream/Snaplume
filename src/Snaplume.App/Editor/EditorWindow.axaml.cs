@@ -1210,7 +1210,9 @@ public partial class EditorWindow : Window
             if (e.Key == Key.Escape || (e.Key == Key.Enter && e.KeyModifiers == KeyModifiers.Control))
             {
                 e.Handled = true;
-                EndTextEdit();
+                // Esc gives up what was typed (a new text goes); Ctrl+Enter, or clicking elsewhere, keeps it.
+                if (e.Key == Key.Escape) CancelTextEdit();
+                else EndTextEdit();
                 AnnotCanvas.Focus();
             }
         }, RoutingStrategies.Tunnel);
@@ -1238,6 +1240,19 @@ public partial class EditorWindow : Window
         };
         box.FontSize = text.FontSize;
         box.Foreground = new ImmutableSolidColorBrush(text.Color);
+    }
+
+    /// <summary>Gives up the text being typed: as it was before (style included), or gone if it was new.</summary>
+    private void CancelTextEdit()
+    {
+        if (_textEditor is not { } box || _textCheckpoint is not { } checkpoint) return;
+        _textEditor = null;
+        _editingText = null;
+        _textCheckpoint = null;
+        TextLayer.Children.Remove(box);
+        AnnotCanvas.SetEditingText(null);
+        AnnotCanvas.Select(null);
+        _document.RevertChange(checkpoint);
     }
 
     private void EndTextEdit()

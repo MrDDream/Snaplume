@@ -18,6 +18,19 @@ public class PerformanceTests
         piece.Pixels.AsSpan(((y - region.Y) * piece.Width + x - region.X) * 4, 4);
 
     [AvaloniaFact]
+    public void Many_areas_drawn_again_are_not_computed_again()
+    {
+        var image = new EditorImage(Noise(1300, 1300));
+        // 100 areas, far from each other: more pieces than the cache keeps by default.
+        var areas = Enumerable.Range(0, 100).Select(i => new PixelRect(i % 10 * 130, i / 10 * 130, 40, 20)).ToList();
+        var first = areas.Select(a => image.PixelatedPixels(6, a).Pixels).ToList();
+        Assert.True(first.Count > EditorImage.RedactedCacheEntries);
+        // The next frame: the very same pieces, none made again.
+        var second = areas.Select(a => image.PixelatedPixels(6, a).Pixels).ToList();
+        for (int i = 0; i < areas.Count; i++) Assert.Same(first[i], second[i]);
+    }
+
+    [AvaloniaFact]
     public void A_pixelated_area_is_the_same_as_the_whole_image_pixelated()
     {
         var source = Noise(300, 200);

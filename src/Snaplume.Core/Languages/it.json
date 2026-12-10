@@ -224,7 +224,7 @@
   "Editor.Hint.Rectangle": "Trascina per tracciare · Maiusc: quadrato",
   "Editor.Hint.Ellipse": "Trascina per tracciare · Maiusc: cerchio",
   "Editor.Hint.Pen": "Disegna a mano libera",
-  "Editor.Hint.Text": "Fai clic per scrivere · Ctrl+Invio o Esc per confermare",
+  "Editor.Hint.Text": "Fai clic per scrivere · Ctrl+Invio per confermare, Esc per annullare",
   "Editor.Hint.Step": "Ogni clic aggiunge il numero successivo",
   "Editor.Hint.Stamp": "Scegli un timbro e fai clic sull'immagine per applicarlo",
   "Editor.Hint.Highlight": "Trascina sull'area da evidenziare",
@@ -1200,7 +1200,7 @@
   "Gallery.Size.Medium": "Medie",
   "Gallery.Size.Large": "Grandi",
   "Gallery.NoFavorite": "Nessuna acquisizione preferita",
-  "Gallery.NoFavoriteHint": "Ctrl+D aggiunge l'acquisizione selezionata ai preferiti (anche nel menu del clic destro).",
+  "Gallery.NoFavoriteHint": "F aggiunge l'acquisizione selezionata ai preferiti (anche nel menu del clic destro).",
   "Gallery.NoMatchFilterHint": "Scegli «Tutto» per mostrare tutte le acquisizioni.",
   "Settings.Video.ShowCursor": "Mostra il puntatore del mouse",
   "Settings.Video.ShowCursorDescription": "Il puntatore appare nelle registrazioni.",
@@ -1371,5 +1371,11 @@
   "Editor.A11y.Image": "Immagine in modifica, {0} × {1} pixel, {2} annotazioni. Tab le seleziona, F6 passa alle barre degli strumenti.",
   "Editor.A11y.Selected": "{0}, annotazione {1} di {2}",
   "Settings.Capture.Sound": "Suono di cattura",
-  "Settings.Capture.SoundDescription": "Un breve suono di otturatore quando una cattura viene salvata o copiata (una sola volta per una serie a intervalli)"
+  "Settings.Capture.SoundDescription": "Un breve suono di otturatore quando una cattura viene salvata o copiata (una sola volta per una serie a intervalli)",
+  "Gallery.Summary.Video.One": "{0} video",
+  "Gallery.Summary.Video.Many": "{0} video",
+  "Gallery.Summary.Both": "{0}, {1}",
+  "Cli.Error.MissingValue": "{0} richiede un valore.",
+  "Cli.Error.UnknownMode": "«{0}» non è una modalità di {1}. Modalità: {2}.",
+  "Cli.Error.SeeHelp": "Vedi snaplume --help."
 }

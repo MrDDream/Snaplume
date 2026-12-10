@@ -29,6 +29,12 @@ internal static class Program
             Answer(CommandLine.HelpText(version));
             return 0;
         }
+        if (CommandLine.Error(args) is not null)
+        {
+            Loc.Initialize(AppSettings.PeekLanguage());
+            Answer(CommandLine.Error(args) + Environment.NewLine + Loc.T("Cli.Error.SeeHelp"));
+            return 2;
+        }
         try
         {
             // The application lives in the notification area: it quits through "Quit", never when a window closes.

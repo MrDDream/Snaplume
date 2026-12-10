@@ -16,6 +16,13 @@ public sealed class EditorImage
     /// <summary>At most this much pixelated or blurred image is kept (see <see cref="Redacted"/>), the least recently used going first.</summary>
     internal const long RedactedCacheBytes = 128L * 1024 * 1024;
     internal const int RedactedCacheEntries = 64;
+    /// <summary>
+    /// A piece used this recently is being drawn (the same frame, or the one before): never dropped below
+    /// <see cref="RedactedHardBytes"/>, or a document with more blurred areas than <see cref="RedactedCacheEntries"/>
+    /// would compute every piece again on every frame.
+    /// </summary>
+    internal const long RecentUseMs = 500;
+    internal const long RedactedHardBytes = 768L * 1024 * 1024;
 
     /// <summary>
     /// The pieces of image pixelated or blurred, per strength (a negative one is a blur) and region of the image. A
@@ -26,6 +33,7 @@ public sealed class EditorImage
     /// <summary>Keys of <see cref="_redacted"/>, the most recently used last.</summary>
     private readonly List<RedactKey> _redactedOrder = new();
     private long _redactedBytes;
+    private readonly Dictionary<RedactKey, long> _redactedUse = new();
 
     private readonly record struct RedactKey(int Strength, PixelRect Region);
 
@@ -108,6 +116,8 @@ public sealed class EditorImage
         var key = new RedactKey(strength, region);
         _redactedOrder.Remove(key);
         _redactedOrder.Add(key);
+        long now = Environment.TickCount64;
+        _redactedUse[key] = now;
         if (!_redacted.TryGetValue(key, out var entry))
         {
             var piece = Pixels.Crop(region.X, region.Y, region.Width, region.Height);
@@ -117,6 +127,9 @@ public sealed class EditorImage
             while ((_redactedBytes > RedactedCacheBytes || _redactedOrder.Count > RedactedCacheEntries) && _redactedOrder[0] != key)
             {
                 var oldest = _redactedOrder[0];
+                // The oldest is still being drawn, hence all the others too: kept, unless memory runs out.
+                if (now - _redactedUse.GetValueOrDefault(oldest) < RecentUseMs && _redactedBytes <= RedactedHardBytes) break;
+                _redactedUse.Remove(oldest);
                 _redactedOrder.RemoveAt(0);
                 // A bitmap already drawn keeps its own reference until the next frame (see ReleaseBitmaps).
                 if (_redacted.Remove(oldest, out var evicted))
@@ -142,6 +155,7 @@ public sealed class EditorImage
             foreach (var (_, bitmap) in _redacted.Values) bitmap?.Dispose();
             _redacted.Clear();
             _redactedOrder.Clear();
+            _redactedUse.Clear();
             _redactedBytes = 0;
         }
     }

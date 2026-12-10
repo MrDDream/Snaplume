@@ -190,11 +190,27 @@ public partial class CaptureGallery : UserControl
         get
         {
             var text = (_search.Length > 0 || _filter != GalleryFilter.All) && _files.Count > 0
-                ? Loc.T("Gallery.Summary.Filtered", _items.Count, Loc.Plural(_files.Count, "Gallery.Summary.One", "Gallery.Summary.Many"))
-                : Loc.Plural(_items.Count, "Gallery.Summary.One", "Gallery.Summary.Many");
+                ? Loc.T("Gallery.Summary.Filtered", _items.Count, Describe(_files.Select(f => f.Path)))
+                : Describe(_items.Select(i => i.Path));
             if (SelectedCount > 1) text = Loc.T("Gallery.Summary.Selected", text, SelectedCount);
             return text;
         }
+    }
+
+    /// <summary>"12 screenshots", "3 videos", or "12 screenshots, 3 videos": videos are not counted as screenshots.</summary>
+    public static string Describe(IEnumerable<string> paths)
+    {
+        int videos = 0, total = 0;
+        foreach (var path in paths)
+        {
+            total++;
+            if (ImageIO.IsVideo(path)) videos++;
+        }
+        int images = total - videos;
+        var shots = Loc.Plural(images, "Gallery.Summary.One", "Gallery.Summary.Many");
+        if (videos == 0) return shots;
+        var clips = Loc.Plural(videos, "Gallery.Summary.Video.One", "Gallery.Summary.Video.Many");
+        return images == 0 ? clips : Loc.T("Gallery.Summary.Both", shots, clips);
     }
 
     private Window? OwnerWindow => TopLevel.GetTopLevel(this) as Window;
@@ -1138,6 +1154,8 @@ public partial class CaptureGallery : UserControl
             case Key.F2: RenameSelection(); break;
             case Key.C when e.KeyModifiers == KeyModifiers.Control: CopySelection(); break;
             case Key.P when e.KeyModifiers == KeyModifiers.Control: PrintSelection(); break;
+            // F, as in the menu; Ctrl+D as before (it duplicates in the editor, hence the new key).
+            case Key.F when e.KeyModifiers == KeyModifiers.None:
             case Key.D when e.KeyModifiers == KeyModifiers.Control: ToggleFavoriteOfSelection(); break;
             default: return;
         }
