@@ -43,7 +43,12 @@ public sealed class CaptureService
     public bool IsBusy => _operation.IsBusy;
 
     /// <summary>Announces a file added to the workspace by another feature (e.g. a video).</summary>
-    public void NotifySaved(string path) => CaptureSaved?.Invoke(path);
+    /// <summary>The file is marked as made by Snaplume (<see cref="SidecarFiles.MarkCaptured"/>), then announced.</summary>
+    public void NotifySaved(string path)
+    {
+        SidecarFiles.MarkCaptured(path);
+        CaptureSaved?.Invoke(path);
+    }
 
     /// <summary>
     /// Ends the capture in progress as soon as possible (countdown and selection cancelled, scrolling
@@ -772,6 +777,8 @@ public sealed class CaptureService
             var baseName = FileNameTemplate.Format(template, now, workspace, folder);
             var path = FileOps.UniquePath(folder, baseName, extension);
             EditorDocument.SaveCapture(path, image, output, watermark, quality, webpQuality);
+            // Made by Snaplume: the automatic cleanup may take it one day, never a picture the user put here.
+            SidecarFiles.MarkCaptured(path);
             return path;
         });
     }

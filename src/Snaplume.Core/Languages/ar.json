@@ -1389,7 +1389,7 @@
   "Editor.CropRatio.Free": "حر",
   "Editor.CropRatio.Original": "الأصلية",
   "Settings.General.Cleanup": "تنظيف اللقطات القديمة",
-  "Settings.General.CleanupDescription": "تنتقل اللقطات الأقدم إلى سلة المهملات مع تعليقاتها، عند بدء التشغيل ثم مرة يوميًا. لا يتم تنظيف المفضلة ولا المجلدات التي اخترتها لمساحة عمل.",
+  "Settings.General.CleanupDescription": "تنتقل اللقطات الأقدم التي أنشأها Snaplume إلى سلة المهملات مع تعليقاتها، عند بدء التشغيل ثم مرة يوميًا. لا يتم أبدًا تنظيف الصور المستوردة ولا المفضلة ولا المجلدات التي اخترتها لمساحة عمل ولا مجلدات الشبكة.",
   "Settings.General.CleanupNever": "أبدًا",
   "Settings.General.CleanupDays.One": "بعد يوم واحد",
   "Settings.General.CleanupDays.Many": "بعد {0} يومًا",

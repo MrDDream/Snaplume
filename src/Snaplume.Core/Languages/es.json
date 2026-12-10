@@ -1356,7 +1356,7 @@
   "Editor.CropRatio.Free": "Libre",
   "Editor.CropRatio.Original": "Original",
   "Settings.General.Cleanup": "Limpiar capturas antiguas",
-  "Settings.General.CleanupDescription": "Las capturas más antiguas van a la papelera con sus anotaciones, al iniciar y luego una vez al día. Los favoritos y las carpetas elegidas para un espacio de trabajo nunca se limpian.",
+  "Settings.General.CleanupDescription": "Las capturas más antiguas hechas por Snaplume van a la papelera con sus anotaciones, al iniciar y luego una vez al día. Las imágenes importadas, los favoritos, las carpetas elegidas para un espacio de trabajo y las carpetas de red nunca se limpian.",
   "Settings.General.CleanupNever": "Nunca",
   "Settings.General.CleanupDays.One": "Después de {0} día",
   "Settings.General.CleanupDays.Many": "Después de {0} días",

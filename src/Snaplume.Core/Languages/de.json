@@ -1356,7 +1356,7 @@
   "Editor.CropRatio.Free": "Frei",
   "Editor.CropRatio.Original": "Original",
   "Settings.General.Cleanup": "Alte Aufnahmen aufräumen",
-  "Settings.General.CleanupDescription": "Ältere Aufnahmen wandern mit ihren Anmerkungen in den Papierkorb, beim Start und danach einmal täglich. Favoriten und für einen Arbeitsbereich gewählte Ordner werden nie aufgeräumt.",
+  "Settings.General.CleanupDescription": "Ältere von Snaplume erstellte Aufnahmen wandern mit ihren Anmerkungen in den Papierkorb, beim Start und danach einmal täglich. Importierte Bilder, Favoriten, für einen Arbeitsbereich gewählte Ordner und Netzwerkordner werden nie aufgeräumt.",
   "Settings.General.CleanupNever": "Nie",
   "Settings.General.CleanupDays.One": "Nach {0} Tag",
   "Settings.General.CleanupDays.Many": "Nach {0} Tagen",

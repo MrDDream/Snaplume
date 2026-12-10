@@ -1356,7 +1356,7 @@
   "Editor.CropRatio.Free": "Free",
   "Editor.CropRatio.Original": "Original",
   "Settings.General.Cleanup": "Clean up old captures",
-  "Settings.General.CleanupDescription": "Older captures go to the trash with their annotations, at startup and then once a day. Favorites, and folders you chose for a workspace, are never cleaned.",
+  "Settings.General.CleanupDescription": "Older captures made by Snaplume go to the trash with their annotations, at startup and then once a day. Imported pictures, favorites, folders you chose for a workspace and network folders are never cleaned.",
   "Settings.General.CleanupNever": "Never",
   "Settings.General.CleanupDays.One": "After {0} day",
   "Settings.General.CleanupDays.Many": "After {0} days",

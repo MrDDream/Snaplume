@@ -1356,7 +1356,7 @@
   "Editor.CropRatio.Free": "Libre",
   "Editor.CropRatio.Original": "Original",
   "Settings.General.Cleanup": "Nettoyer les anciennes captures",
-  "Settings.General.CleanupDescription": "Les captures plus anciennes partent à la corbeille avec leurs annotations, au démarrage puis une fois par jour. Les favoris et les dossiers choisis pour un espace de travail ne sont jamais nettoyés.",
+  "Settings.General.CleanupDescription": "Les captures plus anciennes faites par Snaplume partent à la corbeille avec leurs annotations, au démarrage puis une fois par jour. Les images importées, les favoris, les dossiers choisis pour un espace de travail et les dossiers réseau ne sont jamais nettoyés.",
   "Settings.General.CleanupNever": "Jamais",
   "Settings.General.CleanupDays.One": "Après {0} jour",
   "Settings.General.CleanupDays.Many": "Après {0} jours",

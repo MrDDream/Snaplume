@@ -1356,7 +1356,7 @@
   "Editor.CropRatio.Free": "Libero",
   "Editor.CropRatio.Original": "Originale",
   "Settings.General.Cleanup": "Pulisci le vecchie catture",
-  "Settings.General.CleanupDescription": "Le catture più vecchie finiscono nel cestino con le loro annotazioni, all'avvio e poi una volta al giorno. I preferiti e le cartelle scelte per un'area di lavoro non vengono mai puliti.",
+  "Settings.General.CleanupDescription": "Le catture più vecchie fatte da Snaplume finiscono nel cestino con le loro annotazioni, all'avvio e poi una volta al giorno. Le immagini importate, i preferiti, le cartelle scelte per un'area di lavoro e le cartelle di rete non vengono mai puliti.",
   "Settings.General.CleanupNever": "Mai",
   "Settings.General.CleanupDays.One": "Dopo {0} giorno",
   "Settings.General.CleanupDays.Many": "Dopo {0} giorni",

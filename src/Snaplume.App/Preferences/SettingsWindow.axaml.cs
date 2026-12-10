@@ -604,19 +604,21 @@ public partial class SettingsWindow : Window
     /// recording bar, the update checks...) is kept.
     /// </summary>
     /// <summary>
-    /// Cleanup turned on, or made stricter: says how many captures go to the trash now, and lets the user go back. True
-    /// to go on saving.
+    /// Cleanup turned on, made stricter, or kept on for another captures folder: says how many captures go to the trash
+    /// now (in <paramref name="folder"/>, the captures folder being saved), and lets the user go back. True to go on saving.
     /// </summary>
-    private async Task<bool> ConfirmCleanupAsync()
+    private async Task<bool> ConfirmCleanupAsync(string folder)
     {
         int days = (CleanupBox.SelectedItem as ChoiceItem)?.Value as int? ?? 0;
         int before = CaptureCleanup.Normalize(_original.CleanupDays);
-        if (days == 0 || (before != 0 && days >= before)) return true;
+        bool moved = !PathRules.SamePath(folder, _original.WorkspaceFolder);
+        if (days == 0 || (before != 0 && days >= before && !moved)) return true;
         int count;
         try
         {
             var now = DateTime.UtcNow;
-            count = await Task.Run(() => App.CleanupFolders().Sum(folder => CaptureCleanup.Candidates(folder, now, days).Count));
+            var folders = moved ? App.CleanupFoldersUnder(folder) : App.CleanupFolders();
+            count = await Task.Run(() => folders.Sum(f => CaptureCleanup.Candidates(f, now, days).Count));
         }
         catch (Exception ex)
         {
@@ -799,7 +801,7 @@ public partial class SettingsWindow : Window
 
         if (!await SaveVideoFormatAsync()) return;
         if (await ValidateFolderAsync() is not { } folder) return;
-        if (!await ConfirmCleanupAsync()) return;
+        if (!await ConfirmCleanupAsync(folder)) return;
 
         Result.WorkspaceFolder = folder;
         Result.FileNameTemplate = string.IsNullOrWhiteSpace(TemplateBox.Text) ? FileNameTemplate.Default : TemplateBox.Text.Trim();

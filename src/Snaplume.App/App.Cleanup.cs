@@ -19,7 +19,29 @@ public partial class App
     /// chose for a workspace may hold more than captures (their pictures...): it is never cleaned.
     /// </summary>
     internal static IReadOnlyList<string> CleanupFolders() =>
-        Workspaces.List().Where(n => !Workspaces.IsCustom(n) && Workspaces.IsAvailable(n)).Select(Workspaces.FolderOf).ToList();
+        Workspaces.List().Where(n => !Workspaces.IsCustom(n) && Workspaces.IsAvailable(n)).Select(Workspaces.FolderOf)
+            .Where(CaptureCleanup.HasLocalTrash).ToList();
+
+    /// <summary>
+    /// The folders a captures folder not yet saved in the settings would have cleaned: itself and its workspaces (its
+    /// visible sub-folders).
+    /// </summary>
+    internal static IReadOnlyList<string> CleanupFoldersUnder(string root)
+    {
+        var folders = new List<string> { root };
+        try
+        {
+            if (Directory.Exists(root))
+                folders.AddRange(new DirectoryInfo(root).EnumerateDirectories()
+                    .Where(d => !d.Name.StartsWith('.') && (d.Attributes & (FileAttributes.Hidden | FileAttributes.System)) == 0)
+                    .Select(d => d.FullName));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ErrorLog.Write("Nettoyage des anciennes captures", ex);
+        }
+        return folders.Where(CaptureCleanup.HasLocalTrash).ToList();
+    }
 
     /// <summary>Starts the daily cleanup; the first one runs a minute after startup.</summary>
     private void StartCleanup()
