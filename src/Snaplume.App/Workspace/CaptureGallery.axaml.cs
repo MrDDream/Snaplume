@@ -979,6 +979,7 @@ public partial class CaptureGallery : UserControl
             try
             {
                 sidecars.AddRange(SidecarFiles.AllPathsOf(path));
+                ThumbnailStore.Purge(path);
             }
             catch (Exception ex)
             {

@@ -1835,6 +1835,8 @@ public partial class EditorWindow : Window
             await Task.Run(job.Write);
             _document.CompleteSave(job);
             InfoText.Text = Loc.T("Editor.Saved");
+            // Its text was forgotten with the earlier version: read again (none in tests, where there is no App).
+            if (Avalonia.Application.Current is App app) app.Texts?.Add(FilePath);
             return true;
         }
         catch (Exception ex)

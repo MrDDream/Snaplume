@@ -213,6 +213,7 @@ public static class SidecarFiles
 
     public static void Rename(string oldFile, string newFile)
     {
+        Imaging.ThumbnailStore.Purge(oldFile);
         MigrateLegacy(Path.GetDirectoryName(oldFile)!);
         MigrateLegacy(Path.GetDirectoryName(newFile)!);
         var (oldBase, oldJson) = PathsOf(oldFile);
@@ -234,6 +235,7 @@ public static class SidecarFiles
     /// </summary>
     public static void Move(string oldFile, string newFile)
     {
+        Imaging.ThumbnailStore.Purge(oldFile);
         try
         {
             var pairs = AllPathsOf(oldFile).Zip(AllPathsOf(newFile)).ToList();

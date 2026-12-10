@@ -97,6 +97,7 @@ public static class CaptureCleanup
                 var gone = old.Where(f => !File.Exists(f)).ToList();
                 if (gone.Count == 0) continue;
                 moved += gone.Count;
+                foreach (var file in gone) ThumbnailStore.Purge(file);
                 var sidecars = gone.SelectMany(SidecarFiles.AllPathsOf).Where(File.Exists).ToList();
                 if (sidecars.Count > 0) trash(sidecars);
             }

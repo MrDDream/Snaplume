@@ -851,6 +851,8 @@ public sealed class EditorDocument
                 }
                 WriteSidecarJson(sidecar.JsonPath, new FileInfo(_filePath), new FileInfo(sidecar.BasePath).Length, sidecar.Annotations, sidecar.Effects, sidecar.Watermark);
             }
+            // The text read and the thumbnails were those of the earlier version.
+            ImageText.Forget(_filePath);
             SidecarFiles.CleanOrphans(Path.GetDirectoryName(_filePath)!);
         }
     }

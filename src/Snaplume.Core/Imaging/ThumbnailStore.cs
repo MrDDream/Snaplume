@@ -8,8 +8,9 @@ namespace Snaplume.Imaging;
 
 /// <summary>
 /// The gallery thumbnails kept on disk between sessions, so that a large folder shows at once the next time. One file
-/// per capture version and size: its name is a hash of the path, the size and date of the file, and the box the
-/// thumbnail fits in. The files used least recently go first past <see cref="MaxBytes"/>.
+/// per capture version and size: its name is a hash of the path, then a hash of the size and date of the file and of
+/// the box the thumbnail fits in, so that every thumbnail of a path can be found again (<see cref="Purge"/>). The files
+/// used least recently go first past <see cref="MaxBytes"/>.
 /// </summary>
 public static class ThumbnailStore
 {
@@ -41,11 +42,38 @@ public static class ThumbnailStore
     /// <summary>The file name of a thumbnail: changes with the file's path, size and date, and with the box.</summary>
     public static string NameOf(string path, DateTime modifiedUtc, long length, int boxWidth, int boxHeight)
     {
+        var version = string.Create(CultureInfo.InvariantCulture,
+            $"{modifiedUtc.ToUniversalTime().Ticks}|{length}|{boxWidth}x{boxHeight}");
+        return PrefixOf(path) + Hash(version, 8) + Extension;
+    }
+
+    /// <summary>The start of the names of every thumbnail of a path.</summary>
+    private static string PrefixOf(string path)
+    {
         var full = Path.GetFullPath(path);
         if (OperatingSystem.IsWindows()) full = full.ToUpperInvariant();
-        var key = string.Create(CultureInfo.InvariantCulture,
-            $"{full}|{modifiedUtc.ToUniversalTime().Ticks}|{length}|{boxWidth}x{boxHeight}");
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(key)).AsSpan(0, 16)) + Extension;
+        return Hash(full, 16) + "-";
+    }
+
+    private static string Hash(string text, int bytes) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)).AsSpan(0, bytes));
+
+    /// <summary>
+    /// Deletes every thumbnail of a path: the capture was edited, deleted, renamed or moved, and its earlier look (before
+    /// a password was blurred...) must not stay on disk.
+    /// </summary>
+    public static void Purge(string path)
+    {
+        if (Folder is not { } folder || !Directory.Exists(folder)) return;
+        try
+        {
+            foreach (var file in Directory.EnumerateFiles(folder, PrefixOf(path) + "*" + Extension))
+                File.Delete(file);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            ErrorLog.Write("Nettoyage du cache des vignettes", ex);
+        }
     }
 
     /// <summary>
