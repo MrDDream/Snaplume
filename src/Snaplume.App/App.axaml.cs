@@ -410,7 +410,8 @@ public partial class App : Application
     {
         try
         {
-            await Captures.CaptureAsync(mode, args.DelaySeconds, settleMs: 100, quiet: args.Exit);
+            // Always saved, even with "clipboard only": a script expects a file.
+            await Captures.CaptureAsync(mode, args.DelaySeconds, settleMs: 100, quiet: args.Exit, forceSave: true);
         }
         catch (Exception ex)
         {

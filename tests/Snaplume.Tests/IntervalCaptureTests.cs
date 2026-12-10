@@ -47,7 +47,8 @@ public class IntervalCaptureTests
         }, CancellationToken.None);
 
         Assert.Equal(new IntervalResult(4, 0, false), result);
-        Assert.Equal(new[] { 0, 5, 10, 15 }.Select(s => TimeSpan.FromSeconds(s)), times);
+        // Counted from the end of the first capture.
+        Assert.Equal(new[] { 0, 5.7, 10.7, 15.7 }.Select(s => TimeSpan.FromSeconds(s)), times);
         Assert.Equal(new[] { (1, 4), (2, 4), (3, 4), (4, 4) }, progress);
     }
 
@@ -59,12 +60,26 @@ public class IntervalCaptureTests
         await series.RunAsync(number =>
         {
             times.Add(clock.Now);
-            if (number == 1) clock.Now += TimeSpan.FromSeconds(4.5);
+            if (number == 2) clock.Now += TimeSpan.FromSeconds(4.5);
             return Task.FromResult(ShotOutcome.Saved);
         }, CancellationToken.None);
 
-        // Due at 2 and 4, both missed: the second capture is at 6, the third 2 s later.
-        Assert.Equal(new[] { 0, 6, 8 }.Select(s => TimeSpan.FromSeconds(s)), times);
+        // The second ends at 6.5: the one due at 4 is missed, the third is at 8, not at once.
+        Assert.Equal(new[] { 0, 2, 8 }.Select(s => TimeSpan.FromSeconds(s)), times);
+    }
+
+    [Fact]
+    public async Task Choosing_the_area_never_shortens_the_first_interval()
+    {
+        var (series, clock) = Series(10, 2);
+        var times = new List<TimeSpan>();
+        await series.RunAsync(number =>
+        {
+            if (number == 1) clock.Now += TimeSpan.FromSeconds(9.5); // the user takes 9.5 s to select
+            times.Add(clock.Now);
+            return Task.FromResult(ShotOutcome.Saved);
+        }, CancellationToken.None);
+        Assert.Equal(TimeSpan.FromSeconds(10), times[1] - times[0]);
     }
 
     [Fact]

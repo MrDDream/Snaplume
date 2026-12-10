@@ -61,9 +61,11 @@ public sealed class CaptureService
     /// <param name="hide">Window to hide during the capture (e.g. the workspace).</param>
     /// <param name="settleMs">Pause letting a menu or window disappear before the screenshot.</param>
     /// <param name="quiet">Only save (and copy): no editor, no workspace, no notification.</param>
+    /// <param name="forceSave">Saved even when <see cref="AppSettings.ClipboardOnly"/> (command line).</param>
     /// <returns>Path of the saved file, or null if cancelled (or copied to the clipboard only, see <see cref="AppSettings.ClipboardOnly"/>).</returns>
-    public async Task<string?> CaptureAsync(CaptureKind mode, int delaySeconds = 0, Window? hide = null, int settleMs = 0, bool quiet = false) =>
-        (await CaptureCoreAsync(mode, delaySeconds, hide, settleMs, quiet))?.Path;
+    public async Task<string?> CaptureAsync(CaptureKind mode, int delaySeconds = 0, Window? hide = null, int settleMs = 0, bool quiet = false,
+        bool forceSave = false) =>
+        (await CaptureCoreAsync(mode, delaySeconds, hide, settleMs, quiet, forceSave))?.Path;
 
     /// <summary>The area of the last region capture (absolute screen coordinates), or null.</summary>
     public PixelRect? LastRegion => _lastRegion;
@@ -93,12 +95,13 @@ public sealed class CaptureService
     /// <see cref="CaptureAsync"/>, also giving the captured pixels (as taken, before a lossy format, watermark included).
     /// The path is null for a capture copied to the clipboard only; a quiet capture always has a file.
     /// </summary>
-    private async Task<(string? Path, PixelBuffer Image)?> CaptureCoreAsync(CaptureKind mode, int delaySeconds, Window? hide, int settleMs, bool quiet)
+    private async Task<(string? Path, PixelBuffer Image)?> CaptureCoreAsync(CaptureKind mode, int delaySeconds, Window? hide, int settleMs, bool quiet,
+        bool forceSave = false)
     {
         if (!Begin(hide, out var stop)) return null;
         try
         {
-            if (await CaptureAndSaveAsync(mode, delaySeconds, settleMs, clipboardOnly: Settings.ClipboardOnly && !quiet, stop) is not { } saved)
+            if (await CaptureAndSaveAsync(mode, delaySeconds, settleMs, clipboardOnly: Settings.ClipboardOnly && !quiet && !forceSave, stop) is not { } saved)
                 return null;
             var (path, image, nothingScrolled, keep) = saved;
             if (path == null)
@@ -213,14 +216,54 @@ public sealed class CaptureService
                 watermark = null;
             }
         }
-        string? saved = null;
-        async Task<string?> Keep()
+        if (clipboardOnly)
+        {
+            if (await CopyOnlyAsync(Platform.Clipboard, output))
+                return (null, output, nothingScrolled, Keeper(image, output, watermark));
+            // Never lost: saved, and said why.
+            _app.Tray?.ShowWarning(Loc.T("Capture.Saved"), Loc.T("Capture.ClipboardOnlyFailed"));
+        }
+        // Even when Snaplume is quitting: what was captured is kept.
+        var saved = await SaveToWorkspaceAsync(image, output, watermark);
+        return (saved, output, nothingScrolled, SaveOnce.Saved(saved).GetAsync);
+    }
+
+    /// <summary>
+    /// Saves a capture copied only, when asked from its notification, pin or editor: once, however many times it is asked
+    /// (the same task while it is being written), and again if the file was deleted since. With a watermark, the capture
+    /// as taken waits in a temporary file rather than in memory: the notification may be kept for the whole session.
+    /// </summary>
+    private Func<Task<string?>> Keeper(PixelBuffer image, PixelBuffer output, Watermark? watermark)
+    {
+        Task<string>? clean = null;
+        if (watermark != null)
+        {
+            // Lossless, in the background; on failure the image itself is kept.
+            var taken = image;
+            clean = Task.Run(() => TempExports.Write(taken, "capture.png"));
+            image = null!;
+        }
+        async Task<string?> SaveAsync()
         {
             try
             {
-                saved ??= await SaveToWorkspaceAsync(image, output, watermark);
-                CaptureSaved?.Invoke(saved);
-                return saved;
+                var original = image;
+                if (clean != null)
+                {
+                    try
+                    {
+                        original = await Task.Run(async () => ImageIO.Load(await clean));
+                    }
+                    catch (Exception ex)
+                    {
+                        // The temporary file is gone: the watermarked image is saved as it is.
+                        ErrorLog.Write("Capture copiée : image d'origine", ex);
+                        original = output;
+                    }
+                }
+                var path = await SaveToWorkspaceAsync(original, output, original == output ? null : watermark);
+                CaptureSaved?.Invoke(path);
+                return path;
             }
             catch (Exception ex)
             {
@@ -229,15 +272,7 @@ public sealed class CaptureService
                 return null;
             }
         }
-        if (clipboardOnly)
-        {
-            if (await CopyOnlyAsync(Platform.Clipboard, output)) return (null, output, nothingScrolled, Keep);
-            // Never lost: saved, and said why.
-            _app.Tray?.ShowWarning(Loc.T("Capture.Saved"), Loc.T("Capture.ClipboardOnlyFailed"));
-        }
-        // Even when Snaplume is quitting: what was captured is kept.
-        saved = await SaveToWorkspaceAsync(image, output, watermark);
-        return (saved, output, nothingScrolled, Keep);
+        return new SaveOnce(SaveAsync).GetAsync;
     }
 
     /// <summary>Announces, copies and shows a capture once saved.</summary>
