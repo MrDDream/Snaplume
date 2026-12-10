@@ -1205,5 +1205,7 @@
   "Settings.Video.ShowCursor": "Mauszeiger anzeigen",
   "Settings.Video.ShowCursorDescription": "Der Zeiger erscheint in den Aufnahmen.",
   "Recording.MicLevel": "Mikrofonpegel",
-  "Settings.Backup.FolderFailed": "Der Aufnahmeordner der importierten Einstellungen konnte nicht erstellt werden:\n{0}\n\n{1}\n\nDer aktuelle Aufnahmeordner wird beibehalten."
+  "Settings.Backup.FolderFailed": "Der Aufnahmeordner der importierten Einstellungen konnte nicht erstellt werden:\n{0}\n\n{1}\n\nDer aktuelle Aufnahmeordner wird beibehalten.",
+  "Editor.Outline.Current": "Eigene Kontur",
+  "Redact.ImageChanged": "Das Bild hat sich geändert, während sein Text gelesen wurde. Nichts wurde verborgen: Versuchen Sie es erneut."
 }

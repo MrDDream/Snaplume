@@ -1205,5 +1205,7 @@
   "Settings.Video.ShowCursor": "Show the mouse pointer",
   "Settings.Video.ShowCursorDescription": "The pointer appears in the recordings.",
   "Recording.MicLevel": "Microphone level",
-  "Settings.Backup.FolderFailed": "The capture folder of the imported settings could not be created:\n{0}\n\n{1}\n\nThe current capture folder is kept."
+  "Settings.Backup.FolderFailed": "The capture folder of the imported settings could not be created:\n{0}\n\n{1}\n\nThe current capture folder is kept.",
+  "Editor.Outline.Current": "Custom outline",
+  "Redact.ImageChanged": "The image changed while its text was being read. Nothing was hidden: try again."
 }

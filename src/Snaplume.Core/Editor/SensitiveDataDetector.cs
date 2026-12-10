@@ -153,8 +153,18 @@ public static class SensitiveDataDetector
         try
         {
             // The most specific first: an IBAN holds digits a card or phone pattern could take.
-            foreach (Match m in Iban.Matches(line))
-                if (IbanLength(m.Value) is int n) Add(SensitiveKind.Iban, m.Index, n);
+            // The pattern takes up to 30 characters, often the start of what follows: the search goes on right after
+            // the IBAN found (its real length), or one character further when it was not one.
+            for (var m = Iban.Match(line); m.Success; )
+            {
+                int next = m.Index + 1;
+                if (IbanLength(m.Value) is int n)
+                {
+                    Add(SensitiveKind.Iban, m.Index, n);
+                    next = m.Index + n;
+                }
+                m = next < line.Length ? Iban.Match(line, next) : Match.Empty;
+            }
             foreach (Match m in Email.Matches(line)) Add(SensitiveKind.Email, m.Index, m.Length);
             foreach (Match m in Card.Matches(line))
                 if (IsCardNumber(Digits(m.Value))) Add(SensitiveKind.Card, m.Index, m.Length);

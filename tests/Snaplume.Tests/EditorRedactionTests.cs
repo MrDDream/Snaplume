@@ -128,6 +128,38 @@ public class EditorRedactionTests
         Assert.InRange(At(flat, 20, 20).R, 110, 145);
     }
 
+    [AvaloniaFact]
+    public void A_faded_text_keeps_its_whole_outline()
+    {
+        using var folder = new TempFolder();
+        var document = Load(folder, Solid(900, 400, Colors.White));
+        PixelRect Inked(double opacity)
+        {
+            var text = new TextAnnotation
+            {
+                Position = new Point(80, 60), Text = "Wjf", FontSize = 200, Italic = true, Color = Colors.Black,
+                OutlineColor = Colors.Red, Opacity = opacity,
+            };
+            var flat = new EditorDocumentProbe(document, text).Flatten();
+            int left = int.MaxValue, top = int.MaxValue, right = -1, bottom = -1;
+            for (int y = 0; y < flat.Height; y++)
+            for (int x = 0; x < flat.Width; x++)
+            {
+                var c = At(flat, x, y);
+                if (c.R > 245 && c.G > 245 && c.B > 245) continue;
+                left = Math.Min(left, x); top = Math.Min(top, y); right = Math.Max(right, x); bottom = Math.Max(bottom, y);
+            }
+            return new PixelRect(left, top, right - left + 1, bottom - top + 1);
+        }
+        // The halo and the italic letters go past the text box: faded, nothing of them is cut off.
+        var full = Inked(1);
+        var faded = Inked(0.5);
+        Assert.InRange(faded.X, full.X - 1, full.X + 1);
+        Assert.InRange(faded.Y, full.Y - 1, full.Y + 1);
+        Assert.InRange(faded.Right, full.Right - 1, full.Right + 1);
+        Assert.InRange(faded.Bottom, full.Bottom - 1, full.Bottom + 1);
+    }
+
     /// <summary>The document with one annotation added (without the undo history).</summary>
     private sealed class EditorDocumentProbe(EditorDocument document, Annotation annotation)
     {

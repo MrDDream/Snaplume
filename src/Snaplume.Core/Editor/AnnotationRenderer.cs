@@ -60,7 +60,7 @@ public static class AnnotationRenderer
         }
         // A mask over the whole annotation fades it as one layer: with a plain opacity each part would fade on its own,
         // and an arrow's head would show darker where it covers the shaft.
-        var bounds = Rects.Grow(annotation.GetBounds(), annotation.Thickness * 2 + 8);
+        var bounds = annotation.GetRenderBounds();
         var mask = new Avalonia.Media.Immutable.ImmutableSolidColorBrush(Color.FromArgb((byte)Math.Round(annotation.Opacity * 255), 0, 0, 0));
         using (dc.PushOpacityMask(mask, bounds)) annotation.Render(dc, baseImage);
     }

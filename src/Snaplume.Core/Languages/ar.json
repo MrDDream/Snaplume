@@ -1225,5 +1225,7 @@
   "Settings.Video.ShowCursor": "إظهار مؤشر الماوس",
   "Settings.Video.ShowCursorDescription": "يظهر المؤشر في التسجيلات.",
   "Recording.MicLevel": "مستوى الميكروفون",
-  "Settings.Backup.FolderFailed": "تعذّر إنشاء مجلد اللقطات الخاص بالإعدادات المستوردة:\n{0}\n\n{1}\n\nسيُحتفظ بمجلد اللقطات الحالي."
+  "Settings.Backup.FolderFailed": "تعذّر إنشاء مجلد اللقطات الخاص بالإعدادات المستوردة:\n{0}\n\n{1}\n\nسيُحتفظ بمجلد اللقطات الحالي.",
+  "Editor.Outline.Current": "حدّ مخصّص",
+  "Redact.ImageChanged": "تغيّرت الصورة أثناء قراءة نصها. لم يُخفَ أي شيء: حاول مرة أخرى."
 }

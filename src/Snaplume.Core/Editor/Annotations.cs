@@ -82,6 +82,12 @@ public abstract class Annotation
 
     public abstract Rect GetBounds();
 
+    /// <summary>
+    /// Everything the annotation may paint (a halo, an italic letter or a tail can go past <see cref="GetBounds"/>):
+    /// the area faded as one layer when its <see cref="Opacity"/> is below 1.
+    /// </summary>
+    public virtual Rect GetRenderBounds() => Rects.Grow(GetBounds(), Thickness * 2 + 8);
+
     public virtual bool HitTest(Point p, double tolerance) => Rects.Grow(GetBounds(), tolerance).Contains(p);
 
     public abstract void Translate(Vector offset);
@@ -595,6 +601,9 @@ public sealed class TextAnnotation : Annotation
         var text = Format();
         return new Rect(Position.X, Position.Y, text.WidthIncludingTrailingWhitespace + 2 * Pad, text.Height + 2 * Pad);
     }
+
+    /// <summary>The box, the halo (half its width past the letters) and room for italic or wide glyphs that overhang.</summary>
+    public override Rect GetRenderBounds() => Rects.Grow(GetBounds(), Math.Max(2, FontSize / 7) / 2 + FontSize * 0.3 + 4);
 
     public override void Render(DrawingContext dc, EditorImage baseImage)
     {

@@ -294,10 +294,24 @@ public partial class EditorWindow : Window
         {
             if (_ready && !_syncingUi && TextAlignBox.SelectedIndex >= 0) ChangeTextStyle(s => s with { Align = (TextAlign)TextAlignBox.SelectedIndex });
         };
-        OutlineBox.ItemsSource = new[]
+        // The color in use (shown only when it is not one of the four) comes before "Other outline…", a command that never
+        // stays selected: choosing it again always opens the color dialog.
+        _customOutlineSwatch = new Border { Width = 14, Height = 14, CornerRadius = new CornerRadius(3), BorderThickness = new Thickness(1),
+            BorderBrush = Brushes.Gray, Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+        _customOutlineItem = new ComboBoxItem
+        {
+            IsVisible = false,
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Children = { _customOutlineSwatch, new TextBlock { Text = Loc.T("Editor.Outline.Current"), VerticalAlignment = VerticalAlignment.Center } },
+            },
+        };
+        AutomationProperties.SetName(_customOutlineItem, Loc.T("Editor.Outline.Current"));
+        OutlineBox.ItemsSource = new object[]
         {
             Loc.T("Editor.Outline.Auto"), Loc.T("Editor.Outline.None"), Loc.T("Editor.Outline.Black"), Loc.T("Editor.Outline.White"),
-            Loc.T("Editor.Outline.Custom"),
+            _customOutlineItem, Loc.T("Editor.Outline.Custom"),
         };
         OutlineBox.SelectionChanged += (_, _) => _ = OnOutlineChangedAsync();
         BoldToggle.IsCheckedChanged += (_, _) =>
@@ -543,6 +557,9 @@ public partial class EditorWindow : Window
                 BoldToggle.IsChecked = style.Bold;
                 ItalicToggle.IsChecked = style.Italic;
                 TextAlignBox.SelectedIndex = (int)style.Align;
+                bool custom = OutlineIndex(style.Outline) == CustomOutlineIndex;
+                _customOutlineItem.IsVisible = custom;
+                if (custom) _customOutlineSwatch.Background = new SolidColorBrush(style.Outline!.Value);
                 OutlineBox.SelectedIndex = OutlineIndex(style.Outline);
                 // The outline is around the letters, not around the white box.
                 OutlineBox.IsEnabled = !style.Fill;
@@ -639,11 +656,17 @@ public partial class EditorWindow : Window
     /// <summary>Outlines offered for texts: automatic, none, black, white (the order of <see cref="OutlineBox"/>), then any other color.</summary>
     private static readonly Color?[] Outlines = { null, Colors.Transparent, Colors.Black, Colors.White };
 
+    /// <summary>Index of the entry showing the custom color in use; the one after it opens the color dialog.</summary>
+    private const int CustomOutlineIndex = 4;
+
+    private ComboBoxItem _customOutlineItem = null!;
+    private Border _customOutlineSwatch = null!;
+
     private static int OutlineIndex(Color? outline) => outline switch
     {
         { A: 0 } => 1,
         _ when Array.IndexOf(Outlines, outline) is var index and >= 0 => index,
-        _ => Outlines.Length,
+        _ => CustomOutlineIndex,
     };
 
     private async Task OnOutlineChangedAsync()
@@ -655,6 +678,8 @@ public partial class EditorWindow : Window
             ChangeTextStyle(s => s with { Outline = Outlines[index] });
             return;
         }
+        // The custom color already in use: nothing to change.
+        if (index == CustomOutlineIndex) return;
         var current = AnnotCanvas.CurrentStyle.Outline is { A: > 0 } chosen ? chosen : Colors.Black;
         if (await ColorPickerDialog.PickAsync(this, current, PickColorFromImageAsync) is Color color) ChangeTextStyle(s => s with { Outline = color });
         // Cancelled: the list shows the outline again.
@@ -1772,7 +1797,11 @@ public partial class EditorWindow : Window
             var words = await ocr.RecognizeWordsAsync(image.Pixels, AppServices.Settings.OcrLanguage);
             SetAutoRedactLabel(label);
             // The image may have changed meanwhile (undo is still possible during the reading).
-            if (!ReferenceEquals(image, _document.BaseImage)) return;
+            if (!ReferenceEquals(image, _document.BaseImage))
+            {
+                await Dialogs.ShowAsync(this, Loc.T("Redact.ImageChanged"), Loc.T("Redact.Title"), DialogButtons.Ok, DialogIcon.Information);
+                return;
+            }
             var matches = SensitiveDataDetector.Find(words);
             var areas = SensitiveDataDetector.Suggest(matches, image.Width, image.Height, _document.Annotations, AnnotCanvas.CurrentStyle);
             if (areas.Count == 0)

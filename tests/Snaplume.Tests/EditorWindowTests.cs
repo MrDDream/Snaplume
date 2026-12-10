@@ -729,6 +729,33 @@ public class EditorWindowTests
 
     /// <summary>The window, or what a popup shows, saved with the test results to look at it.</summary>
     /// <param name="closeUp">Also saved alone, as "name-zoom.png", for a closer look.</param>
+    [AvaloniaFact]
+    public void A_custom_text_outline_shows_its_own_entry_and_other_colors_stay_choosable()
+    {
+        var (window, _, folder) = Open();
+        using (folder)
+        {
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(EditorWindow).GetMethod("SelectTool", flags)!.Invoke(window, [EditorTool.Text]);
+            Func<DrawingStyle, DrawingStyle> red = style => style with { Outline = Colors.Red };
+            typeof(EditorWindow).GetMethod("ChangeStyle", flags)!.Invoke(window, [red]);
+            typeof(EditorWindow).GetMethod("ShowStyle", flags)!.Invoke(window, null);
+            var box = window.FindControl<ComboBox>("OutlineBox")!;
+            var items = box.ItemsSource!.Cast<object>().ToList();
+            // The color in use has its entry; "Other outline…" is never the selection, so choosing it always opens the dialog.
+            Assert.Equal(4, box.SelectedIndex);
+            Assert.True(Assert.IsType<ComboBoxItem>(items[4]).IsVisible);
+            Assert.Equal(Loc.T("Editor.Outline.Custom"), items[5]);
+
+            Func<DrawingStyle, DrawingStyle> black = style => style with { Outline = Colors.Black };
+            typeof(EditorWindow).GetMethod("ChangeStyle", flags)!.Invoke(window, [black]);
+            typeof(EditorWindow).GetMethod("ShowStyle", flags)!.Invoke(window, null);
+            Assert.Equal(2, box.SelectedIndex);
+            Assert.False(((ComboBoxItem)items[4]).IsVisible);
+            ForceClose(window);
+        }
+    }
+
     private static void SaveRendering(object shown, string name, PixelRect? closeUp = null)
     {
         var topLevel = shown is Popup popup ? TopLevel.GetTopLevel(popup.Child) : shown as TopLevel;
