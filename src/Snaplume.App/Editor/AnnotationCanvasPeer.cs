@@ -33,6 +33,7 @@ internal sealed class AnnotationCanvasPeer(AnnotationCanvas owner) : ControlAuto
     internal static string Describe(AnnotationCanvas canvas)
     {
         if (canvas.Document is not { } document) return Loc.T("Editor.Tool.Select");
+        if (canvas.IsMultiSelection) return Loc.T("Editor.A11y.SelectedMany", canvas.Selection.Count, document.Annotations.Count);
         if (canvas.Selected is not { } selected)
             return Loc.T("Editor.A11y.Image", document.BaseImage.Width, document.BaseImage.Height, document.Annotations.Count);
         var kind = canvas.DescribeAnnotation?.Invoke(selected) ?? selected.Kind.ToString();

@@ -562,7 +562,8 @@ public partial class EditorWindow : Window
         var tool = AnnotCanvas.Tool;
         var selected = AnnotCanvas.Selected;
         var info = ToolInfo[tool];
-        ToolName.Text = selected != null && tool == EditorTool.Select ? SelectionName(selected) : info.Name;
+        ToolName.Text = AnnotCanvas.IsMultiSelection ? Loc.T("Editor.Selection.Many", AnnotCanvas.Selection.Count)
+            : selected != null && tool == EditorTool.Select ? SelectionName(selected) : info.Name;
         ToolHint.Text = info.Hint;
 
         // What the properties apply to: the selection when there is one, else the next annotation drawn.
@@ -683,6 +684,19 @@ public partial class EditorWindow : Window
     {
         AnnotCanvas.CurrentStyle = change(AnnotCanvas.CurrentStyle);
         var target = (Annotation?)_editingText ?? AnnotCanvas.Selected;
+        if (_editingText == null && AnnotCanvas.IsMultiSelection)
+        {
+            // Several: each keeps its own style, only what was changed applies (as one undo step).
+            var current = AnnotCanvas.CurrentStyle;
+            var area = AnnotCanvas.ImageArea;
+            if (!AnnotCanvas.Selection.Any(a => DrawingStyle.From(a, current) is { } s && change(s) != s)) return;
+            AnnotCanvas.ApplyToSelection(a =>
+            {
+                if (DrawingStyle.From(a, current) is { } style && change(style) is var changed && changed != style)
+                    changed.ApplyTo(a, area);
+            });
+            return;
+        }
         if (target == null || DrawingStyle.From(target, AnnotCanvas.CurrentStyle) is not { } own) return;
         var updated = change(own);
         if (updated == own) return;
@@ -2402,12 +2416,21 @@ public partial class EditorWindow : Window
             AnnotCanvas.CancelFloatingImage();
             return;
         }
-        if (AnnotCanvas.IsDragging || AnnotCanvas.Selected is not { } selected) return;
+        if (AnnotCanvas.IsDragging || AnnotCanvas.Selection is not { Count: > 0 } selection) return;
+        var removed = selection.ToList();
         var before = _document.BeginChange();
-        _document.Annotations.Remove(selected);
+        foreach (var annotation in removed) _document.Annotations.Remove(annotation);
         // The later steps move down (1, 2, 4 would be left): the same undo step.
-        StepNumbering.CloseGaps(_document.Annotations, [selected]);
+        StepNumbering.CloseGaps(_document.Annotations, removed);
         _document.CommitChange(before);
+    }
+
+    /// <summary>Ctrl+X: the selection copied, then deleted.</summary>
+    private async Task CutAnnotationsAsync()
+    {
+        if (AnnotCanvas.IsDragging || AnnotCanvas.HasFloatingImage || AnnotCanvas.Selection.Count == 0) return;
+        await CopyAnnotationAsync();
+        DeleteSelected();
     }
 
     /// <summary>Numbers the steps 1, 2, 3… again in their order, as one undo step.</summary>
@@ -2432,14 +2455,16 @@ public partial class EditorWindow : Window
     private async Task CopyAnnotationAsync()
     {
         EndTextEdit();
-        if (AnnotCanvas.Selected is not { } selected) return;
-        s_copiedAnnotations = new List<Annotation> { selected.Clone() };
+        if (AnnotCanvas.Selection is not { Count: > 0 } selection) return;
+        s_copiedAnnotations = selection.Select(a => a.Clone()).ToList();
         s_pasteCount = 0;
-        InfoText.Text = Loc.T("Editor.AnnotationCopied");
+        InfoText.Text = selection.Count == 1 ? Loc.T("Editor.AnnotationCopied") : Loc.T("Editor.AnnotationsCopied", selection.Count);
         try
         {
             if (AppServices.HasPlatform)
-                await AppServices.Platform.Clipboard.SetTextAsync(JsonSerializer.Serialize<Annotation>(selected, AnnotationJson.Options));
+                await AppServices.Platform.Clipboard.SetTextAsync(selection.Count == 1
+                    ? JsonSerializer.Serialize<Annotation>(selection[0], AnnotationJson.Options)
+                    : JsonSerializer.Serialize<List<Annotation>>(selection.ToList(), AnnotationJson.Options));
         }
         catch (Exception ex)
         {
@@ -2479,14 +2504,10 @@ public partial class EditorWindow : Window
         AnnotCanvas.CancelOperation();
         s_pasteCount++;
         var before = _document.BeginChange();
-        Annotation? last = null;
-        foreach (var annotation in copied)
-        {
-            last = Offset(annotation.Clone(), s_pasteCount);
-            _document.Annotations.Add(last);
-        }
+        var pasted = Offset(copied.Select(a => a.Clone()).ToList(), s_pasteCount);
+        _document.Annotations.AddRange(pasted);
         _document.CommitChange(before);
-        AnnotCanvas.Select(last);
+        AnnotCanvas.SelectMany(pasted);
         InfoText.Text = Loc.T("Editor.AnnotationPasted");
     }
 
@@ -2494,50 +2515,56 @@ public partial class EditorWindow : Window
     private void DuplicateSelected()
     {
         EndTextEdit();
-        if (AnnotCanvas.IsDragging || AnnotCanvas.HasFloatingImage || AnnotCanvas.Selected is not { } selected) return;
-        var copy = Offset(selected.Clone(), 1);
+        if (AnnotCanvas.IsDragging || AnnotCanvas.HasFloatingImage || AnnotCanvas.Selection is not { Count: > 0 } selection) return;
+        var copies = Offset(selection.Select(a => a.Clone()).ToList(), 1);
         var before = _document.BeginChange();
-        _document.Annotations.Add(copy);
+        _document.Annotations.AddRange(copies);
         _document.CommitChange(before);
-        AnnotCanvas.Select(copy);
+        AnnotCanvas.SelectMany(copies);
     }
 
     /// <summary>
     /// Moves a copy <paramref name="times"/> × <see cref="CopyOffset"/> down and right, or up and left when that would
     /// take it out of the image, so it is seen next to its original.
     /// </summary>
-    private Annotation Offset(Annotation annotation, int times)
+    private List<Annotation> Offset(List<Annotation> annotations, int times)
     {
+        if (annotations.Count == 0) return annotations;
+        // Together: the copies keep their places relative to each other.
         var offset = new Vector(CopyOffset, CopyOffset) * times;
-        var bounds = annotation.GetBounds();
+        var bounds = annotations.Select(a => a.GetBounds()).Aggregate((a, b) => Rects.Union(a, b));
         var image = new Rect(0, 0, _document.BaseImage.Width, _document.BaseImage.Height);
         if (!image.Contains(bounds.BottomRight + offset)) offset = -offset;
         if (!image.Contains(bounds.TopLeft + offset)) offset = default;
-        annotation.Translate(offset);
-        return annotation;
+        foreach (var annotation in annotations) annotation.Translate(offset);
+        return annotations;
     }
 
     /// <summary>Ctrl+Shift+Up / Down: the selected annotation drawn above all the others, or below them.</summary>
     private void MoveSelectedToEdge(bool front)
     {
         EndTextEdit();
-        if (AnnotCanvas.IsDragging || AnnotCanvas.Selected is not { } selected) return;
+        if (AnnotCanvas.IsDragging || AnnotCanvas.Selection is not { Count: > 0 } selection) return;
         var annotations = _document.Annotations;
-        int index = annotations.IndexOf(selected);
-        if (index < 0 || index == (front ? annotations.Count - 1 : 0)) return;
+        var moved = selection.ToList();
+        // Already there: nothing to record.
+        var rest = annotations.Where(a => !moved.Contains(a)).ToList();
+        var reordered = front ? rest.Concat(moved).ToList() : moved.Concat(rest).ToList();
+        if (reordered.SequenceEqual(annotations)) return;
+        var primary = AnnotCanvas.Selected;
         var before = _document.BeginChange();
-        annotations.RemoveAt(index);
-        if (front) annotations.Add(selected);
-        else annotations.Insert(0, selected);
+        annotations.Clear();
+        annotations.AddRange(reordered);
         _document.CommitChange(before);
-        AnnotCanvas.Select(selected);
+        AnnotCanvas.SelectMany(moved.Where(a => !ReferenceEquals(a, primary)).Concat(primary is null ? [] : [primary]));
     }
 
     /// <summary>Right click on an annotation: selects it and offers what the shortcuts do.</summary>
     private void OnCanvasContextRequested(object? sender, ContextRequestedEventArgs e)
     {
         if (_busy || _textEditor != null || AnnotCanvas.IsDragging || AnnotCanvas.HasFloatingImage) return;
-        if (e.TryGetPosition(AnnotCanvas, out var p) && AnnotCanvas.AnnotationAt(p) is { } hit) AnnotCanvas.Select(hit);
+        // A right click on one of several selected keeps them all.
+        if (e.TryGetPosition(AnnotCanvas, out var p) && AnnotCanvas.AnnotationAt(p) is { } hit && !AnnotCanvas.IsSelected(hit)) AnnotCanvas.Select(hit);
         // Steps out of sequence: they can be numbered again from anywhere on the image.
         bool renumber = StepNumbering.NeedsRenumber(_document.Annotations);
         if (AnnotCanvas.Selected == null && !renumber) return;
@@ -2555,11 +2582,12 @@ public partial class EditorWindow : Window
             [
                 Item("Editor.Duplicate", "Ctrl+D", DuplicateSelected),
                 Item("Editor.CopyAnnotation", "Ctrl+C", () => _ = CopyAnnotationAsync()),
+                Item("Editor.CutAnnotation", "Ctrl+X", () => _ = CutAnnotationsAsync()),
                 new Separator(),
                 Item("Editor.BringToFront", "Ctrl+Shift+Up", () => MoveSelectedToEdge(front: true)),
                 Item("Editor.SendToBack", "Ctrl+Shift+Down", () => MoveSelectedToEdge(front: false)),
             ]);
-            if (selected is LineAnnotation { Control: not null })
+            if (selected is LineAnnotation { Control: not null } && !AnnotCanvas.IsMultiSelection)
                 items.Add(Item("Editor.Straighten", null, () => AnnotCanvas.ApplyToSelection(a => ((LineAnnotation)a).Control = null)));
             items.Add(new Separator());
             items.Add(Item("Editor.Delete", "Delete", DeleteSelected));
@@ -2584,7 +2612,7 @@ public partial class EditorWindow : Window
         if (AnnotCanvas.IsDragging || AnnotCanvas.Selected is not { } selected) return;
         bool sameStep = ReferenceEquals(selected, _nudged) && _document.Version == _nudgeVersion;
         var before = sameStep ? null : _document.BeginChange();
-        selected.Translate(offset);
+        foreach (var annotation in AnnotCanvas.Selection) annotation.Translate(offset);
         if (before == null) _document.AmendLastChange();
         else _document.CommitChange(before);
         _nudged = selected;
@@ -2643,6 +2671,11 @@ public partial class EditorWindow : Window
                 case Key.Z: Undo(); break;
                 case Key.Y: Redo(); break;
                 case Key.C when AnnotCanvas.Selected != null && !AnnotCanvas.HasFloatingImage: _ = CopyAnnotationAsync(); break;
+                case Key.X when AnnotCanvas.Selected != null && !AnnotCanvas.HasFloatingImage: _ = CutAnnotationsAsync(); break;
+                case Key.A when !AnnotCanvas.HasFloatingImage && _document.Annotations.Count > 0:
+                    if (AnnotCanvas.Tool != EditorTool.Select) SelectTool(EditorTool.Select);
+                    AnnotCanvas.SelectAll();
+                    break;
                 case Key.C: _ = CopyAsync(); break;
                 case Key.V: _ = PasteAsync(); break;
                 case Key.D: DuplicateSelected(); break;

@@ -1377,5 +1377,9 @@
   "Gallery.Summary.Both": "{0}, {1}",
   "Cli.Error.MissingValue": "{0} richiede un valore.",
   "Cli.Error.UnknownMode": "«{0}» non è una modalità di {1}. Modalità: {2}.",
-  "Cli.Error.SeeHelp": "Vedi snaplume --help."
+  "Cli.Error.SeeHelp": "Vedi snaplume --help.",
+  "Editor.Selection.Many": "{0} annotazioni selezionate",
+  "Editor.AnnotationsCopied": "{0} annotazioni copiate: Ctrl+V per incollarle",
+  "Editor.CutAnnotation": "Taglia",
+  "Editor.A11y.SelectedMany": "{0} annotazioni selezionate su {1}"
 }

@@ -1431,5 +1431,9 @@
   "Gallery.Summary.Video.Many#zero": "لا فيديو",
   "Cli.Error.MissingValue": "يحتاج {0} إلى قيمة.",
   "Cli.Error.UnknownMode": "«{0}» ليس وضعًا لـ {1}. الأوضاع: {2}.",
-  "Cli.Error.SeeHelp": "راجع snaplume --help."
+  "Cli.Error.SeeHelp": "راجع snaplume --help.",
+  "Editor.Selection.Many": "{0} تعليقات توضيحية محددة",
+  "Editor.AnnotationsCopied": "تم نسخ {0} تعليقات توضيحية: Ctrl+V للصقها",
+  "Editor.CutAnnotation": "قص",
+  "Editor.A11y.SelectedMany": "{0} تعليقات محددة من {1}"
 }

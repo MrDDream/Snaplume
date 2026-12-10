@@ -1386,5 +1386,9 @@
   "Gallery.Summary.Both": "{0}, {1}",
   "Cli.Error.MissingValue": "{0} needs a value.",
   "Cli.Error.UnknownMode": "“{0}” is not a mode of {1}. Modes: {2}.",
-  "Cli.Error.SeeHelp": "See snaplume --help."
+  "Cli.Error.SeeHelp": "See snaplume --help.",
+  "Editor.Selection.Many": "{0} annotations selected",
+  "Editor.AnnotationsCopied": "{0} annotations copied: Ctrl+V to paste them",
+  "Editor.CutAnnotation": "Cut",
+  "Editor.A11y.SelectedMany": "{0} annotations selected of {1}"
 }
