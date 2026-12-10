@@ -65,6 +65,9 @@ public partial class CaptureGallery : UserControl
     private GalleryFilter _filter = GalleryFilter.All;
     /// <summary>File names of the favorite captures of the folder, read with it.</summary>
     private HashSet<string> _favorites = new(PathRules.Comparer);
+    /// <summary>The text read in the captures of the folder, by file name, for the search (<see cref="TextIndex"/>).</summary>
+    private Dictionary<string, string> _texts = new(PathRules.Comparer);
+    private bool _textSearchPending;
 
     /// <summary>A gallery changed favorites in a folder: the others showing it read it again.</summary>
     private static event Action<CaptureGallery, string>? FavoritesChanged;
@@ -110,9 +113,10 @@ public partial class CaptureGallery : UserControl
             if (_scroller != null) _scroller.ScrollChanged += OnScrollChanged;
         };
 
-        if (Avalonia.Application.Current is App { Captures: { } captures })
+        if (Avalonia.Application.Current is App { Captures: { } captures } app)
         {
             captures.CaptureSaved += OnCaptureSaved;
+            if (app.Texts != null) app.Texts.TextRead += OnTextRead;
             Workspaces.Changed += OnWorkspacesChanged;
             FavoritesChanged += OnFavoritesChanged;
             _attached = true;
@@ -223,7 +227,11 @@ public partial class CaptureGallery : UserControl
     /// <summary>Stops listening to the application (the window hosting the gallery is closed).</summary>
     public void Detach()
     {
-        if (_attached && Avalonia.Application.Current is App { Captures: { } captures }) captures.CaptureSaved -= OnCaptureSaved;
+        if (_attached && Avalonia.Application.Current is App { Captures: { } captures } app)
+        {
+            captures.CaptureSaved -= OnCaptureSaved;
+            if (app.Texts != null) app.Texts.TextRead -= OnTextRead;
+        }
         Workspaces.Changed -= OnWorkspacesChanged;
         FavoritesChanged -= OnFavoritesChanged;
         _attached = false;
@@ -245,6 +253,20 @@ public partial class CaptureGallery : UserControl
     private void OnFavoritesChanged(CaptureGallery source, string folder)
     {
         if (source != this && PathRules.SamePath(folder, _folder)) ScheduleRefresh();
+    }
+
+    /// <summary>A capture's text was read: a search under way may now find it (shown at most once a second).</summary>
+    private void OnTextRead(string path, string text)
+    {
+        if (Path.GetDirectoryName(path) is not { } folder || !PathRules.SamePath(folder, _folder)) return;
+        _texts[Path.GetFileName(path)] = text;
+        if (_search.Length == 0 || _textSearchPending || _refreshPending) return;
+        _textSearchPending = true;
+        DispatcherTimer.RunOnce(() =>
+        {
+            _textSearchPending = false;
+            if (!_refreshPending) Apply(_files, _unavailable);
+        }, TimeSpan.FromSeconds(1));
     }
 
     private void OnWorkspacesChanged()
@@ -361,10 +383,11 @@ public partial class CaptureGallery : UserControl
         var folder = _folder;
         List<FileEntry> files;
         HashSet<string> favorites;
+        Dictionary<string, string> texts;
         bool unavailable = false;
         try
         {
-            (files, favorites) = await Task.Run(() => (ReadFolder(folder), ReadFavorites(folder)));
+            (files, favorites, texts) = await Task.Run(() => (ReadFolder(folder), ReadFavorites(folder), ReadTexts(folder)));
         }
         catch (Exception ex)
         {
@@ -372,6 +395,7 @@ public partial class CaptureGallery : UserControl
             ErrorLog.Write($"Lecture du dossier {folder}", ex);
             files = new List<FileEntry>();
             favorites = new HashSet<string>(PathRules.Comparer);
+            texts = new Dictionary<string, string>(PathRules.Comparer);
             unavailable = true;
         }
         // A newer refresh is on its way, or the gallery shows another folder now: this reading is never applied.
@@ -379,6 +403,7 @@ public partial class CaptureGallery : UserControl
         try
         {
             _favorites = favorites;
+            _texts = texts;
             Apply(files, unavailable);
         }
         catch (Exception ex)
@@ -399,6 +424,20 @@ public partial class CaptureGallery : UserControl
             ErrorLog.Write($"Favoris du dossier {folder}", ex);
             return new HashSet<string>(PathRules.Comparer);
         }
+    }
+
+    /// <summary>The text read in the captures of the folder; none when the search in the text is off, or on failure.</summary>
+    private static Dictionary<string, string> ReadTexts(string folder)
+    {
+        try
+        {
+            if (AppServices.Settings.SearchImageText) return ImageText.ReadFolder(folder);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write($"Texte des captures du dossier {folder}", ex);
+        }
+        return new Dictionary<string, string>(PathRules.Comparer);
     }
 
     private static List<FileEntry> ReadFolder(string folder)
@@ -449,7 +488,7 @@ public partial class CaptureGallery : UserControl
         }
 
         var items = GalleryOrder.Arrange(files, f => f.Path, f => f.CreatedUtc, f => f.Length, _search, _sort,
-                _filter, f => _cache[f.Path].IsFavorite)
+                _filter, f => _cache[f.Path].IsFavorite, f => _texts.GetValueOrDefault(Path.GetFileName(f.Path)))
             .Select(f => _cache[f.Path])
             .ToList();
         Synchronize(items);
@@ -939,10 +978,7 @@ public partial class CaptureGallery : UserControl
         {
             try
             {
-                var (basePath, jsonPath) = SidecarFiles.PathsOf(path);
-                sidecars.Add(basePath);
-                sidecars.Add(jsonPath);
-                sidecars.Add(SidecarFiles.FavoritePath(path));
+                sidecars.AddRange(SidecarFiles.AllPathsOf(path));
             }
             catch (Exception ex)
             {

@@ -85,6 +85,9 @@ public partial class SettingsWindow : Window
             .Select(days => new ChoiceItem(days, days == 0 ? Loc.T("Settings.General.CleanupNever") : Loc.Plural(days, "Settings.General.CleanupDays.One", "Settings.General.CleanupDays.Many")))
             .ToList();
         CleanupBox.ItemsSource = cleanups;
+        SearchTextCheck.IsChecked = settings.SearchImageText;
+        // Without an OCR engine there is no text to search.
+        SearchTextRow.IsVisible = Workspace.TextIndex.IsAvailable;
         CleanupBox.SelectedItem = cleanups.FirstOrDefault(c => Equals(c.Value, CaptureCleanup.Normalize(settings.CleanupDays))) ?? cleanups[0];
         EditorCheck.IsChecked = settings.OpenEditorAfterCapture;
         ClipboardCheck.IsChecked = settings.CopyToClipboardAfterCapture;
@@ -638,6 +641,7 @@ public partial class SettingsWindow : Window
         Take(s => s.FileNameTemplate, (s, v) => s.FileNameTemplate = v);
         Take(s => s.ImageFormat, (s, v) => s.ImageFormat = v);
         Take(s => s.CleanupDays, (s, v) => s.CleanupDays = v);
+        Take(s => s.SearchImageText, (s, v) => s.SearchImageText = v);
         Take(s => s.OpenEditorAfterCapture, (s, v) => s.OpenEditorAfterCapture = v);
         Take(s => s.CopyToClipboardAfterCapture, (s, v) => s.CopyToClipboardAfterCapture = v);
         Take(s => s.ShowPanelAfterCapture, (s, v) => s.ShowPanelAfterCapture = v);
@@ -798,6 +802,7 @@ public partial class SettingsWindow : Window
         Result.FileNameTemplate = string.IsNullOrWhiteSpace(TemplateBox.Text) ? FileNameTemplate.Default : TemplateBox.Text.Trim();
         Result.ImageFormat = (FormatBox.SelectedItem as ChoiceItem)?.Value as string ?? "png";
         Result.CleanupDays = (CleanupBox.SelectedItem as ChoiceItem)?.Value as int? ?? 0;
+        if (SearchTextRow.IsVisible) Result.SearchImageText = SearchTextCheck.IsChecked == true;
         Result.OpenEditorAfterCapture = EditorCheck.IsChecked == true;
         Result.CopyToClipboardAfterCapture = ClipboardCheck.IsChecked == true;
         Result.ShowPanelAfterCapture = WorkspaceCheck.IsChecked == true;

@@ -1364,5 +1364,8 @@
   "Settings.General.CleanupConfirm.Many": "{0} Aufnahmen sind älter als {1} Tage: Sie werden jetzt in den Papierkorb verschoben. Fortfahren?",
   "Cleanup.Title": "Alte Aufnahmen aufgeräumt",
   "Cleanup.Done.One": "{0} Aufnahme älter als {1} Tage in den Papierkorb verschoben",
-  "Cleanup.Done.Many": "{0} Aufnahmen älter als {1} Tage in den Papierkorb verschoben"
+  "Cleanup.Done.Many": "{0} Aufnahmen älter als {1} Tage in den Papierkorb verschoben",
+  "Gallery.SearchWatermarkText": "Nach Name oder Text im Bild suchen (Strg+F)",
+  "Settings.General.SearchText": "Text in Aufnahmen durchsuchen",
+  "Settings.General.SearchTextDescription": "Der Text der Aufnahmen wird im Hintergrund auf diesem Computer gelesen, damit die Suche der Galerie ihn findet."
 }

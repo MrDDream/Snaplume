@@ -59,7 +59,7 @@ public static class CaptureCleanup
                 if (!trash(old)) continue;
                 var gone = old.Where(f => !File.Exists(f)).ToList();
                 moved += gone.Count;
-                var sidecars = gone.SelectMany(SidecarsOf).Where(File.Exists).ToList();
+                var sidecars = gone.SelectMany(SidecarFiles.AllPathsOf).Where(File.Exists).ToList();
                 if (sidecars.Count > 0) trash(sidecars);
             }
             catch (Exception ex)
@@ -68,12 +68,5 @@ public static class CaptureCleanup
             }
         }
         return moved;
-    }
-
-    /// <summary>The files kept beside a capture in the sidecar folder.</summary>
-    private static IEnumerable<string> SidecarsOf(string file)
-    {
-        var (basePath, jsonPath) = SidecarFiles.PathsOf(file);
-        return [basePath, jsonPath, SidecarFiles.FavoritePath(file)];
     }
 }

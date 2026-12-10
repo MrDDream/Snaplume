@@ -20,6 +20,12 @@ public static class SidecarFiles
     /// </summary>
     public const string FavoriteSuffix = ".favorite";
 
+    /// <summary>
+    /// The text read in a capture, for the gallery's search (<see cref="Core.ImageText"/>). Not a ".json" file either:
+    /// older versions leave it alone.
+    /// </summary>
+    public const string TextSuffix = ".ocr";
+
     /// <summary>Ending of the files being written (renamed into place once complete).</summary>
     public const string TempSuffix = ".tmp";
 
@@ -43,6 +49,16 @@ public static class SidecarFiles
         Path.Combine(Path.GetDirectoryName(file)!, Folder, Path.GetFileName(file) + FavoriteSuffix);
 
     public static bool IsFavorite(string file) => File.Exists(FavoritePath(file));
+
+    public static string TextPath(string file) =>
+        Path.Combine(Path.GetDirectoryName(file)!, Folder, Path.GetFileName(file) + TextSuffix);
+
+    /// <summary>Every file kept beside a capture in the sidecar folder: what goes to the trash with it.</summary>
+    public static IReadOnlyList<string> AllPathsOf(string file)
+    {
+        var (basePath, jsonPath) = PathsOf(file);
+        return [basePath, jsonPath, FavoritePath(file), TextPath(file)];
+    }
 
     /// <summary>Marks or unmarks a capture as a favorite.</summary>
     /// <exception cref="IOException">The marker could not be written or deleted.</exception>
@@ -122,6 +138,7 @@ public static class SidecarFiles
                 string? capture = name.EndsWith(BaseSuffix, StringComparison.OrdinalIgnoreCase) ? name[..^BaseSuffix.Length]
                     : name.EndsWith(JsonSuffix, StringComparison.OrdinalIgnoreCase) ? name[..^JsonSuffix.Length]
                     : name.EndsWith(FavoriteSuffix, StringComparison.OrdinalIgnoreCase) ? name[..^FavoriteSuffix.Length]
+                    : name.EndsWith(TextSuffix, StringComparison.OrdinalIgnoreCase) ? name[..^TextSuffix.Length]
                     : null;
                 if (string.IsNullOrEmpty(capture) || File.Exists(Path.Combine(dir, capture))) continue;
                 File.Delete(file);
@@ -167,6 +184,9 @@ public static class SidecarFiles
         if (File.Exists(oldFavorite)) File.Move(oldFavorite, newFavorite, overwrite: true);
         // Left by a capture of that name deleted outside Snaplume.
         else if (File.Exists(newFavorite)) File.Delete(newFavorite);
+        var (oldText, newText) = (TextPath(oldFile), TextPath(newFile));
+        if (File.Exists(oldText)) File.Move(oldText, newText, overwrite: true);
+        else if (File.Exists(newText)) File.Delete(newText);
     }
 
     /// <summary>
@@ -179,10 +199,11 @@ public static class SidecarFiles
         {
             var (oldBase, oldJson) = PathsOf(oldFile);
             var oldFavorite = FavoritePath(oldFile);
-            if (!File.Exists(oldBase) && !File.Exists(oldJson) && !File.Exists(oldFavorite)) return;
+            var oldText = TextPath(oldFile);
+            if (!File.Exists(oldBase) && !File.Exists(oldJson) && !File.Exists(oldFavorite) && !File.Exists(oldText)) return;
             var (newBase, newJson) = PathsOf(newFile);
             EnsureFolder(Path.GetDirectoryName(newJson)!);
-            foreach (var (from, to) in new[] { (oldBase, newBase), (oldJson, newJson), (oldFavorite, FavoritePath(newFile)) })
+            foreach (var (from, to) in new[] { (oldBase, newBase), (oldJson, newJson), (oldFavorite, FavoritePath(newFile)), (oldText, TextPath(newFile)) })
             {
                 if (!File.Exists(from)) continue;
                 // Left by a capture deleted outside Snaplume: replaced.

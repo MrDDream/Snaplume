@@ -1364,5 +1364,8 @@
   "Settings.General.CleanupConfirm.Many": "{0} captures ont plus de {1} jours : elles partiront à la corbeille maintenant. Continuer ?",
   "Cleanup.Title": "Anciennes captures nettoyées",
   "Cleanup.Done.One": "{0} capture de plus de {1} jours mise à la corbeille",
-  "Cleanup.Done.Many": "{0} captures de plus de {1} jours mises à la corbeille"
+  "Cleanup.Done.Many": "{0} captures de plus de {1} jours mises à la corbeille",
+  "Gallery.SearchWatermarkText": "Rechercher par nom ou texte de l'image (Ctrl+F)",
+  "Settings.General.SearchText": "Rechercher dans le texte des captures",
+  "Settings.General.SearchTextDescription": "Le texte des captures est lu en arrière-plan, sur cet ordinateur, pour que la recherche de la galerie le trouve."
 }

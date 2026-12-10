@@ -138,6 +138,12 @@ public partial class WorkspaceWindow : CaptureHostWindow
             if (SortBox.SelectedItem is ChoiceItem { Value: GallerySort sort }) Gallery.Sort = sort;
             UpdateState();
         };
+        // The search finds the text read in the captures too: the box says so.
+        if (AppServices.Settings.SearchImageText && TextIndex.IsAvailable)
+        {
+            SearchBox.PlaceholderText = Loc.T("Gallery.SearchWatermarkText");
+            Avalonia.Automation.AutomationProperties.SetName(SearchBox, SearchBox.PlaceholderText);
+        }
         _searchTimer.Tick += (_, _) =>
         {
             _searchTimer.Stop();

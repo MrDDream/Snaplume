@@ -40,6 +40,8 @@ public partial class App : Application
     public IPlatform Platform => AppServices.Platform;
     public CaptureService Captures { get; private set; } = null!;
     public VideoService Videos { get; private set; } = null!;
+    /// <summary>Reads the text of the captures for the gallery's search.</summary>
+    public TextIndex Texts { get; private set; } = null!;
     public Capturing.IntervalCapture Intervals { get; private set; } = null!;
     /// <summary>Conversions of the recordings that follow them (Settings › Video › Video format).</summary>
     public RecordingConverter Conversions { get; private set; } = null!;
@@ -141,6 +143,9 @@ public partial class App : Application
         var unavailableFolder = EnsureWorkspaceFolder();
         Captures = new CaptureService(this);
         Captures.CaptureSaved += path => _lastCapture = path;
+        Texts = new TextIndex(() => Captures.IsBusy || Videos?.IsBusy == true || Intervals?.IsRunning == true);
+        Captures.CaptureSaved += path => Dispatcher.UIThread.Post(() => Texts.Add(path));
+        Workspaces.Changed += () => Texts.Restart();
         Videos = new VideoService(this);
         Intervals = new Capturing.IntervalCapture(this);
         Conversions = new RecordingConverter(this);
@@ -148,6 +153,8 @@ public partial class App : Application
         HotkeyBox.FocusChanged += OnHotkeyBoxFocusChanged;
         RegisterHotkeys(showWarnings: true);
         StartCleanup();
+        // The text of the captures is read once Snaplume has settled.
+        DispatcherTimer.RunOnce(() => Texts.Restart(), TimeSpan.FromSeconds(30));
         if (unavailableFolder != null)
         {
             Tray?.ShowWarning(Loc.T("App.FolderUnavailableTitle"),
@@ -933,6 +940,8 @@ public partial class App : Application
             ErrorLog.Write("Démarrage avec la session", ex);
             await Dialogs.ShowAsync(null, Loc.T("Settings.StartWithSessionFailed", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Warning);
         }
+        if (result.SearchImageText != current.SearchImageText || result.OcrLanguage != current.OcrLanguage || folderChanged)
+            Texts?.Restart();
         // Cleanup just turned on, or made stricter (the user confirmed in the window): it runs now.
         if (result.CleanupDays > 0 && (current.CleanupDays == 0 || result.CleanupDays < current.CleanupDays))
             _ = CleanUpAsync(force: true);

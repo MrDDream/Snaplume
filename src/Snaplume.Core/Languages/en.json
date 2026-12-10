@@ -1364,5 +1364,8 @@
   "Settings.General.CleanupConfirm.Many": "{0} captures are older than {1} days: they will go to the trash now. Continue?",
   "Cleanup.Title": "Old captures cleaned up",
   "Cleanup.Done.One": "{0} capture older than {1} days moved to the trash",
-  "Cleanup.Done.Many": "{0} captures older than {1} days moved to the trash"
+  "Cleanup.Done.Many": "{0} captures older than {1} days moved to the trash",
+  "Gallery.SearchWatermarkText": "Search by name or text in the image (Ctrl+F)",
+  "Settings.General.SearchText": "Search the text in captures",
+  "Settings.General.SearchTextDescription": "The text of the captures is read in the background, on this computer, so that the gallery's search finds it."
 }

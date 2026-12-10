@@ -238,6 +238,15 @@
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
+                            <Border Name="SearchTextRow" Classes="row">
+                                <DockPanel>
+                                    <ToggleSwitch Name="SearchTextCheck" DockPanel.Dock="Right" AutomationProperties.LabeledBy="{Binding #SearchTextTitle}" />
+                                    <StackPanel>
+                                        <TextBlock Name="SearchTextTitle" Classes="row-title" Text="{l:T Settings.General.SearchText}" />
+                                        <TextBlock Classes="row-description" TextWrapping="Wrap" Text="{l:T Settings.General.SearchTextDescription}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
                             <Border Classes="row last">
                                 <DockPanel>
                                     <ComboBox Name="CleanupBox" DockPanel.Dock="Right"

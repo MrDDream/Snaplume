@@ -1406,5 +1406,8 @@
   "Settings.General.CleanupConfirm.Many#zero": "لا توجد لقطات أقدم من {1} يومًا.",
   "Cleanup.Done.Many#two": "نُقلت لقطتان أقدم من {1} يومًا إلى سلة المهملات",
   "Cleanup.Done.Many#few": "نُقلت {0} لقطات أقدم من {1} يومًا إلى سلة المهملات",
-  "Cleanup.Done.Many#zero": "لم تُنقل أي لقطة إلى سلة المهملات"
+  "Cleanup.Done.Many#zero": "لم تُنقل أي لقطة إلى سلة المهملات",
+  "Gallery.SearchWatermarkText": "البحث بالاسم أو بالنص داخل الصورة (Ctrl+F)",
+  "Settings.General.SearchText": "البحث في نص اللقطات",
+  "Settings.General.SearchTextDescription": "يُقرأ نص اللقطات في الخلفية على هذا الحاسوب، حتى يعثر عليه البحث في المعرض."
 }

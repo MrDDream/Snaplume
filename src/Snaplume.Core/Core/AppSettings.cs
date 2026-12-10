@@ -221,6 +221,12 @@ public sealed class AppSettings
     public int BatchPercent { get; set; } = 50;
     public int BatchMaxWidth { get; set; } = 1280;
 
+    /// <summary>
+    /// The text of the captures is read in the background (OCR), and the gallery's search finds it; offered when an OCR
+    /// engine is there.
+    /// </summary>
+    public bool SearchImageText { get; set; } = true;
+
     /// <summary>The ratio of the editor's Crop tool: "free", "original", "16:9", "4:3", "1:1" or "9:16".</summary>
     public string CropRatio { get; set; } = "free";
 
