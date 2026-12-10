@@ -1391,5 +1391,17 @@
   "Editor.Arrange.Align.Bottom": "Bordi inferiori",
   "Editor.Arrange.Distribute": "Distribuisci",
   "Editor.Arrange.Distribute.Horizontally": "Orizzontalmente",
-  "Editor.Arrange.Distribute.Vertically": "Verticalmente"
+  "Editor.Arrange.Distribute.Vertically": "Verticalmente",
+  "Editor.CopyStyle": "Copia lo stile",
+  "Editor.PasteStyle": "Incolla lo stile",
+  "Editor.StyleCopied": "Stile copiato: Ctrl+Alt+V per applicarlo ad altre annotazioni",
+  "Stamp.Category.Mine": "I miei timbri",
+  "Stamp.Name.Mine": "Timbro personale",
+  "Editor.Stamps.Mine": "Timbro personale {0}",
+  "Editor.Stamps.RemoveTip": "clic destro per rimuoverlo",
+  "Editor.Stamps.Remove": "Rimuovi dai miei timbri",
+  "Editor.Stamps.Import": "Importa…",
+  "Editor.Stamps.ImportTitle": "Immagine per un nuovo timbro",
+  "Editor.Stamps.ImportFilter": "Immagini (PNG, JPEG, WebP)",
+  "Editor.Stamps.ImportFailed": "Impossibile creare un timbro da questa immagine: non è leggibile o non è stato possibile salvarla con le impostazioni."
 }

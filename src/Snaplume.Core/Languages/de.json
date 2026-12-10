@@ -1391,5 +1391,17 @@
   "Editor.Arrange.Align.Bottom": "Untere Kanten",
   "Editor.Arrange.Distribute": "Verteilen",
   "Editor.Arrange.Distribute.Horizontally": "Horizontal",
-  "Editor.Arrange.Distribute.Vertically": "Vertikal"
+  "Editor.Arrange.Distribute.Vertically": "Vertikal",
+  "Editor.CopyStyle": "Stil kopieren",
+  "Editor.PasteStyle": "Stil einfügen",
+  "Editor.StyleCopied": "Stil kopiert: Strg+Alt+V, um ihn anderen Anmerkungen zu geben",
+  "Stamp.Category.Mine": "Meine Stempel",
+  "Stamp.Name.Mine": "Eigener Stempel",
+  "Editor.Stamps.Mine": "Eigener Stempel {0}",
+  "Editor.Stamps.RemoveTip": "Rechtsklick zum Entfernen",
+  "Editor.Stamps.Remove": "Aus meinen Stempeln entfernen",
+  "Editor.Stamps.Import": "Importieren…",
+  "Editor.Stamps.ImportTitle": "Bild für einen neuen Stempel",
+  "Editor.Stamps.ImportFilter": "Bilder (PNG, JPEG, WebP)",
+  "Editor.Stamps.ImportFailed": "Aus diesem Bild konnte kein Stempel werden: Es ist nicht lesbar oder konnte nicht bei den Einstellungen gespeichert werden."
 }

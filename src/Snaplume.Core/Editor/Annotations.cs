@@ -1199,13 +1199,20 @@ public sealed class StampAnnotation : BoxAnnotation
 
     public string StampId { get; set; } = "";
 
+    /// <summary>
+    /// The image of a personal stamp (<see cref="UserStamps"/>), PNG in base64, so the document shows it anywhere; null
+    /// for the built-in stamps. Older versions skip it and draw the dashed frame of an unknown stamp.
+    /// </summary>
+    public string? ImageData { get; set; }
+
     public override EditorTool Kind => EditorTool.Stamp;
 
-    public override bool IsValid() => base.IsValid() && StampId != null && StampId.Length <= 200;
+    public override bool IsValid() => base.IsValid() && StampId != null && StampId.Length <= 200
+        && (ImageData == null || ImageData.Length <= UserStamps.MaxDataLength);
 
     public override void Render(DrawingContext dc, EditorImage baseImage)
     {
-        if (StampLibrary.Find(StampId) is { } stamp) stamp.Render(dc, GetRect());
+        if ((StampLibrary.Find(StampId) ?? UserStamps.FromData(StampId, ImageData)) is { } stamp) stamp.Render(dc, GetRect());
         else dc.DrawRectangle(null, MissingPen, GetRect());
     }
 

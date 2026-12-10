@@ -997,6 +997,7 @@ public partial class EditorWindow : Window
 
     private void BuildStampCatalog()
     {
+        StampCatalog.Children.Clear();
         foreach (var category in StampLibrary.Categories)
         {
             StampCatalog.Children.Add(new TextBlock
@@ -1030,6 +1031,91 @@ public partial class EditorWindow : Window
             }
             StampCatalog.Children.Add(panel);
         }
+        AddUserStamps();
+    }
+
+    /// <summary>« My stamps »: the user's own images, with Import and, on each (right click), Remove.</summary>
+    private void AddUserStamps()
+    {
+        StampCatalog.Children.Add(new TextBlock
+        {
+            Text = StampLibrary.CategoryName(UserStamps.Category),
+            FontWeight = FontWeight.SemiBold,
+            FontSize = 13,
+            Margin = new Thickness(2, 14, 0, 6),
+        });
+        var panel = new WrapPanel { Name = "UserStampsPanel" };
+        foreach (var stamp in UserStamps.All)
+        {
+            var button = new Button { Padding = new Thickness(5), Margin = new Thickness(1), Content = DrawingPreview.ForStamp(stamp, 40) };
+            button.Classes.Add("flat");
+            var id = stamp.Id;
+            string name = Loc.T("Editor.Stamps.Mine", panel.Children.Count + 1);
+            ToolTip.SetTip(button, name + " · " + Loc.T("Editor.Stamps.RemoveTip"));
+            AutomationProperties.SetName(button, name);
+            button.Click += (_, _) =>
+            {
+                SetCurrentStamp(id);
+                StampPopup.IsOpen = false;
+                AnnotCanvas.Focus();
+            };
+            var remove = new MenuItem { Header = Loc.T("Editor.Stamps.Remove") };
+            remove.Click += (_, _) => RemoveUserStamp(id);
+            button.ContextMenu = new ContextMenu { ItemsSource = new[] { remove } };
+            panel.Children.Add(button);
+        }
+        var import = new Button { Content = Loc.T("Editor.Stamps.Import"), Margin = new Thickness(1), VerticalAlignment = VerticalAlignment.Center };
+        import.Click += (_, _) => _ = ImportUserStampAsync();
+        panel.Children.Add(import);
+        StampCatalog.Children.Add(panel);
+    }
+
+    private async Task ImportUserStampAsync()
+    {
+        StampPopup.IsOpen = false;
+        if (!TryBeginCommand()) return;
+        string? path;
+        try
+        {
+            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            {
+                Title = Loc.T("Editor.Stamps.ImportTitle"),
+                AllowMultiple = false,
+                FileTypeFilter = new[]
+                {
+                    new FilePickerFileType(Loc.T("Editor.Stamps.ImportFilter")) { Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp"] },
+                },
+            });
+            path = files.Count > 0 ? files[0].TryGetLocalPath() : null;
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Choix de l'image d'un tampon", ex);
+            path = null;
+        }
+        finally
+        {
+            EndCommand();
+        }
+        if (path == null) return;
+        var stamp = await Task.Run(() => UserStamps.Import(path));
+        if (stamp == null)
+        {
+            await Dialogs.ShowAsync(this, Loc.T("Editor.Stamps.ImportFailed"), Loc.T("Editor.Tool.Stamp"), DialogButtons.Ok, DialogIcon.Error);
+            return;
+        }
+        BuildStampCatalog();
+        SelectTool(EditorTool.Stamp);
+        SetCurrentStamp(stamp.Id);
+        StampPickerButton.IsChecked = false;
+    }
+
+    /// <summary>Takes a personal stamp out of the list; the ones already placed stay (they carry their image).</summary>
+    public void RemoveUserStamp(string id)
+    {
+        if (!UserStamps.Remove(id)) return;
+        if (AnnotCanvas.CurrentStampId == id) SetCurrentStamp(StampLibrary.All[0].Id);
+        BuildStampCatalog();
     }
 
     private void SetCurrentStamp(string id)
@@ -2452,6 +2538,32 @@ public partial class EditorWindow : Window
     /// <summary>Offset of a duplicate or a paste from its original, in image pixels.</summary>
     private const double CopyOffset = 16;
 
+    /// <summary>The style taken with Copy style (Ctrl+Alt+C), for the session, and the kind it came from.</summary>
+    private static (DrawingStyle Style, EditorTool Kind)? s_copiedStyle;
+
+    /// <summary>Takes the style of the annotation clicked last (for Paste style).</summary>
+    public void CopyStyle()
+    {
+        EndTextEdit();
+        if (AnnotCanvas.Selected is not { } source || DrawingStyle.From(source, AnnotCanvas.CurrentStyle) is not { } style) return;
+        s_copiedStyle = (style, source.Kind);
+        InfoText.Text = Loc.T("Editor.StyleCopied");
+    }
+
+    /// <summary>Gives the selected annotations the copied style, what makes sense for each (one undo step).</summary>
+    public void PasteStyle()
+    {
+        EndTextEdit();
+        if (s_copiedStyle is not { } copied || AnnotCanvas.Selection.Count == 0 || AnnotCanvas.IsDragging) return;
+        var current = AnnotCanvas.CurrentStyle;
+        var area = AnnotCanvas.ImageArea;
+        DrawingStyle? Pasted(Annotation a) => DrawingStyle.From(a, current) is { } own
+            && DrawingStyle.Transfer(own, a.Kind, copied.Style, copied.Kind) is var pasted && pasted != own ? pasted : null;
+        if (!AnnotCanvas.Selection.Any(a => Pasted(a) != null)) return;
+        AnnotCanvas.ApplyToSelection(a => Pasted(a)?.ApplyTo(a, area));
+        UpdateContext();
+    }
+
     private async Task CopyAnnotationAsync()
     {
         EndTextEdit();
@@ -2569,9 +2681,9 @@ public partial class EditorWindow : Window
         bool renumber = StepNumbering.NeedsRenumber(_document.Annotations);
         if (AnnotCanvas.Selected == null && !renumber) return;
         e.Handled = true;
-        MenuItem Item(string key, string? gesture, Action action)
+        MenuItem Item(string key, string? gesture, Action action, bool enabled = true)
         {
-            var item = new MenuItem { Header = Loc.T(key), InputGesture = gesture == null ? null : KeyGesture.Parse(gesture) };
+            var item = new MenuItem { Header = Loc.T(key), InputGesture = gesture == null ? null : KeyGesture.Parse(gesture), IsEnabled = enabled };
             item.Click += (_, _) => action();
             return item;
         }
@@ -2583,6 +2695,9 @@ public partial class EditorWindow : Window
                 Item("Editor.Duplicate", "Ctrl+D", DuplicateSelected),
                 Item("Editor.CopyAnnotation", "Ctrl+C", () => _ = CopyAnnotationAsync()),
                 Item("Editor.CutAnnotation", "Ctrl+X", () => _ = CutAnnotationsAsync()),
+                new Separator(),
+                Item("Editor.CopyStyle", "Ctrl+Alt+C", CopyStyle),
+                Item("Editor.PasteStyle", "Ctrl+Alt+V", PasteStyle, enabled: s_copiedStyle != null),
                 new Separator(),
                 Item("Editor.BringToFront", "Ctrl+Shift+Up", () => MoveSelectedToEdge(front: true)),
                 Item("Editor.SendToBack", "Ctrl+Shift+Down", () => MoveSelectedToEdge(front: false)),
@@ -2709,6 +2824,14 @@ public partial class EditorWindow : Window
                 case Key.OemMinus or Key.Subtract: SetZoom(_zoom / 1.25); break;
                 default: return;
             }
+            e.Handled = true;
+            return;
+        }
+        if (modifiers == (KeyModifiers.Control | KeyModifiers.Alt) && key is Key.C or Key.V && !AnnotCanvas.HasFloatingImage
+            && AnnotCanvas.Selected != null)
+        {
+            if (key == Key.C) CopyStyle();
+            else PasteStyle();
             e.Handled = true;
             return;
         }

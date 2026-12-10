@@ -900,7 +900,10 @@ public sealed class AnnotationCanvas : Control
                 if (StampLibrary.Find(CurrentStampId) is not { } definition) break;
                 var beforeStamp = _document.BeginChange();
                 var size = new Vector(definition.Width, definition.Height) * CurrentStampScale;
-                var stamp = new StampAnnotation { StampId = definition.Id, Start = p - size / 2, End = p + size / 2 };
+                var stamp = new StampAnnotation
+                {
+                    StampId = definition.Id, ImageData = UserStamps.DataOf(definition.Id), Start = p - size / 2, End = p + size / 2,
+                };
                 _document.Annotations.Add(stamp);
                 SetSelected(stamp);
                 _document.CommitChange(beforeStamp);

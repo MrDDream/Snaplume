@@ -92,6 +92,22 @@ public sealed record DrawingStyle(Color Color, double Thickness, bool Fill, doub
         };
     }
 
+    /// <summary>
+    /// The style copied from an annotation of kind <paramref name="from"/> pasted on one of kind <paramref name="to"/> whose
+    /// own style is <paramref name="own"/>: only what both kinds use changes. Color and thickness go between the drawn
+    /// kinds; a hidden area or a spotlight only takes the style of another of its kind.
+    /// </summary>
+    public static DrawingStyle Transfer(DrawingStyle own, EditorTool to, DrawingStyle copied, EditorTool from)
+    {
+        static string Family(EditorTool tool) => tool is EditorTool.Rectangle or EditorTool.Ellipse ? "box" : tool.ToString();
+        static bool Special(EditorTool tool) => tool is EditorTool.Pixelate or EditorTool.Spotlight;
+        if (Family(to) == Family(from)) return own.Merge(to, copied);
+        if (Special(to) || Special(from)) return own;
+        var style = own with { Color = copied.Color, Thickness = copied.Thickness };
+        if (Annotation.UsesOpacity(to) && Annotation.UsesOpacity(from)) style = style with { Opacity = copied.Opacity };
+        return style;
+    }
+
     /// <summary>This style with the settings that matter to <paramref name="tool"/> taken from <paramref name="source"/>.</summary>
     public DrawingStyle Merge(EditorTool tool, DrawingStyle source)
     {

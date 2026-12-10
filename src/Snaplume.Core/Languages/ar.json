@@ -1445,5 +1445,17 @@
   "Editor.Arrange.Align.Bottom": "الحواف السفلية",
   "Editor.Arrange.Distribute": "توزيع",
   "Editor.Arrange.Distribute.Horizontally": "أفقيًا",
-  "Editor.Arrange.Distribute.Vertically": "عموديًا"
+  "Editor.Arrange.Distribute.Vertically": "عموديًا",
+  "Editor.CopyStyle": "نسخ النمط",
+  "Editor.PasteStyle": "لصق النمط",
+  "Editor.StyleCopied": "تم نسخ النمط: Ctrl+Alt+V لتطبيقه على تعليقات أخرى",
+  "Stamp.Category.Mine": "أختامي",
+  "Stamp.Name.Mine": "ختم شخصي",
+  "Editor.Stamps.Mine": "ختم شخصي {0}",
+  "Editor.Stamps.RemoveTip": "انقر بزر الماوس الأيمن لإزالته",
+  "Editor.Stamps.Remove": "إزالة من أختامي",
+  "Editor.Stamps.Import": "استيراد…",
+  "Editor.Stamps.ImportTitle": "صورة لختم جديد",
+  "Editor.Stamps.ImportFilter": "صور (PNG وJPEG وWebP)",
+  "Editor.Stamps.ImportFailed": "تعذّر إنشاء ختم من هذه الصورة: لا يمكن قراءتها، أو تعذّر حفظها مع الإعدادات."
 }

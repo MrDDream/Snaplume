@@ -1400,5 +1400,17 @@
   "Editor.Arrange.Align.Bottom": "Bottom edges",
   "Editor.Arrange.Distribute": "Distribute",
   "Editor.Arrange.Distribute.Horizontally": "Horizontally",
-  "Editor.Arrange.Distribute.Vertically": "Vertically"
+  "Editor.Arrange.Distribute.Vertically": "Vertically",
+  "Editor.CopyStyle": "Copy the style",
+  "Editor.PasteStyle": "Paste the style",
+  "Editor.StyleCopied": "Style copied: Ctrl+Alt+V to give it to other annotations",
+  "Stamp.Category.Mine": "My stamps",
+  "Stamp.Name.Mine": "Personal stamp",
+  "Editor.Stamps.Mine": "Personal stamp {0}",
+  "Editor.Stamps.RemoveTip": "right-click to remove it",
+  "Editor.Stamps.Remove": "Remove from my stamps",
+  "Editor.Stamps.Import": "Import…",
+  "Editor.Stamps.ImportTitle": "Image for a new stamp",
+  "Editor.Stamps.ImportFilter": "Images (PNG, JPEG, WebP)",
+  "Editor.Stamps.ImportFailed": "This image could not be made into a stamp: it cannot be read, or it could not be saved with the settings."
 }

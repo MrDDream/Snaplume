@@ -58,6 +58,7 @@ public static class AnnotationJson
         [nameof(TextAnnotation.OutlineColor)] = null,
         [nameof(LineAnnotation.Control)] = null,
         [nameof(TextAnnotation.Tail)] = null,
+        [nameof(StampAnnotation.ImageData)] = null,
     };
 
     /// <summary>The same for the effects: the backdrop added in 1.5.</summary>

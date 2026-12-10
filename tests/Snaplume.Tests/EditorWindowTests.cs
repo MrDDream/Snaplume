@@ -250,6 +250,31 @@ public class EditorWindowTests
     }
 
     [AvaloniaFact]
+    public void A_style_is_copied_from_one_annotation_and_pasted_on_others()
+    {
+        var (window, canvas, folder) = Open(400, 260);
+        using (folder)
+        {
+            var document = canvas.Document!;
+            var arrow = new ArrowAnnotation { Start = new(20, 20), End = new(120, 60), Color = Colors.Blue, Thickness = 8 };
+            var box = new RectangleAnnotation { Start = new(200, 40), End = new(260, 100), Color = Colors.Red, Thickness = 2, Filled = true };
+            var line = new LineAnnotation { Start = new(40, 180), End = new(160, 200), Color = Colors.Red, Thickness = 2 };
+            document.Annotations.AddRange([arrow, box, line]);
+            canvas.Select(arrow);
+            window.KeyPress(Key.C, RawInputModifiers.Control | RawInputModifiers.Alt, PhysicalKey.C, "c");
+
+            canvas.SelectMany([box, line]);
+            int undo = document.UndoCount;
+            window.KeyPress(Key.V, RawInputModifiers.Control | RawInputModifiers.Alt, PhysicalKey.V, "v");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(undo + 1, document.UndoCount);
+            Assert.Equal((Colors.Blue, 8.0, true), (box.Color, box.Thickness, box.Filled));
+            Assert.Equal((Colors.Blue, 8.0), (line.Color, line.Thickness));
+            ForceClose(window);
+        }
+    }
+
+    [AvaloniaFact]
     public void Ctrl_A_selects_all_and_a_cut_group_is_pasted_back()
     {
         var (window, canvas, folder) = Open(400, 260);

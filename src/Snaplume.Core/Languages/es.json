@@ -1400,5 +1400,17 @@
   "Editor.Arrange.Align.Bottom": "Bordes inferiores",
   "Editor.Arrange.Distribute": "Distribuir",
   "Editor.Arrange.Distribute.Horizontally": "Horizontalmente",
-  "Editor.Arrange.Distribute.Vertically": "Verticalmente"
+  "Editor.Arrange.Distribute.Vertically": "Verticalmente",
+  "Editor.CopyStyle": "Copiar el estilo",
+  "Editor.PasteStyle": "Pegar el estilo",
+  "Editor.StyleCopied": "Estilo copiado: Ctrl+Alt+V para dárselo a otras anotaciones",
+  "Stamp.Category.Mine": "Mis sellos",
+  "Stamp.Name.Mine": "Sello personal",
+  "Editor.Stamps.Mine": "Sello personal {0}",
+  "Editor.Stamps.RemoveTip": "clic derecho para quitarlo",
+  "Editor.Stamps.Remove": "Quitar de mis sellos",
+  "Editor.Stamps.Import": "Importar…",
+  "Editor.Stamps.ImportTitle": "Imagen para un nuevo sello",
+  "Editor.Stamps.ImportFilter": "Imágenes (PNG, JPEG, WebP)",
+  "Editor.Stamps.ImportFailed": "No se pudo hacer un sello con esta imagen: no se puede leer o no se pudo guardar con la configuración."
 }

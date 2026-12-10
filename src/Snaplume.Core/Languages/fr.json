@@ -1391,5 +1391,17 @@
   "Editor.Arrange.Align.Bottom": "Bords inférieurs",
   "Editor.Arrange.Distribute": "Répartir",
   "Editor.Arrange.Distribute.Horizontally": "Horizontalement",
-  "Editor.Arrange.Distribute.Vertically": "Verticalement"
+  "Editor.Arrange.Distribute.Vertically": "Verticalement",
+  "Editor.CopyStyle": "Copier le style",
+  "Editor.PasteStyle": "Coller le style",
+  "Editor.StyleCopied": "Style copié : Ctrl+Alt+V pour le donner à d'autres annotations",
+  "Stamp.Category.Mine": "Mes tampons",
+  "Stamp.Name.Mine": "Tampon personnel",
+  "Editor.Stamps.Mine": "Tampon personnel {0}",
+  "Editor.Stamps.RemoveTip": "clic droit pour le retirer",
+  "Editor.Stamps.Remove": "Retirer de mes tampons",
+  "Editor.Stamps.Import": "Importer…",
+  "Editor.Stamps.ImportTitle": "Image d'un nouveau tampon",
+  "Editor.Stamps.ImportFilter": "Images (PNG, JPEG, WebP)",
+  "Editor.Stamps.ImportFailed": "Impossible de faire un tampon de cette image : elle est illisible, ou n'a pas pu être enregistrée avec les paramètres."
 }
