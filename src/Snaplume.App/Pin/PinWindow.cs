@@ -81,6 +81,23 @@ public sealed class PinWindow : Window
     /// <summary>Width of the border in physical pixels on the window's screen.</summary>
     internal int BorderPixels => (int)Math.Round(BorderWidth * RenderScaling);
 
+    /// <summary><see cref="Open(string, PixelRect?)"/>, the file read in the background (a large image never stalls the caller).</summary>
+    public static async Task<PinWindow?> OpenAsync(string path)
+    {
+        PixelBuffer pixels;
+        try
+        {
+            pixels = await Task.Run(() => ImageIO.Load(path));
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Épingler", ex);
+            Tray?.ShowError(Loc.T("Pin.Failed"), ex.Message);
+            return null;
+        }
+        return Open(path, pixels);
+    }
+
     /// <summary>Pins an image file; null with a message when it cannot be read.</summary>
     /// <param name="area">Where the capture was taken (absolute physical pixels): the pin covers it exactly. Else near the mouse.</param>
     public static PinWindow? Open(string path, PixelRect? area = null)
@@ -266,6 +283,7 @@ public sealed class PinWindow : Window
         catch (Exception ex)
         {
             ErrorLog.Write("Épingler : afficher dans le dossier", ex);
+            App.Instance.Tray?.ShowWarning(Loc.T("Workspace.OpenFolderFailed"), ex.Message);
         }
     }
 }

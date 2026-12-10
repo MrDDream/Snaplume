@@ -775,6 +775,7 @@ public partial class PlayerWindow : Window
         catch (Exception ex)
         {
             ErrorLog.Write("Affichage dans le gestionnaire de fichiers", ex);
+            App.Instance.Tray?.ShowWarning(Loc.T("Workspace.OpenFolderFailed"), ex.Message);
         }
     }
 

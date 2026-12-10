@@ -34,6 +34,9 @@ public sealed class CaptureService
     private AppSettings Settings => _app.Settings;
     private IPlatform Platform => _app.Platform;
 
+    /// <summary>The last capture failed (an error was shown), rather than being cancelled: the command line exits with 1.</summary>
+    public bool LastCaptureFailed { get; private set; }
+
     /// <summary>True while a capture (or a text or code capture) is in progress.</summary>
     public bool IsBusy => _operation.IsBusy;
 
@@ -99,6 +102,7 @@ public sealed class CaptureService
         bool forceSave = false)
     {
         if (!Begin(hide, out var stop)) return null;
+        LastCaptureFailed = false;
         try
         {
             if (await CaptureAndSaveAsync(mode, delaySeconds, settleMs, clipboardOnly: Settings.ClipboardOnly && !quiet && !forceSave, stop) is not { } saved)
@@ -137,6 +141,7 @@ public sealed class CaptureService
         catch (Exception ex)
         {
             ErrorLog.Write("Capture", ex);
+            LastCaptureFailed = true;
             _app.Tray?.ShowError(Loc.T("Capture.Failed"), ex.Message);
             return null;
         }
@@ -420,7 +425,7 @@ public sealed class CaptureService
         var others = new List<NotificationAction>
         {
             new(Loc.T("Notify.Copy"), () => _ = CopyFileAsync(path)),
-            new(Loc.T("Notify.Pin"), () => Pin.PinWindow.Open(path)),
+            new(Loc.T("Notify.Pin"), () => _ = Pin.PinWindow.OpenAsync(path)),
             new(Loc.T("Notify.Folder"), () => FileOps.Reveal(path)),
         };
         await ShowActionsAsync(Loc.T("Capture.Saved"), text, image, others, Open);

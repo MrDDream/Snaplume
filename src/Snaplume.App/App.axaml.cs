@@ -405,19 +405,32 @@ public partial class App : Application
         }
     }
 
+    /// <summary>Exit code of Snaplume: 1 after a command-line capture that failed (a cancelled one is not a failure).</summary>
+    private int _exitCode;
+
+    /// <summary>Quits after a command line run with "--exit", with exit code 1 if it failed: scripts can tell.</summary>
+    private void ExitAfterCommandLine(bool failed)
+    {
+        if (failed) _exitCode = 1;
+        ExitApp();
+    }
+
     /// <summary>"--capture screen --exit" allows scripting captures.</summary>
     private async Task RunCommandLineCaptureAsync(CaptureKind mode, CommandLine args, bool exit)
     {
+        bool failed = false;
         try
         {
             // Always saved, even with "clipboard only": a script expects a file.
             await Captures.CaptureAsync(mode, args.DelaySeconds, settleMs: 100, quiet: args.Exit, forceSave: true);
+            failed = Captures.LastCaptureFailed;
         }
         catch (Exception ex)
         {
             ErrorLog.Write("Ligne de commande : capture", ex);
+            failed = true;
         }
-        if (exit) ExitApp();
+        if (exit) ExitAfterCommandLine(failed);
     }
 
     /// <summary>
@@ -426,6 +439,7 @@ public partial class App : Application
     /// </summary>
     private async Task RunCommandLineIntervalAsync(CommandLine args, bool exit)
     {
+        bool failed = false;
         try
         {
             var mode = args.Capture ?? IntervalModes.Parse(Settings.IntervalMode);
@@ -436,8 +450,9 @@ public partial class App : Application
         catch (Exception ex)
         {
             ErrorLog.Write("Ligne de commande : captures à intervalle", ex);
+            failed = true;
         }
-        if (exit) ExitApp();
+        if (exit) ExitAfterCommandLine(failed);
     }
 
     /// <summary>Opens the interval capture dialog, then runs the series asked for; stops the series running instead.</summary>
@@ -489,22 +504,26 @@ public partial class App : Application
     private async Task RunCommandLineWindowAsync(Task<Window?> capture, bool exit)
     {
         Window? window = null;
+        bool failed = false;
         try
         {
             window = await capture;
+            failed = window == null && Captures.LastCaptureFailed;
         }
         catch (Exception ex)
         {
             ErrorLog.Write("Ligne de commande : capture de texte ou de code", ex);
+            failed = true;
         }
         if (!exit) return;
-        if (window == null) ExitApp();
+        if (window == null) ExitAfterCommandLine(failed);
         else window.Closed += (_, _) => ExitApp();
     }
 
     /// <summary>"--capture color": the color is copied; with "--exit", Snaplume then quits, as after "--capture region --exit".</summary>
     private async Task RunCommandLineColorAsync(bool exit)
     {
+        bool failed = false;
         try
         {
             await Captures.PickColorAsync(settleMs: 100);
@@ -512,13 +531,15 @@ public partial class App : Application
         catch (Exception ex)
         {
             ErrorLog.Write("Ligne de commande : pipette", ex);
+            failed = true;
         }
-        if (exit) ExitApp();
+        if (exit) ExitAfterCommandLine(failed);
     }
 
     /// <summary>"--record screen --duration 10 --exit" records a video without interaction.</summary>
     private async Task RunCommandLineRecordingAsync(CommandLine args, bool exit)
     {
+        bool failed = false;
         try
         {
             await Videos.ToggleAsync(fullScreen: args.Record == "screen", settleMs: 100, durationSeconds: args.DurationSeconds);
@@ -526,10 +547,11 @@ public partial class App : Application
         catch (Exception ex)
         {
             ErrorLog.Write("Ligne de commande : enregistrement vidéo", ex);
+            failed = true;
         }
         // The file of a recording converted afterwards is only there once converted.
         await Conversions.WhenIdleAsync();
-        if (exit) ExitApp();
+        if (exit) ExitAfterCommandLine(failed);
     }
 
     // ---- Global shortcuts ----
@@ -734,11 +756,12 @@ public partial class App : Application
     }
 
     /// <summary>Recognizes the text of an image file and shows it.</summary>
-    public void ShowOcr(string path)
+    public async void ShowOcr(string path)
     {
         try
         {
-            ShowOcr(ImageIO.Load(path));
+            // Read in the background: a large image never stalls the gallery or the tray.
+            ShowOcr(await Task.Run(() => ImageIO.Load(path)));
         }
         catch (Exception ex)
         {
@@ -758,11 +781,11 @@ public partial class App : Application
     }
 
     /// <summary>Reads the QR codes and barcodes of an image file and shows them.</summary>
-    public void ShowQr(string path)
+    public async void ShowQr(string path)
     {
         try
         {
-            ShowQr(ImageIO.Load(path));
+            ShowQr(await Task.Run(() => ImageIO.Load(path)));
         }
         catch (Exception ex)
         {
@@ -903,6 +926,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             ErrorLog.Write("Démarrage avec la session", ex);
+            await Dialogs.ShowAsync(null, Loc.T("Settings.StartWithSessionFailed", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Warning);
         }
         if (folderChanged || activeChanged)
         {
@@ -1052,7 +1076,7 @@ public partial class App : Application
                 ErrorLog.Write("Redémarrage", ex);
             }
         }
-        Desktop?.Shutdown();
+        Desktop?.Shutdown(_exitCode);
 
         // Yes: the exports are cancelled (their players closed, their partial files deleted) and quitting goes on.
         async Task ConfirmQuitWhileExportingAsync(Player.PlayerWindow player)

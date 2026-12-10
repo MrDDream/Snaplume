@@ -380,12 +380,12 @@
                     <TextBlock Classes="page-subtitle" Text="{l:T Settings.Capture.Subtitle}" />
                     <Border Classes="card">
                         <StackPanel>
-                            <Border Classes="row">
+                            <Border Name="CursorRow" Classes="row">
                                 <DockPanel>
-                                    <ToggleSwitch Name="CursorCheck" DockPanel.Dock="Right" />
+                                    <ToggleSwitch Name="CursorCheck" DockPanel.Dock="Right" AutomationProperties.Name="{l:T Settings.Capture.IncludeCursor}" />
                                     <StackPanel>
                                         <TextBlock Classes="row-title" Text="{l:T Settings.Capture.IncludeCursor}" />
-                                        <TextBlock Classes="row-description" Text="{l:T Settings.Capture.IncludeCursorDescription}" />
+                                        <TextBlock Name="CursorDescription" Classes="row-description" Text="{l:T Settings.Capture.IncludeCursorDescription}" />
                                     </StackPanel>
                                 </DockPanel>
                             </Border>

@@ -177,6 +177,12 @@ public partial class SettingsWindow : Window
             ClicksRow.IsEnabled = false;
             ClicksDescription.Text = Loc.T("Settings.Video.ShowClicksUnavailable");
         }
+        // The screenshot portal of Wayland never draws the pointer: the option would do nothing.
+        if (platform.Id == "wayland")
+        {
+            CursorRow.IsEnabled = false;
+            CursorDescription.Text = Loc.T("Settings.Capture.IncludeCursorUnavailable");
+        }
         if (!platform.Has(PlatformFeatures.ClickZoom))
         {
             ZoomRow.IsEnabled = false;
@@ -385,6 +391,7 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             ErrorLog.Write("Choix du dossier des captures", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Settings.BrowseFailed", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Warning);
         }
     }
 

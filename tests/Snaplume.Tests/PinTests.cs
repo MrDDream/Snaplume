@@ -116,6 +116,27 @@ public class PinTests
     }
 
     [AvaloniaFact]
+    public async Task A_file_pinned_from_the_gallery_is_read_in_the_background()
+    {
+        using var folder = new TempFolder();
+        var path = folder.File("capture.png");
+        ImageIO.Save(Solid(30, 20, Colors.Blue), path);
+        File.WriteAllText(folder.File("broken.png"), "not an image");
+        try
+        {
+            var pin = await PinWindow.OpenAsync(path);
+            Assert.NotNull(pin);
+            Assert.Single(PinWindow.All);
+            Assert.Null(await PinWindow.OpenAsync(folder.File("broken.png")));
+            Assert.Single(PinWindow.All);
+        }
+        finally
+        {
+            PinWindow.CloseAll();
+        }
+    }
+
+    [AvaloniaFact]
     public void The_toast_runs_its_buttons_then_closes()
     {
         string? ran = null;

@@ -1333,5 +1333,8 @@
   "Editor.ChangeError": "Couldn't change the image:\n{0}",
   "Editor.DragOutPreparing": "Preparing the image…",
   "Editor.DragOutReady": "The image is ready: drag it again.",
-  "Combine.TooLarge": "These images are too large to be combined: choose fewer or smaller ones."
+  "Combine.TooLarge": "These images are too large to be combined: choose fewer or smaller ones.",
+  "Settings.StartWithSessionFailed": "Couldn't change whether Snaplume starts with the session:\n{0}",
+  "Settings.BrowseFailed": "Couldn't open the folder picker:\n{0}\n\nType the folder in the box instead.",
+  "Settings.Capture.IncludeCursorUnavailable": "Not available under Wayland: the desktop takes the screenshots without the pointer."
 }

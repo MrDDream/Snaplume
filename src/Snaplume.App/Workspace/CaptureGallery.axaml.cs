@@ -707,7 +707,7 @@ public partial class CaptureGallery : UserControl
     /// <summary>Pins the selected images above the other windows (a few at most: each is a window).</summary>
     private void OnPin(object? sender, RoutedEventArgs e)
     {
-        foreach (var path in SelectedPaths.Where(ImageIO.IsImage).Take(MaxPinnedAtOnce)) Pin.PinWindow.Open(path);
+        foreach (var path in SelectedPaths.Where(ImageIO.IsImage).Take(MaxPinnedAtOnce)) _ = Pin.PinWindow.OpenAsync(path);
     }
 
     private const int MaxPinnedAtOnce = 8;
