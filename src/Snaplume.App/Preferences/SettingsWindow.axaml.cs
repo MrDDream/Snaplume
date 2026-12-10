@@ -3,6 +3,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
+using Snaplume.Capturing;
 using Snaplume.Core;
 using Snaplume.Editor;
 using Snaplume.Platform;
@@ -101,6 +102,9 @@ public partial class SettingsWindow : Window
         StartupCheck.IsChecked = settings.StartWithSession;
         CursorCheck.IsChecked = settings.IncludeCursor;
         SoundCheck.IsChecked = settings.CaptureSound;
+        CustomRatiosBox.Text = settings.CustomRatios;
+        UpdateCustomRatios();
+        CustomRatiosBox.TextChanged += (_, _) => UpdateCustomRatios();
         var delays = AppSettings.DelayChoices.Select(d => new ChoiceItem(d, Loc.Plural(d, "Common.Second", "Common.Seconds"))).ToList();
         DelayBox.ItemsSource = delays;
         DelayBox.SelectedItem = delays.FirstOrDefault(d => Equals(d.Value, settings.DelaySeconds)) ?? delays.First(d => Equals(d.Value, 3));
@@ -341,11 +345,23 @@ public partial class SettingsWindow : Window
         ContentScroller.Offset = default;
     }
 
+    /// <summary>What will be kept of the ratios typed: the valid ones, at most 8, or why none is.</summary>
+    private void UpdateCustomRatios()
+    {
+        var ratios = CustomRatios.Parse(CustomRatiosBox.Text);
+        CustomRatiosDescription.Text = ratios.Count > 0
+            ? Loc.T("Settings.Capture.CustomRatiosKept", CustomRatios.Format(ratios))
+            : string.IsNullOrWhiteSpace(CustomRatiosBox.Text)
+                ? Loc.T("Settings.Capture.CustomRatiosDescription", CustomRatios.MaxCount, CustomRatios.MaxTerm)
+                : Loc.T("Settings.Capture.CustomRatiosNone", CustomRatios.MaxTerm);
+    }
+
     private void UpdateTemplateExample()
     {
         var extension = (FormatBox.SelectedItem as ChoiceItem)?.Value as string ?? "png";
         // Built like the real file name (CaptureService); only the sentence around it is translated.
-        var name = FileNameTemplate.Format(TemplateBox.Text, DateTime.Now, Workspaces.DisplayName(Workspaces.ActiveName));
+        var name = FileNameTemplate.Format(TemplateBox.Text, DateTime.Now, Workspaces.DisplayName(Workspaces.ActiveName),
+            context: new NameContext(Loc.T("Settings.General.SampleWindow"), "firefox", 1920, 1080));
         TemplateExample.Text = Loc.T("Settings.General.FileNameExample", $"{name}.{extension}");
     }
 
@@ -661,6 +677,7 @@ public partial class SettingsWindow : Window
         Take(s => s.StartWithSession, (s, v) => s.StartWithSession = v);
         Take(s => s.IncludeCursor, (s, v) => s.IncludeCursor = v);
         Take(s => s.CaptureSound, (s, v) => s.CaptureSound = v);
+        Take(s => s.CustomRatios, (s, v) => s.CustomRatios = v);
         Take(s => s.DelaySeconds, (s, v) => s.DelaySeconds = v);
         Take(s => s.CaptureNotification, (s, v) => s.CaptureNotification = v);
         Take(s => s.VideoSystemAudio, (s, v) => s.VideoSystemAudio = v);
@@ -816,6 +833,7 @@ public partial class SettingsWindow : Window
         Result.StartWithSession = StartupCheck.IsChecked == true;
         Result.IncludeCursor = CursorCheck.IsChecked == true;
         Result.CaptureSound = SoundCheck.IsChecked == true;
+        Result.CustomRatios = CustomRatios.Format(CustomRatios.Parse(CustomRatiosBox.Text));
         Result.DelaySeconds = (DelayBox.SelectedItem as ChoiceItem)?.Value as int? ?? 3;
         Result.CaptureNotification = (NotificationBox.SelectedItem as ChoiceItem)?.Value as string ?? "auto";
         Result.VideoSystemAudio = SystemAudioCheck.IsChecked == true;

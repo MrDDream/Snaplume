@@ -1403,5 +1403,14 @@
   "Editor.Stamps.Import": "Importer…",
   "Editor.Stamps.ImportTitle": "Image d'un nouveau tampon",
   "Editor.Stamps.ImportFilter": "Images (PNG, JPEG, WebP)",
-  "Editor.Stamps.ImportFailed": "Impossible de faire un tampon de cette image : elle est illisible, ou n'a pas pu être enregistrée avec les paramètres."
+  "Editor.Stamps.ImportFailed": "Impossible de faire un tampon de cette image : elle est illisible, ou n'a pas pu être enregistrée avec les paramètres.",
+  "Settings.General.Token.window": "Titre de la fenêtre active (vide sous Wayland)",
+  "Settings.General.Token.app": "Programme de la fenêtre active (vide sous Wayland)",
+  "Settings.General.Token.width": "Largeur de la capture, en pixels",
+  "Settings.General.Token.height": "Hauteur de la capture, en pixels",
+  "Settings.General.SampleWindow": "Rapport - Mozilla Firefox",
+  "Settings.Capture.CustomRatios": "Ratios personnels",
+  "Settings.Capture.CustomRatiosDescription": "Ajoutés à la touche R de la sélection et à l'outil Recadrer ; séparés par des virgules, {0} au plus, chaque nombre de 1 à {1}.",
+  "Settings.Capture.CustomRatiosKept": "Retenus : {0}",
+  "Settings.Capture.CustomRatiosNone": "Aucun ratio valide : écrivez-les comme 9:16, chaque nombre de 1 à {0}."
 }

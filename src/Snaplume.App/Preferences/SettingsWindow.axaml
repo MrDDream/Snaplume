@@ -411,6 +411,16 @@
                             </Border>
                             <Border Classes="row">
                                 <DockPanel>
+                                    <TextBox Name="CustomRatiosBox" DockPanel.Dock="Right" Width="200" VerticalAlignment="Center"
+                                             Watermark="9:16, 3:2, 21:9" AutomationProperties.Name="{l:T Settings.Capture.CustomRatios}" />
+                                    <StackPanel>
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Capture.CustomRatios}" />
+                                        <TextBlock Name="CustomRatiosDescription" Classes="row-description" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row">
+                                <DockPanel>
                                     <ToggleSwitch Name="SoundCheck" DockPanel.Dock="Right" />
                                     <StackPanel>
                                         <TextBlock Classes="row-title" Text="{l:T Settings.Capture.Sound}" />

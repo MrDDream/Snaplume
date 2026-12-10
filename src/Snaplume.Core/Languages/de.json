@@ -1403,5 +1403,14 @@
   "Editor.Stamps.Import": "Importieren…",
   "Editor.Stamps.ImportTitle": "Bild für einen neuen Stempel",
   "Editor.Stamps.ImportFilter": "Bilder (PNG, JPEG, WebP)",
-  "Editor.Stamps.ImportFailed": "Aus diesem Bild konnte kein Stempel werden: Es ist nicht lesbar oder konnte nicht bei den Einstellungen gespeichert werden."
+  "Editor.Stamps.ImportFailed": "Aus diesem Bild konnte kein Stempel werden: Es ist nicht lesbar oder konnte nicht bei den Einstellungen gespeichert werden.",
+  "Settings.General.Token.window": "Titel des aktiven Fensters (unter Wayland leer)",
+  "Settings.General.Token.app": "Programm des aktiven Fensters (unter Wayland leer)",
+  "Settings.General.Token.width": "Breite der Aufnahme in Pixeln",
+  "Settings.General.Token.height": "Höhe der Aufnahme in Pixeln",
+  "Settings.General.SampleWindow": "Bericht - Mozilla Firefox",
+  "Settings.Capture.CustomRatios": "Eigene Seitenverhältnisse",
+  "Settings.Capture.CustomRatiosDescription": "Ergänzen die Taste R der Auswahl und das Zuschneiden-Werkzeug; durch Kommas getrennt, bis zu {0}, jede Zahl von 1 bis {1}.",
+  "Settings.Capture.CustomRatiosKept": "Übernommen: {0}",
+  "Settings.Capture.CustomRatiosNone": "Kein gültiges Verhältnis: Schreiben Sie sie wie 9:16, jede Zahl von 1 bis {0}."
 }

@@ -1412,5 +1412,14 @@
   "Editor.Stamps.Import": "Import…",
   "Editor.Stamps.ImportTitle": "Image for a new stamp",
   "Editor.Stamps.ImportFilter": "Images (PNG, JPEG, WebP)",
-  "Editor.Stamps.ImportFailed": "This image could not be made into a stamp: it cannot be read, or it could not be saved with the settings."
+  "Editor.Stamps.ImportFailed": "This image could not be made into a stamp: it cannot be read, or it could not be saved with the settings.",
+  "Settings.General.Token.window": "Title of the window that was active (empty under Wayland)",
+  "Settings.General.Token.app": "Program of the window that was active (empty under Wayland)",
+  "Settings.General.Token.width": "Width of the capture, in pixels",
+  "Settings.General.Token.height": "Height of the capture, in pixels",
+  "Settings.General.SampleWindow": "Report - Mozilla Firefox",
+  "Settings.Capture.CustomRatios": "Custom ratios",
+  "Settings.Capture.CustomRatiosDescription": "Added to the R key of the selection and to the Crop tool; separated by commas, up to {0}, each number from 1 to {1}.",
+  "Settings.Capture.CustomRatiosKept": "Kept: {0}",
+  "Settings.Capture.CustomRatiosNone": "No valid ratio: write them as 9:16, each number from 1 to {0}."
 }

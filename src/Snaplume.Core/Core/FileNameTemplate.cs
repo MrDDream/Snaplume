@@ -7,13 +7,21 @@ namespace Snaplume.Core;
 /// <summary>
 /// Name of the saved captures, from a template such as "Capture_{date}_{time}" (<see cref="AppSettings.FileNameTemplate"/>).
 /// Tokens: {date} (2026-12-09), {time} (14-05-32), {year}, {month}, {day}, {counter} (001, 002... after the files already
-/// in the folder) and {workspace}. Unknown tokens stay as typed; the result is a valid file name on every system.
+/// in the folder), {workspace}, {window} (title of the active window), {app} (its program), {width} and {height} (of the
+/// capture). Unknown tokens stay as typed; the result is a valid file name on every system.
 /// </summary>
+/// <param name="Window">Title of the window active when the capture started; empty when unknown (Wayland).</param>
+/// <param name="App">Name of its program; empty when unknown.</param>
+public sealed record NameContext(string Window = "", string App = "", int Width = 0, int Height = 0);
+
 public static class FileNameTemplate
 {
     public const string Default = "Capture_{date}_{time}";
     /// <summary>Tokens offered in the settings, in this order.</summary>
-    public static readonly string[] Tokens = ["{date}", "{time}", "{year}", "{month}", "{day}", "{counter}", "{workspace}"];
+    public static readonly string[] Tokens =
+        ["{date}", "{time}", "{year}", "{month}", "{day}", "{counter}", "{workspace}", "{window}", "{app}", "{width}", "{height}"];
+    /// <summary>Longest window title or program name put in a name.</summary>
+    public const int MaxTokenLength = 60;
     /// <summary>Longest base name kept (without the extension): leaves room for the folder within the Windows path limit.</summary>
     public const int MaxLength = 120;
     private const string FallbackName = "Capture";
@@ -27,11 +35,16 @@ public static class FileNameTemplate
     /// The base name (without extension) for a capture taken at <paramref name="now"/> in <paramref name="workspace"/>.
     /// {counter} continues the numbering of the files of <paramref name="folder"/> (any extension); without a folder it is 001.
     /// </summary>
-    public static string Format(string? template, DateTime now, string workspace = "", string? folder = null)
+    public static string Format(string? template, DateTime now, string workspace = "", string? folder = null, NameContext? context = null)
     {
         if (string.IsNullOrWhiteSpace(template)) template = Default;
+        context ??= new NameContext();
         string Replace(Match m, string counter) => m.Groups[1].Value.ToLowerInvariant() switch
         {
+            "window" => Text(context.Window),
+            "app" => Text(context.App),
+            "width" => context.Width > 0 ? context.Width.ToString(CultureInfo.InvariantCulture) : Empty,
+            "height" => context.Height > 0 ? context.Height.ToString(CultureInfo.InvariantCulture) : Empty,
             "date" => now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             "time" => now.ToString("HH-mm-ss", CultureInfo.InvariantCulture),
             "year" => now.ToString("yyyy", CultureInfo.InvariantCulture),
@@ -42,11 +55,11 @@ public static class FileNameTemplate
             _ => m.Value,
         };
 
-        if (!HasCounter(template)) return Finish(TokenPattern.Replace(template, m => Replace(m, "")));
+        if (!HasCounter(template)) return Finish(DropEmpty(TokenPattern.Replace(template, m => Replace(m, ""))));
         // The name with a marker in place of the counter tells where the number sits in the existing files; it is
         // shortened around the marker, so a long name never loses its number.
         const string marker = "\u0001";
-        var shape = Finish(TokenPattern.Replace(template, m => Replace(m, marker)), keep: marker[0]);
+        var shape = Finish(DropEmpty(TokenPattern.Replace(template, m => Replace(m, marker))), keep: marker[0]);
         int next = NextCounter(shape, marker, folder);
         return shape.Replace(marker, next.ToString("000", CultureInfo.InvariantCulture), StringComparison.Ordinal);
     }
@@ -56,6 +69,29 @@ public static class FileNameTemplate
     /// gallery), no trailing dot or space, at most <see cref="MaxLength"/> characters, never cut inside a character.
     /// </summary>
     public static string Clip(string name) => Finish(name);
+
+    /// <summary>True when the name needs the active window (read at the start of a capture only then).</summary>
+    public static bool UsesWindow(string? template) => template != null && TokenPattern.Matches(template)
+        .Any(m => m.Groups[1].Value.ToLowerInvariant() is "window" or "app");
+
+    /// <summary>Stands for a token with nothing to say: it goes, with one separator next to it.</summary>
+    private const string Empty = "\u0002";
+    private static readonly Regex EmptyToken = new(@"([ _\-.])?\u0002+([ _\-.])?", RegexOptions.CultureInvariant);
+    private static readonly Regex Separators = new(@"^[ _\-.]+|[ _\-.]+$", RegexOptions.CultureInvariant);
+
+    private static string DropEmpty(string name)
+    {
+        if (!name.Contains(Empty, StringComparison.Ordinal)) return name;
+        name = EmptyToken.Replace(name, m => m.Groups[1].Success && m.Groups[2].Success ? m.Groups[1].Value : "");
+        return Separators.Replace(name, "");
+    }
+
+    /// <summary>A window title or program name: one line, at most <see cref="MaxTokenLength"/> characters.</summary>
+    private static string Text(string value)
+    {
+        var line = string.Join(' ', value.Split((char[])['\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries)).Trim();
+        return line.Length == 0 ? Empty : Shorten(line, MaxTokenLength).Trim();
+    }
 
     public static bool HasCounter(string template) =>
         TokenPattern.Matches(template).Any(m => m.Groups[1].Value.Equals("counter", StringComparison.OrdinalIgnoreCase));

@@ -135,7 +135,14 @@ public interface IWindowLocator
 
     /// <summary>Bounds of the active window, visible part only, absolute physical pixels; null if unknown.</summary>
     PixelRect? ForegroundWindowBounds();
+
+    /// <summary>Title and program of the active window, for the names of the captures; null where it cannot be read (Wayland).</summary>
+    ActiveWindowInfo? ForegroundWindowInfo() => null;
 }
+
+/// <param name="Title">The title bar's text.</param>
+/// <param name="App">The program's name, as the system knows it ("firefox", "WINWORD").</param>
+public sealed record ActiveWindowInfo(string Title, string App);
 
 public interface IWindowSnapshot
 {

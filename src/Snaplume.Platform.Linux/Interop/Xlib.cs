@@ -24,6 +24,8 @@ internal static unsafe class Xlib
     public const nuint XA_ATOM = 4;
     public const nuint XA_CARDINAL = 6;
     public const nuint XA_WINDOW = 33;
+    public const nuint XA_STRING = 31;
+    public const nuint XA_WM_NAME = 39;
     public const int IsViewable = 2;
     public const int GrabModeAsync = 1;
     public const int KeyPress = 2;

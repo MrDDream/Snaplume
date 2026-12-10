@@ -1457,5 +1457,14 @@
   "Editor.Stamps.Import": "استيراد…",
   "Editor.Stamps.ImportTitle": "صورة لختم جديد",
   "Editor.Stamps.ImportFilter": "صور (PNG وJPEG وWebP)",
-  "Editor.Stamps.ImportFailed": "تعذّر إنشاء ختم من هذه الصورة: لا يمكن قراءتها، أو تعذّر حفظها مع الإعدادات."
+  "Editor.Stamps.ImportFailed": "تعذّر إنشاء ختم من هذه الصورة: لا يمكن قراءتها، أو تعذّر حفظها مع الإعدادات.",
+  "Settings.General.Token.window": "عنوان النافذة النشطة (فارغ في Wayland)",
+  "Settings.General.Token.app": "برنامج النافذة النشطة (فارغ في Wayland)",
+  "Settings.General.Token.width": "عرض اللقطة بالبكسل",
+  "Settings.General.Token.height": "ارتفاع اللقطة بالبكسل",
+  "Settings.General.SampleWindow": "تقرير - Mozilla Firefox",
+  "Settings.Capture.CustomRatios": "نسب مخصصة",
+  "Settings.Capture.CustomRatiosDescription": "تُضاف إلى المفتاح R في التحديد وإلى أداة الاقتصاص؛ مفصولة بفواصل، حتى {0}، وكل رقم من 1 إلى {1}.",
+  "Settings.Capture.CustomRatiosKept": "المعتمدة: {0}",
+  "Settings.Capture.CustomRatiosNone": "لا توجد نسبة صالحة: اكتبها مثل 9:16، وكل رقم من 1 إلى {0}."
 }

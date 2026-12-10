@@ -1412,5 +1412,14 @@
   "Editor.Stamps.Import": "Importar…",
   "Editor.Stamps.ImportTitle": "Imagen para un nuevo sello",
   "Editor.Stamps.ImportFilter": "Imágenes (PNG, JPEG, WebP)",
-  "Editor.Stamps.ImportFailed": "No se pudo hacer un sello con esta imagen: no se puede leer o no se pudo guardar con la configuración."
+  "Editor.Stamps.ImportFailed": "No se pudo hacer un sello con esta imagen: no se puede leer o no se pudo guardar con la configuración.",
+  "Settings.General.Token.window": "Título de la ventana activa (vacío en Wayland)",
+  "Settings.General.Token.app": "Programa de la ventana activa (vacío en Wayland)",
+  "Settings.General.Token.width": "Ancho de la captura, en píxeles",
+  "Settings.General.Token.height": "Alto de la captura, en píxeles",
+  "Settings.General.SampleWindow": "Informe - Mozilla Firefox",
+  "Settings.Capture.CustomRatios": "Proporciones personalizadas",
+  "Settings.Capture.CustomRatiosDescription": "Se añaden a la tecla R de la selección y a la herramienta Recortar; separadas por comas, hasta {0}, cada número de 1 a {1}.",
+  "Settings.Capture.CustomRatiosKept": "Se guardan: {0}",
+  "Settings.Capture.CustomRatiosNone": "Ninguna proporción válida: escríbalas como 9:16, cada número de 1 a {0}."
 }

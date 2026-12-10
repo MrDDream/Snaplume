@@ -1403,5 +1403,14 @@
   "Editor.Stamps.Import": "Importa…",
   "Editor.Stamps.ImportTitle": "Immagine per un nuovo timbro",
   "Editor.Stamps.ImportFilter": "Immagini (PNG, JPEG, WebP)",
-  "Editor.Stamps.ImportFailed": "Impossibile creare un timbro da questa immagine: non è leggibile o non è stato possibile salvarla con le impostazioni."
+  "Editor.Stamps.ImportFailed": "Impossibile creare un timbro da questa immagine: non è leggibile o non è stato possibile salvarla con le impostazioni.",
+  "Settings.General.Token.window": "Titolo della finestra attiva (vuoto con Wayland)",
+  "Settings.General.Token.app": "Programma della finestra attiva (vuoto con Wayland)",
+  "Settings.General.Token.width": "Larghezza della cattura, in pixel",
+  "Settings.General.Token.height": "Altezza della cattura, in pixel",
+  "Settings.General.SampleWindow": "Rapporto - Mozilla Firefox",
+  "Settings.Capture.CustomRatios": "Proporzioni personalizzate",
+  "Settings.Capture.CustomRatiosDescription": "Aggiunte al tasto R della selezione e allo strumento Ritaglia; separate da virgole, fino a {0}, ogni numero da 1 a {1}.",
+  "Settings.Capture.CustomRatiosKept": "Mantenute: {0}",
+  "Settings.Capture.CustomRatiosNone": "Nessuna proporzione valida: scrivile come 9:16, ogni numero da 1 a {0}."
 }

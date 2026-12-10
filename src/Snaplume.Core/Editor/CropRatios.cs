@@ -1,12 +1,17 @@
 using Avalonia;
+using Snaplume.Core;
 
 namespace Snaplume.Editor;
 
 /// <summary>The ratios offered by the Crop tool, named as in settings.json, and the area dragged with one of them.</summary>
 public static class CropRatios
 {
-    /// <summary>"original" is the ratio of the image being edited; free first.</summary>
-    public static readonly (string Name, int Width, int Height)[] All =
+    /// <summary>"original" is the ratio of the image being edited; free first, the user's last (<see cref="AppSettings.CustomRatios"/>).</summary>
+    public static (string Name, int Width, int Height)[] All => AllWith(AppServices.Settings.CustomRatios);
+
+    public static (string Name, int Width, int Height)[] AllWith(string? customRatios) => Capturing.CustomRatios.With(BuiltIn, customRatios);
+
+    private static readonly (string Name, int Width, int Height)[] BuiltIn =
     [
         ("free", 0, 0),
         ("original", 0, 0),
@@ -17,7 +22,10 @@ public static class CropRatios
     ];
 
     /// <summary>Index in <see cref="All"/> of a name of settings.json; free for an unknown one.</summary>
-    public static int Index(string? name) => Math.Max(0, Array.FindIndex(All, r => r.Name == name?.Trim()));
+    public static int Index(string? name) => Index(name, All);
+
+    public static int Index(string? name, (string Name, int Width, int Height)[] ratios) =>
+        Math.Max(0, Array.FindIndex(ratios, r => r.Name == name?.Trim()));
 
     /// <summary>
     /// Width / height of a ratio for an image of this size: null for free, unless <paramref name="keepImageRatio"/>
@@ -25,7 +33,8 @@ public static class CropRatios
     /// </summary>
     public static double? Aspect(string? name, double imageWidth, double imageHeight, bool keepImageRatio = false)
     {
-        var ratio = All[Index(name)];
+        var all = All;
+        var ratio = all[Index(name, all)];
         if (ratio.Width > 0) return (double)ratio.Width / ratio.Height;
         if (ratio.Name == "original" || keepImageRatio)
             return imageWidth > 0 && imageHeight > 0 ? imageWidth / imageHeight : null;

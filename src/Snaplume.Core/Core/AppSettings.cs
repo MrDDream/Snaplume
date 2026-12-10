@@ -201,6 +201,9 @@ public sealed class AppSettings
     /// <summary>The ratio of the last area selected: "free", "16:9", "4:3" or "1:1" (R during the selection).</summary>
     public string SelectionRatio { get; set; } = "free";
 
+    /// <summary>Ratios added to the selection (R) and to the Crop tool, such as "9:16, 3:2" (<see cref="Capturing.CustomRatios"/>).</summary>
+    public string CustomRatios { get; set; } = "";
+
     /// <summary>
     /// Captures older than this many days go to the trash (<see cref="CaptureCleanup"/>): 0 (off, the default), 7, 30,
     /// 90 or 365.
@@ -398,8 +401,11 @@ public sealed class AppSettings
         ColorPickerFormat = Editor.ColorFormats.Id(Editor.ColorFormats.FromId(ColorPickerFormat));
         CaptureNotification = CaptureNotifications.FirstOrDefault(n => string.Equals(n, CaptureNotification?.Trim(), StringComparison.OrdinalIgnoreCase))
                               ?? defaults.CaptureNotification;
-        SelectionRatio = Capturing.SelectionShape.Ratios[Capturing.SelectionShape.RatioIndex(SelectionRatio)].Name;
-        CropRatio = Editor.CropRatios.All[Editor.CropRatios.Index(CropRatio)].Name;
+        CustomRatios = Capturing.CustomRatios.Format(Capturing.CustomRatios.Parse(CustomRatios));
+        var selectionRatios = Capturing.SelectionShape.RatiosWith(CustomRatios);
+        SelectionRatio = selectionRatios[Capturing.SelectionShape.RatioIndex(SelectionRatio, selectionRatios)].Name;
+        var cropRatios = Editor.CropRatios.AllWith(CustomRatios);
+        CropRatio = cropRatios[Editor.CropRatios.Index(CropRatio, cropRatios)].Name;
         CleanupDays = CaptureCleanup.Normalize(CleanupDays);
         CombineDirection = CombineDirection is "horizontal" or "vertical" ? CombineDirection : defaults.CombineDirection;
         CombineAlign = CombineAlign is "start" or "center" or "end" ? CombineAlign : defaults.CombineAlign;

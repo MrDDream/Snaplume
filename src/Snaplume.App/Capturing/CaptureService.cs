@@ -192,6 +192,7 @@ public sealed class CaptureService
         var platform = Platform;
         string? title = null;
         // The active window is read before anything of Snaplume can take its place.
+        var window = FileNameTemplate.UsesWindow(Settings.FileNameTemplate) ? ReadWindowInfo(platform) : null;
         PixelRect? activeWindow = null;
         if (mode == CaptureKind.ActiveWindow)
         {
@@ -259,12 +260,12 @@ public sealed class CaptureService
             if (clipboardOnly)
             {
                 if (await CopyOnlyAsync(Platform.Clipboard, output))
-                    return (null, output, nothingScrolled, Keeper(image, output, watermark));
+                    return (null, output, nothingScrolled, Keeper(image, output, watermark, window));
                 // Never lost: saved, and said why.
                 _app.Tray?.ShowWarning(Loc.T("Capture.Saved"), Loc.T("Capture.ClipboardOnlyFailed"));
             }
             // Even when Snaplume is quitting: what was captured is kept.
-            var saved = await SaveToWorkspaceAsync(image, output, watermark);
+            var saved = await SaveToWorkspaceAsync(image, output, watermark, window);
             return (saved, output, nothingScrolled, SaveOnce.Saved(saved).GetAsync);
         }
     }
@@ -274,7 +275,7 @@ public sealed class CaptureService
     /// (the same task while it is being written), and again if the file was deleted since. With a watermark, the capture
     /// as taken waits in a temporary file rather than in memory: the notification may be kept for the whole session.
     /// </summary>
-    private Func<Task<string?>> Keeper(PixelBuffer image, PixelBuffer output, Watermark? watermark)
+    private Func<Task<string?>> Keeper(PixelBuffer image, PixelBuffer output, Watermark? watermark, ActiveWindowInfo? window)
     {
         Task<string>? clean = null;
         if (watermark != null)
@@ -302,7 +303,7 @@ public sealed class CaptureService
                         original = output;
                     }
                 }
-                var path = await SaveToWorkspaceAsync(original, output, original == output ? null : watermark);
+                var path = await SaveToWorkspaceAsync(original, output, original == output ? null : watermark, window);
                 CaptureSaved?.Invoke(path);
                 return path;
             }
@@ -762,8 +763,10 @@ public sealed class CaptureService
     /// seconds to encode).
     /// </summary>
     /// <param name="output">The capture with its watermark: the file written (see <see cref="EditorDocument.SaveCapture"/>).</param>
-    private Task<string> SaveToWorkspaceAsync(PixelBuffer image, PixelBuffer output, Watermark? watermark)
+    /// <param name="window">The window active when the capture started, for {window} and {app}.</param>
+    private Task<string> SaveToWorkspaceAsync(PixelBuffer image, PixelBuffer output, Watermark? watermark, ActiveWindowInfo? window = null)
     {
+        var context = new NameContext(window?.Title ?? "", window?.App ?? "", output.Width, output.Height);
         var folder = Workspaces.ActiveFolder;
         var extension = Settings.ImageExtension;
         var template = Settings.FileNameTemplate;
@@ -774,13 +777,27 @@ public sealed class CaptureService
         {
             Directory.CreateDirectory(folder);
             // Named in the background: {counter} reads the folder.
-            var baseName = FileNameTemplate.Format(template, now, workspace, folder);
+            var baseName = FileNameTemplate.Format(template, now, workspace, folder, context);
             var path = FileOps.UniquePath(folder, baseName, extension);
             EditorDocument.SaveCapture(path, image, output, watermark, quality, webpQuality);
             // Made by Snaplume: the automatic cleanup may take it one day, never a picture the user put here.
             SidecarFiles.MarkCaptured(path);
             return path;
         });
+    }
+
+    /// <summary>Title and program of the active window, for the file name; null when unknown.</summary>
+    private static ActiveWindowInfo? ReadWindowInfo(IPlatform platform)
+    {
+        try
+        {
+            return platform.Windows.ForegroundWindowInfo();
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Fenêtre active (nom de fichier)", ex);
+            return null;
+        }
     }
 
     /// <summary>Date and time for file names, identical in every language.</summary>
