@@ -69,7 +69,12 @@
                 <ContextMenu Name="ItemMenu">
                     <MenuItem Classes="bold" Header="{l:T Gallery.Menu.Edit}" Click="OnEdit" InputGesture="Enter" />
                     <MenuItem Header="{l:T Gallery.Menu.Copy}" Click="OnCopy" InputGesture="Ctrl+C" />
-                    <MenuItem Header="{l:T Gallery.Menu.CopyPath}" Click="OnCopyPath" />
+                    <MenuItem Name="CopyAsMenu" Header="{l:T CopyAs.Menu}">
+                        <MenuItem Header="{l:T Gallery.Menu.CopyPath}" Tag="Path" Click="OnCopyAs" />
+                        <MenuItem Header="{l:T CopyAs.Markdown}" Tag="Markdown" Click="OnCopyAs" />
+                        <MenuItem Header="{l:T CopyAs.Html}" Tag="Html" Click="OnCopyAs" />
+                        <MenuItem Name="CopyAsDataUriMenu" Header="{l:T CopyAs.DataUri}" Tag="DataUri" Click="OnCopyAs" />
+                    </MenuItem>
                     <MenuItem Name="ReadTextMenu" Header="{l:T Ocr.ReadText}" Click="OnReadText" />
                     <MenuItem Name="ReadQrMenu" Header="{l:T Gallery.Menu.ReadQr}" Click="OnReadQr" />
                     <MenuItem Name="PinMenu" Header="{l:T Gallery.Menu.Pin}" Click="OnPin" />
@@ -83,6 +88,7 @@
                     <MenuItem Name="ConvertMenu" Header="{l:T Gallery.Menu.Convert}" Click="OnConvert" />
                     <Separator />
                     <MenuItem Header="{l:T Gallery.Menu.OpenDefault}" Click="OnOpenDefault" />
+                    <MenuItem Name="OpenWithMenu" Header="{l:T OpenWith.Menu}" />
                     <MenuItem Header="{l:T Gallery.Menu.ShowInFolder}" Click="OnShowInFolder" />
                     <Separator />
                     <!-- Filled with the other workspaces when the menu opens -->

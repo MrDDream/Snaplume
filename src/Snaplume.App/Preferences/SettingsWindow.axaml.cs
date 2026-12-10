@@ -106,6 +106,7 @@ public partial class SettingsWindow : Window
         CustomRatiosBox.Text = settings.CustomRatios;
         UpdateCustomRatios();
         CustomRatiosBox.TextChanged += (_, _) => UpdateCustomRatios();
+        InitEditors(settings);
         var delays = AppSettings.DelayChoices.Select(d => new ChoiceItem(d, Loc.Plural(d, "Common.Second", "Common.Seconds"))).ToList();
         DelayBox.ItemsSource = delays;
         DelayBox.SelectedItem = delays.FirstOrDefault(d => Equals(d.Value, settings.DelaySeconds)) ?? delays.First(d => Equals(d.Value, 3));
@@ -694,6 +695,9 @@ public partial class SettingsWindow : Window
         Take(s => s.IncludeCursor, (s, v) => s.IncludeCursor = v);
         Take(s => s.CaptureSound, (s, v) => s.CaptureSound = v);
         Take(s => s.CustomRatios, (s, v) => s.CustomRatios = v);
+        // Compared by content: the list is a new one each time.
+        if (!Result.ExternalEditors.Select(e => (e.Name, e.Path)).SequenceEqual(_original.ExternalEditors.Select(e => (e.Name, e.Path))))
+            target.ExternalEditors = Result.ExternalEditors;
         Take(s => s.DelaySeconds, (s, v) => s.DelaySeconds = v);
         Take(s => s.CaptureNotification, (s, v) => s.CaptureNotification = v);
         Take(s => s.VideoSystemAudio, (s, v) => s.VideoSystemAudio = v);
@@ -860,6 +864,7 @@ public partial class SettingsWindow : Window
         Result.VideoShowClicks = ClicksCheck.IsChecked == true;
         // Kept as it was where the system cannot zoom (the row is disabled).
         if (ZoomRow.IsEnabled) Result.VideoClickZoom = ZoomCheck.IsChecked == true;
+        Result.ExternalEditors = ExternalEditors.Clean(_editors);
         if (KeysRow.IsEnabled) Result.VideoKeystrokes = (KeysBox.SelectedItem as ChoiceItem)?.Value as string ?? "shortcuts";
         Result.VideoFramerate = (FramerateBox.SelectedItem as ChoiceItem)?.Value as int? ?? 30;
         Result.VideoWebcam = WebcamCheck.IsChecked == true;

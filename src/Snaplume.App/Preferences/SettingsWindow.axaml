@@ -303,6 +303,23 @@
                         </StackPanel>
                     </Border>
 
+                    <TextBlock Classes="card-header" Text="{l:T Settings.Editors.Header}" />
+                    <Border Classes="card">
+                        <StackPanel>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <Button Name="AddEditorButton" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                            Content="{l:T Settings.Editors.Add}" />
+                                    <StackPanel>
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Editors.Title}" />
+                                        <TextBlock Classes="row-description" Text="{l:T Settings.Editors.Description}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <StackPanel Name="EditorsList" />
+                        </StackPanel>
+                    </Border>
+
                     <TextBlock Classes="card-header" Text="{l:T Settings.Watermark.Header}" />
                     <Border Classes="card">
                         <StackPanel>

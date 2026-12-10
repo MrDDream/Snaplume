@@ -859,19 +859,66 @@ public partial class CaptureGallery : UserControl
         }
     }
 
-    private async void OnCopyPath(object? sender, RoutedEventArgs e)
+    /// <summary>"Copy as ▸": the path, a Markdown or HTML image, or the image itself as a data URI.</summary>
+    private async void OnCopyAs(object? sender, RoutedEventArgs e)
     {
         var paths = SelectedPaths;
-        if (paths.Count == 0) return;
+        if (paths.Count == 0 || sender is not MenuItem { Tag: string tag } || !Enum.TryParse<CopyFormat>(tag, out var format)) return;
         try
         {
-            bool copied = await AppServices.Platform.Clipboard.SetTextAsync(string.Join(Environment.NewLine, paths));
-            Message?.Invoke(copied ? Loc.Plural(paths.Count, "Gallery.PathCopied.One", "Gallery.PathCopied.Many") : Loc.T("Ocr.CopyFailed"));
+            var text = await Task.Run(() => CopyFormats.Text(format, paths));
+            if (text == null)
+            {
+                Message?.Invoke(Loc.T("CopyAs.TooLarge", CopyFormats.MaxDataUriBytes / (1024 * 1024)));
+                return;
+            }
+            bool copied = await AppServices.Platform.Clipboard.SetTextAsync(text);
+            Message?.Invoke(!copied ? Loc.T("Ocr.CopyFailed")
+                : format == CopyFormat.Path ? Loc.Plural(paths.Count, "Gallery.PathCopied.One", "Gallery.PathCopied.Many")
+                : Loc.T("CopyAs.Copied"));
         }
         catch (Exception ex)
         {
             await ShowErrorAsync(Loc.T("Gallery.CopyFailed"), ex);
         }
+    }
+
+    /// <summary>"Open with ▸": the selected files in a program chosen in Settings › General.</summary>
+    private async Task OpenWithAsync(ExternalEditor editor)
+    {
+        foreach (var path in await PathsToOpenAsync())
+        {
+            try
+            {
+                ExternalEditors.Open(editor, path);
+            }
+            catch (Exception ex)
+            {
+                ErrorLog.Write("Ouvrir avec " + editor.Name, ex);
+                await ShowErrorAsync(Loc.T("OpenWith.Failed", editor.Name), ex);
+                return;
+            }
+        }
+    }
+
+    /// <summary>The programs of "Open with", then the way to add one.</summary>
+    internal static List<Control> OpenWithItems(Func<ExternalEditor, Task> open, Action manage)
+    {
+        var items = new List<Control>();
+        foreach (var editor in AppServices.Settings.ExternalEditors)
+        {
+            // A TextBlock, so that an underscore in the name is not taken for an access key.
+            var item = new MenuItem { Header = new TextBlock { Text = editor.Name } };
+            ToolTip.SetTip(item, editor.Path);
+            var chosen = editor;
+            item.Click += (_, _) => _ = open(chosen);
+            items.Add(item);
+        }
+        if (items.Count > 0) items.Add(new Separator());
+        var add = new MenuItem { Header = Loc.T("OpenWith.Manage") };
+        add.Click += (_, _) => manage();
+        items.Add(add);
+        return items;
     }
 
     private async void OnOpenDefault(object? sender, RoutedEventArgs e)
@@ -1055,6 +1102,10 @@ public partial class CaptureGallery : UserControl
         if (MoveToMenu.Items.Count == 0)
             MoveToMenu.Items.Add(new MenuItem { Header = Loc.T("Gallery.Menu.NoOtherWorkspace"), IsEnabled = false });
         MoveToMenu.IsEnabled = SelectedCount > 0;
+        OpenWithMenu.ItemsSource = OpenWithItems(OpenWithAsync, () => App.Instance.ShowSettings("PageGeneral"));
+        OpenWithMenu.IsEnabled = CopyAsMenu.IsEnabled = SelectedCount > 0;
+        // A few files at most: each one's size is read.
+        CopyAsDataUriMenu.IsEnabled = SelectedCount is > 0 and <= 20 && SelectedPaths.All(CopyFormats.IsSmallImage);
 
         bool hasImage = SelectedPaths.Any(ImageIO.IsImage);
         ReadTextMenu.IsEnabled = ReadQrMenu.IsEnabled = PinMenu.IsEnabled = CreateDocumentMenu.IsEnabled = PrintMenu.IsEnabled = hasImage;

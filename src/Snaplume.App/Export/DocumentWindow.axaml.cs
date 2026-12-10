@@ -66,7 +66,7 @@ public sealed class DocumentEntry : INotifyPropertyChanged
 }
 
 /// <summary>
-/// "Create a document": a PDF, Word or HTML file made of the selected captures, in the order of the
+/// "Create a document": a PDF, Word, HTML or Markdown file made of the selected captures, in the order of the
 /// list. The document is written in the background; the dialog can cancel it.
 /// </summary>
 public partial class DocumentWindow : Window
@@ -116,6 +116,7 @@ public partial class DocumentWindow : Window
             new ChoiceItem(DocumentKind.Pdf, Loc.T("Export.Format.Pdf")),
             new ChoiceItem(DocumentKind.Docx, Loc.T("Export.Format.Docx")),
             new ChoiceItem(DocumentKind.Html, Loc.T("Export.Format.Html")),
+            new ChoiceItem(DocumentKind.Markdown, Loc.T("Export.Format.Markdown")),
         };
         LayoutBox.ItemsSource = new[]
         {
@@ -282,6 +283,9 @@ public partial class DocumentWindow : Window
         if (FormatBox.SelectedItem == null) return;
         // HTML: the page size and orientation only apply when the page is printed.
         HtmlNote.IsVisible = SelectedKind == DocumentKind.Html;
+        // Markdown: the images go in a folder next to the file; a page has no size there.
+        MarkdownNote.IsVisible = SelectedKind == DocumentKind.Markdown;
+        PageSizeBox.IsEnabled = OrientationBox.IsEnabled = SelectedKind != DocumentKind.Markdown;
     }
 
     private void UpdateState()
@@ -449,6 +453,7 @@ public partial class DocumentWindow : Window
         {
             DocumentKind.Docx => new FilePickerFileType(Loc.T("Export.Format.Docx")) { Patterns = new[] { "*.docx" } },
             DocumentKind.Html => new FilePickerFileType(Loc.T("Export.Format.Html")) { Patterns = new[] { "*.html", "*.htm" } },
+            DocumentKind.Markdown => new FilePickerFileType(Loc.T("Export.Format.Markdown")) { Patterns = new[] { "*.md", "*.markdown" } },
             _ => new FilePickerFileType(Loc.T("Export.Format.Pdf")) { Patterns = new[] { "*.pdf" } },
         };
         var picker = new FilePickerSaveOptions
@@ -474,7 +479,8 @@ public partial class DocumentWindow : Window
 
         var typed = Path.GetExtension(path);
         bool valid = string.Equals(typed, extension, StringComparison.OrdinalIgnoreCase) ||
-                     (options.Kind == DocumentKind.Html && string.Equals(typed, ".htm", StringComparison.OrdinalIgnoreCase));
+                     (options.Kind == DocumentKind.Html && string.Equals(typed, ".htm", StringComparison.OrdinalIgnoreCase)) ||
+                     (options.Kind == DocumentKind.Markdown && string.Equals(typed, ".markdown", StringComparison.OrdinalIgnoreCase));
         if (!valid)
         {
             // Another extension typed by hand: the document keeps its real format.

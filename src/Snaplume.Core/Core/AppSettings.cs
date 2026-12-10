@@ -199,6 +199,8 @@ public sealed class AppSettings
 
     /// <summary>The colors chosen last, "#RRGGBB", the most recent first (<see cref="Editor.RecentColors"/>).</summary>
     public List<string> RecentColors { get; set; } = new();
+    /// <summary>The programs of "Open with" (gallery and editor), chosen in Settings › General.</summary>
+    public List<ExternalEditor> ExternalEditors { get; set; } = new();
 
     /// <summary>How the screen color picker copies a color: "hex", "rgb" or "hsl" (<see cref="Editor.ColorFormats"/>).</summary>
     public string ColorPickerFormat { get; set; } = "hex";
@@ -402,6 +404,7 @@ public sealed class AppSettings
         IntervalSeconds = Math.Clamp(IntervalSeconds, IntervalSeries.MinInterval, IntervalSeries.MaxInterval);
         IntervalCount = Math.Clamp(IntervalCount, IntervalSeries.MinCount, IntervalSeries.MaxCount);
         IntervalMode = IntervalModes.Id(IntervalModes.Parse(IntervalMode));
+        ExternalEditors = global::Snaplume.Core.ExternalEditors.Clean(ExternalEditors);
         RecentColors = Editor.RecentColors.Read(RecentColors).Select(c => Editor.ColorFormats.Format(c, Editor.ColorFormat.Hex)).ToList();
         ColorPickerFormat = Editor.ColorFormats.Id(Editor.ColorFormats.FromId(ColorPickerFormat));
         CaptureNotification = CaptureNotifications.FirstOrDefault(n => string.Equals(n, CaptureNotification?.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -671,6 +674,7 @@ public sealed class AppSettings
         var copy = (AppSettings)MemberwiseClone();
         copy.WorkspaceFolders = new Dictionary<string, string>(WorkspaceFolders, StringComparer.OrdinalIgnoreCase);
         copy.RecentColors = new List<string>(RecentColors);
+        copy.ExternalEditors = ExternalEditors.Select(e => new ExternalEditor { Name = e.Name, Path = e.Path }).ToList();
         return copy;
     }
 

@@ -290,6 +290,7 @@ public partial class EditorWindow : Window
         SaveButton.Click += (_, _) => _ = SaveAsync();
         ActionsBar.SizeChanged += (_, _) => UpdateCompactActions();
         CopyButton.Click += (_, _) => _ = CopyAsync();
+        WireShareMenus();
         // The file is written when the pointer comes over the handle (once per version of the image), the drag starts
         // when the pointer moves with the button down: a click alone writes nothing more and only says how to use it.
         DragOutButton.PointerEntered += (_, _) =>
@@ -2671,7 +2672,10 @@ public partial class EditorWindow : Window
         AnnotCanvas.SelectMany(moved.Where(a => !ReferenceEquals(a, primary)).Concat(primary is null ? [] : [primary]));
     }
 
-    /// <summary>Right click on an annotation: selects it and offers what the shortcuts do.</summary>
+    /// <summary>
+    /// Right click on an annotation: selects it and offers what the shortcuts do; anywhere on the image: "Copy as" and
+    /// "Open with".
+    /// </summary>
     private void OnCanvasContextRequested(object? sender, ContextRequestedEventArgs e)
     {
         if (_busy || _textEditor != null || AnnotCanvas.IsDragging || AnnotCanvas.HasFloatingImage) return;
@@ -2679,7 +2683,6 @@ public partial class EditorWindow : Window
         if (e.TryGetPosition(AnnotCanvas, out var p) && AnnotCanvas.AnnotationAt(p) is { } hit && !AnnotCanvas.IsSelected(hit)) AnnotCanvas.Select(hit);
         // Steps out of sequence: they can be numbered again from anywhere on the image.
         bool renumber = StepNumbering.NeedsRenumber(_document.Annotations);
-        if (AnnotCanvas.Selected == null && !renumber) return;
         e.Handled = true;
         MenuItem Item(string key, string? gesture, Action action, bool enabled = true)
         {
@@ -2735,6 +2738,9 @@ public partial class EditorWindow : Window
             if (items.Count > 0) items.Add(new Separator());
             items.Add(Item("Editor.RenumberSteps", null, RenumberSteps));
         }
+        // The capture itself: copied as a text, opened in another program.
+        if (items.Count > 0) items.Add(new Separator());
+        items.AddRange(ShareItems());
         var menu = new ContextMenu { ItemsSource = items };
         menu.Open(AnnotCanvas);
     }
