@@ -922,7 +922,7 @@
   "Player.Web.Format.mp4": "MP4 (H.264)",
   "Player.Web.Format.webm": "WebM (VP9)",
   "Player.Web.Format.webp": "Animated WebP",
-  "Player.Web.Help": "Space: play / pause\n← →: 5 s (Shift: 1 s) · ↑ ↓: 1 min\n, .: previous / next frame\n[ ]: speed · Backspace: 1×\n9 0: volume · M: mute · L: loop\nI / O: extract start / end (Shift: clear)\nE: export the extract (MP4) · C: export / compress\nG: GIF · S: frame\nF: full screen · Ctrl+O: default player · Q: close",
+  "Player.Web.Help": "Space: play / pause\n← →: 5 s (Shift: 1 s) · ↑ ↓: 1 min\n, .: previous / next frame\n[ ]: speed · Backspace: 1×\n9 0: volume · M: mute · L: loop\nI / O: extract start / end (Shift: clear) · X: cut it (Shift+X: restore)\nE: export the extract (MP4) · C: export / compress\nG: GIF · S: frame\nF: full screen · Ctrl+O: default player · Q: close",
   "Player.Web.Megabytes": "MB",
   "Player.Web.Menu": "Export / compress…",
   "Player.Web.MissingEncoder": "The ffmpeg found has no {0} encoder.",
@@ -1421,5 +1421,17 @@
   "Settings.Capture.CustomRatios": "Custom ratios",
   "Settings.Capture.CustomRatiosDescription": "Added to the R key of the selection and to the Crop tool; separated by commas, up to {0}, each number from 1 to {1}.",
   "Settings.Capture.CustomRatiosKept": "Kept: {0}",
-  "Settings.Capture.CustomRatiosNone": "No valid ratio: write them as 9:16, each number from 1 to {0}."
+  "Settings.Capture.CustomRatiosNone": "No valid ratio: write them as 9:16, each number from 1 to {0}.",
+  "Player.Cut": "Cut this passage",
+  "Player.RestoreCuts": "Restore the passages cut",
+  "Player.Osd.Cut": "Cut: {0} → {1} (left out of Export / compress, {2} in all)",
+  "Player.Osd.CutsRestored": "Passages cut restored",
+  "Player.Web.Edit": "Editing",
+  "Player.Web.Mute": "Without the sound",
+  "Player.Web.Speed": "Speed",
+  "Player.Web.SpeedValue": "{0}×",
+  "Player.Web.Cuts.One": "{0} passage cut in the player is left out ({1}).",
+  "Player.Web.Cuts.Many": "{0} passages cut in the player are left out ({1}).",
+  "Player.Web.EditNeedsFfmpeg": "Cuts, speed and silence need the FFmpeg module.",
+  "Player.Web.NothingLeft": "Nothing is left once the passages cut are taken out."
 }

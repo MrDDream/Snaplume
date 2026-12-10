@@ -922,7 +922,7 @@
   "Player.Web.Format.mp4": "MP4 (H.264)",
   "Player.Web.Format.webm": "WebM (VP9)",
   "Player.Web.Format.webp": "Animiertes WebP",
-  "Player.Web.Help": "Leertaste: Wiedergabe / Pause\n← →: 5 s (Umschalt: 1 s) · ↑ ↓: 1 min\n, .: vorheriges / nächstes Bild\n[ ]: Geschwindigkeit · Rücktaste: 1×\n9 0: Lautstärke · M: Ton · L: Schleife\nI / O: Anfang / Ende des Ausschnitts (Umschalt: löschen)\nE: Ausschnitt exportieren (MP4) · C: exportieren / komprimieren\nG: GIF · S: Bild\nF: Vollbild · Strg+O: Standardplayer · Q: schließen",
+  "Player.Web.Help": "Leertaste: Wiedergabe / Pause\n← →: 5 s (Umschalt: 1 s) · ↑ ↓: 1 min\n, .: vorheriges / nächstes Bild\n[ ]: Geschwindigkeit · Rücktaste: 1×\n9 0: Lautstärke · M: Ton · L: Schleife\nI / O: Anfang / Ende des Ausschnitts (Umschalt: löschen) · X: herausschneiden (Umschalt+X: wiederherstellen)\nE: Ausschnitt exportieren (MP4) · C: exportieren / komprimieren\nG: GIF · S: Bild\nF: Vollbild · Strg+O: Standardplayer · Q: schließen",
   "Player.Web.Megabytes": "MB",
   "Player.Web.Menu": "Exportieren / komprimieren…",
   "Player.Web.MissingEncoder": "Dem gefundenen ffmpeg fehlt der Encoder {0}.",
@@ -1412,5 +1412,17 @@
   "Settings.Capture.CustomRatios": "Eigene Seitenverhältnisse",
   "Settings.Capture.CustomRatiosDescription": "Ergänzen die Taste R der Auswahl und das Zuschneiden-Werkzeug; durch Kommas getrennt, bis zu {0}, jede Zahl von 1 bis {1}.",
   "Settings.Capture.CustomRatiosKept": "Übernommen: {0}",
-  "Settings.Capture.CustomRatiosNone": "Kein gültiges Verhältnis: Schreiben Sie sie wie 9:16, jede Zahl von 1 bis {0}."
+  "Settings.Capture.CustomRatiosNone": "Kein gültiges Verhältnis: Schreiben Sie sie wie 9:16, jede Zahl von 1 bis {0}.",
+  "Player.Cut": "Diesen Abschnitt herausschneiden",
+  "Player.RestoreCuts": "Herausgeschnittene Abschnitte wiederherstellen",
+  "Player.Osd.Cut": "Herausgeschnitten: {0} → {1} (fehlt in „Exportieren / komprimieren“, insgesamt {2})",
+  "Player.Osd.CutsRestored": "Abschnitte wiederhergestellt",
+  "Player.Web.Edit": "Bearbeitung",
+  "Player.Web.Mute": "Ohne Ton",
+  "Player.Web.Speed": "Geschwindigkeit",
+  "Player.Web.SpeedValue": "{0}×",
+  "Player.Web.Cuts.One": "{0} im Player herausgeschnittener Abschnitt wird weggelassen ({1}).",
+  "Player.Web.Cuts.Many": "{0} im Player herausgeschnittene Abschnitte werden weggelassen ({1}).",
+  "Player.Web.EditNeedsFfmpeg": "Schnitte, Geschwindigkeit und Stummschaltung benötigen das FFmpeg-Modul.",
+  "Player.Web.NothingLeft": "Nach dem Entfernen der Abschnitte bleibt nichts übrig."
 }

@@ -922,7 +922,7 @@
   "Player.Web.Format.mp4": "MP4 (H.264)",
   "Player.Web.Format.webm": "WebM (VP9)",
   "Player.Web.Format.webp": "WebP animato",
-  "Player.Web.Help": "Spazio: riproduci / pausa\n← →: 5 s (Maiusc: 1 s) · ↑ ↓: 1 min\n, .: fotogramma precedente / successivo\n[ ]: velocità · Backspace: 1×\n9 0: volume · M: audio · L: ripetizione\nI / O: inizio / fine dell'estratto (Maiusc: cancella)\nE: esporta l'estratto (MP4) · C: esporta / comprimi\nG: GIF · S: fotogramma\nF: schermo intero · Ctrl+O: lettore predefinito · Q: chiudi",
+  "Player.Web.Help": "Spazio: riproduci / pausa\n← →: 5 s (Maiusc: 1 s) · ↑ ↓: 1 min\n, .: fotogramma precedente / successivo\n[ ]: velocità · Backspace: 1×\n9 0: volume · M: audio · L: ripetizione\nI / O: inizio / fine dell'estratto (Maiusc: cancella) · X: tagliarlo (Maiusc+X: ripristina)\nE: esporta l'estratto (MP4) · C: esporta / comprimi\nG: GIF · S: fotogramma\nF: schermo intero · Ctrl+O: lettore predefinito · Q: chiudi",
   "Player.Web.Megabytes": "MB",
   "Player.Web.Menu": "Esporta / comprimi…",
   "Player.Web.MissingEncoder": "L'ffmpeg trovato non ha il codificatore {0}.",
@@ -1412,5 +1412,17 @@
   "Settings.Capture.CustomRatios": "Proporzioni personalizzate",
   "Settings.Capture.CustomRatiosDescription": "Aggiunte al tasto R della selezione e allo strumento Ritaglia; separate da virgole, fino a {0}, ogni numero da 1 a {1}.",
   "Settings.Capture.CustomRatiosKept": "Mantenute: {0}",
-  "Settings.Capture.CustomRatiosNone": "Nessuna proporzione valida: scrivile come 9:16, ogni numero da 1 a {0}."
+  "Settings.Capture.CustomRatiosNone": "Nessuna proporzione valida: scrivile come 9:16, ogni numero da 1 a {0}.",
+  "Player.Cut": "Taglia questo passaggio",
+  "Player.RestoreCuts": "Ripristina i passaggi tagliati",
+  "Player.Osd.Cut": "Tagliato: {0} → {1} (escluso da «Esporta / comprimi», {2} in tutto)",
+  "Player.Osd.CutsRestored": "Passaggi ripristinati",
+  "Player.Web.Edit": "Montaggio",
+  "Player.Web.Mute": "Senza audio",
+  "Player.Web.Speed": "Velocità",
+  "Player.Web.SpeedValue": "{0}×",
+  "Player.Web.Cuts.One": "{0} passaggio tagliato nel lettore viene escluso ({1}).",
+  "Player.Web.Cuts.Many": "{0} passaggi tagliati nel lettore vengono esclusi ({1}).",
+  "Player.Web.EditNeedsFfmpeg": "Tagli, velocità e silenzio richiedono il modulo FFmpeg.",
+  "Player.Web.NothingLeft": "Non resta nulla una volta tolti i passaggi tagliati."
 }

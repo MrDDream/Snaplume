@@ -13,8 +13,11 @@ public sealed class WebExportForm
     /// <param name="inPoint">Start of the extract chosen in the player, if any.</param>
     /// <param name="outPoint">End of the extract chosen in the player, if any.</param>
     /// <param name="formats">Availability of each format on this computer (<see cref="WebVideoExport.Availability"/>).</param>
-    public WebExportForm(TimeSpan duration, TimeSpan? inPoint, TimeSpan? outPoint, VideoInfo source, IReadOnlyList<WebFormatAvailability> formats)
+    /// <param name="cuts">Passages cut in the player, left out of the export.</param>
+    public WebExportForm(TimeSpan duration, TimeSpan? inPoint, TimeSpan? outPoint, VideoInfo source, IReadOnlyList<WebFormatAvailability> formats,
+        IReadOnlyList<VideoCut>? cuts = null)
     {
+        Cuts = cuts ?? [];
         Duration = duration;
         HasSelection = inPoint != null || outPoint != null;
         In = inPoint ?? TimeSpan.Zero;
@@ -33,6 +36,11 @@ public sealed class WebExportForm
     public IReadOnlyList<WebFormatAvailability> Formats { get; set; }
 
     public bool UseSelection { get; set; }
+    public IReadOnlyList<VideoCut> Cuts { get; }
+    /// <summary>An ffmpeg is there: cuts, speed and silence can be made.</summary>
+    public bool HasFfmpeg { get; set; } = true;
+    public bool Mute { get; set; }
+    public double Speed { get; set; } = 1;
     public WebFormat Format { get; set; } = WebFormat.Mp4H264;
     public WebQuality Quality { get; set; } = WebQuality.Medium;
     /// <summary>One of <see cref="SizeTargets"/>.</summary>
@@ -80,7 +88,20 @@ public sealed class WebExportForm
         bool selection = UseSelection && HasSelection;
         var start = selection ? In : TimeSpan.Zero;
         var end = selection ? Out : Duration;
-        settings = new WebExportSettings(start, end, Format, Quality, target, TargetId);
+        settings = new WebExportSettings(start, end, Format, Quality, target, TargetId, Cuts.Count > 0 ? Cuts : null, Mute, Speed);
+        if (settings.Edit() is { } edit)
+        {
+            if (!HasFfmpeg)
+            {
+                error = Loc.T("Player.Web.EditNeedsFfmpeg");
+                return false;
+            }
+            if (edit.Parts.Count == 0)
+            {
+                error = Loc.T("Player.Web.NothingLeft");
+                return false;
+            }
+        }
         if (WebVideoExport.Plan(settings, Source, out var refusal) == null)
         {
             error = refusal;
@@ -94,7 +115,7 @@ public sealed class WebExportForm
     {
         if (!TryRead(out var settings, out _)) return "";
         var plan = WebVideoExport.Plan(settings, Source, out _)!;
-        var length = WebVideoExport.FormatDuration(settings.End - settings.Start);
+        var length = WebVideoExport.FormatDuration(settings.OutputDuration);
         if (settings.TargetBytes is { } target)
         {
             if (settings.Format == WebFormat.WebP)

@@ -922,7 +922,7 @@
   "Player.Web.Format.mp4": "MP4 (H.264)",
   "Player.Web.Format.webm": "WebM (VP9)",
   "Player.Web.Format.webp": "WebP animé",
-  "Player.Web.Help": "Espace : lecture / pause\n← → : 5 s (Maj : 1 s) · ↑ ↓ : 1 min\n, . : image précédente / suivante\n[ ] : vitesse · Retour arrière : 1×\n9 0 : volume · M : son · L : boucle\nI / O : début / fin de l'extrait (Maj : effacer)\nE : exporter l'extrait (MP4) · C : exporter / compresser\nG : GIF · S : image\nF : plein écran · Ctrl+O : lecteur par défaut · Q : fermer",
+  "Player.Web.Help": "Espace : lecture / pause\n← → : 5 s (Maj : 1 s) · ↑ ↓ : 1 min\n, . : image précédente / suivante\n[ ] : vitesse · Retour arrière : 1×\n9 0 : volume · M : son · L : boucle\nI / O : début / fin de l'extrait (Maj : effacer) · X : le couper (Maj+X : rétablir)\nE : exporter l'extrait (MP4) · C : exporter / compresser\nG : GIF · S : image\nF : plein écran · Ctrl+O : lecteur par défaut · Q : fermer",
   "Player.Web.Megabytes": "Mo",
   "Player.Web.Menu": "Exporter / compresser…",
   "Player.Web.MissingEncoder": "Le ffmpeg trouvé n'a pas l'encodeur {0}.",
@@ -1412,5 +1412,17 @@
   "Settings.Capture.CustomRatios": "Ratios personnels",
   "Settings.Capture.CustomRatiosDescription": "Ajoutés à la touche R de la sélection et à l'outil Recadrer ; séparés par des virgules, {0} au plus, chaque nombre de 1 à {1}.",
   "Settings.Capture.CustomRatiosKept": "Retenus : {0}",
-  "Settings.Capture.CustomRatiosNone": "Aucun ratio valide : écrivez-les comme 9:16, chaque nombre de 1 à {0}."
+  "Settings.Capture.CustomRatiosNone": "Aucun ratio valide : écrivez-les comme 9:16, chaque nombre de 1 à {0}.",
+  "Player.Cut": "Couper ce passage",
+  "Player.RestoreCuts": "Rétablir les passages coupés",
+  "Player.Osd.Cut": "Coupé : {0} → {1} (retiré de « Exporter / compresser », {2} en tout)",
+  "Player.Osd.CutsRestored": "Passages coupés rétablis",
+  "Player.Web.Edit": "Montage",
+  "Player.Web.Mute": "Sans le son",
+  "Player.Web.Speed": "Vitesse",
+  "Player.Web.SpeedValue": "{0}×",
+  "Player.Web.Cuts.One": "{0} passage coupé dans le lecteur est retiré ({1}).",
+  "Player.Web.Cuts.Many": "{0} passages coupés dans le lecteur sont retirés ({1}).",
+  "Player.Web.EditNeedsFfmpeg": "Les coupes, la vitesse et le silence nécessitent le module FFmpeg.",
+  "Player.Web.NothingLeft": "Il ne reste rien une fois les passages coupés retirés."
 }

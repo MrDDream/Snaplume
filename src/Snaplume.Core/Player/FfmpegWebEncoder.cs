@@ -122,16 +122,25 @@ public static class FfmpegWebArguments
     /// <param name="pass">0 for a single pass; 1 (analysis, no file written) or 2 with <paramref name="passLog"/>.</param>
     /// <param name="passLog">Prefix of the statistics files of the first pass (a full path).</param>
     /// <param name="hasAudio">The source has sound (kept when the format has sound).</param>
+    /// <param name="edit">Passages left out, speed and silence (a filter graph); null for the part as it is.</param>
     public static List<string> Encode(WebFormat format, WebEncodePlan plan, FfmpegEncoderChoice encoders, string source, string destination,
-        TimeSpan start, TimeSpan end, bool hasAudio, int pass = 0, string? passLog = null)
+        TimeSpan start, TimeSpan end, bool hasAudio, int pass = 0, string? passLog = null, VideoEdit? edit = null)
     {
-        bool sound = hasAudio && encoders.Audio != null && plan.AudioBitrate > 0 && pass != 1;
+        bool sound = hasAudio && encoders.Audio != null && plan.AudioBitrate > 0 && pass != 1 && edit?.Mute != true;
         bool vaapi = encoders.Video == "hevc_vaapi";
         var args = new List<string> { "-hide_banner", "-nostdin", "-y", "-loglevel", "error", "-nostats", "-progress", "pipe:1" };
         if (vaapi) args.AddRange(new[] { "-vaapi_device", VaapiDevice });
         args.AddRange(InputProtocols);
-        args.AddRange(new[] { "-ss", Seconds(start), "-i", FileUrl(source), "-t", Seconds(end - start), "-map", "0:v:0" });
-        if (sound) args.AddRange(new[] { "-map", "0:a:0?" });
+        if (edit == null)
+        {
+            args.AddRange(new[] { "-ss", Seconds(start), "-i", FileUrl(source), "-t", Seconds(end - start), "-map", "0:v:0" });
+            if (sound) args.AddRange(new[] { "-map", "0:a:0?" });
+        }
+        else
+        {
+            // The part is read as it is (-t before -i: the made file can be longer, slowed down), then edited.
+            args.AddRange(new[] { "-ss", Seconds(start), "-t", Seconds(end - start), "-i", FileUrl(source) });
+        }
         // Scaled with the same shape (even sizes, see WebExportPlanner.Fit), then the frame rate and the pixel format
         // of the encoder (NV12 for Intel and VA-API, sent to the graphics card for VA-API).
         var filter = string.Create(CultureInfo.InvariantCulture,
@@ -143,7 +152,15 @@ public static class FfmpegWebArguments
             "hevc_qsv" => ",format=nv12",
             _ => ",format=yuv420p",
         };
-        args.AddRange(new[] { "-vf", filter });
+        if (edit == null)
+        {
+            args.AddRange(new[] { "-vf", filter });
+        }
+        else
+        {
+            args.AddRange(new[] { "-filter_complex", VideoCuts.FilterGraph(edit, sound, filter), "-map", "[v]" });
+            if (sound) args.AddRange(new[] { "-map", "[a]" });
+        }
         args.AddRange(VideoOptions(encoders.Video, plan));
         if (pass is 1 or 2 && passLog != null)
         {
@@ -235,27 +252,28 @@ public static class FfmpegWebEncoder
     /// <param name="sizeMatters">A file size is aimed at: two passes when the encoder has them.</param>
     /// <exception cref="InvalidOperationException">This ffmpeg cannot make the format, or failed (its message).</exception>
     public static async Task EncodeAsync(IProcessRunner runner, FfmpegInfo ffmpeg, WebFormat format, WebEncodePlan plan, bool sizeMatters,
-        string source, string destination, TimeSpan start, TimeSpan end, bool hasAudio, IProgress<double>? progress, CancellationToken cancel)
+        string source, string destination, TimeSpan start, TimeSpan end, bool hasAudio, IProgress<double>? progress, CancellationToken cancel,
+        VideoEdit? edit = null)
     {
         var encoders = FfmpegWebArguments.Choose(format, ffmpeg.Encoders, OperatingSystem.IsWindows())
                        ?? throw new InvalidOperationException($"ffmpeg ({ffmpeg.Path}) has no encoder for {format}");
         bool twoPasses = sizeMatters && plan.Crf == null && plan.VideoBitrate > 0 && FfmpegWebArguments.SupportsTwoPasses(encoders.Video);
-        var duration = end - start;
+        var duration = edit?.OutputDuration ?? end - start;
         // The statistics of the first pass ("<prefix>-0.log" and others), in the temporary folder.
         var passLog = Path.Combine(Path.GetTempPath(), $"snaplume-pass-{Guid.NewGuid():N}");
         try
         {
             if (twoPasses)
             {
-                await RunAsync(runner, ffmpeg.Path, FfmpegWebArguments.Encode(format, plan, encoders, source, destination, start, end, hasAudio, 1, passLog),
+                await RunAsync(runner, ffmpeg.Path, FfmpegWebArguments.Encode(format, plan, encoders, source, destination, start, end, hasAudio, 1, passLog, edit),
                     duration, progress, 0, FirstPassShare, cancel).ConfigureAwait(false);
-                await RunAsync(runner, ffmpeg.Path, FfmpegWebArguments.Encode(format, plan, encoders, source, destination, start, end, hasAudio, 2, passLog),
+                await RunAsync(runner, ffmpeg.Path, FfmpegWebArguments.Encode(format, plan, encoders, source, destination, start, end, hasAudio, 2, passLog, edit),
                     duration, progress, FirstPassShare, 1, cancel).ConfigureAwait(false);
             }
             else
             {
-                await RunAsync(runner, ffmpeg.Path, FfmpegWebArguments.Encode(format, plan, encoders, source, destination, start, end, hasAudio),
-                    duration, progress, 0, 1, cancel).ConfigureAwait(false);
+                await RunAsync(runner, ffmpeg.Path, FfmpegWebArguments.Encode(format, plan, encoders, source, destination, start, end, hasAudio,
+                    edit: edit), duration, progress, 0, 1, cancel).ConfigureAwait(false);
             }
         }
         finally

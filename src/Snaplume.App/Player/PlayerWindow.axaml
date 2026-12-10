@@ -122,6 +122,9 @@
                                     <MenuItem x:Name="ExportWebItem" Header="{l:T Player.Web.Menu}" InputGesture="C" Click="OnExportWebClick" />
                                     <MenuItem x:Name="ExportGifItem" Header="{l:T Player.ExportGif}" InputGesture="G" Click="OnExportGifClick" />
                                     <Separator />
+                                    <MenuItem x:Name="CutItem" Header="{l:T Player.Cut}" InputGesture="X" Click="OnCutClick" />
+                                    <MenuItem x:Name="RestoreCutsItem" Header="{l:T Player.RestoreCuts}" InputGesture="Shift+X" Click="OnRestoreCutsClick" />
+                                    <Separator />
                                     <MenuItem Header="{l:T Player.ExportFrame}" InputGesture="S" Click="OnExportFrameClick" />
                                 </MenuFlyout>
                             </Button.Flyout>

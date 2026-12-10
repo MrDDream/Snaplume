@@ -922,7 +922,7 @@
   "Player.Web.Format.mp4": "MP4 (H.264)",
   "Player.Web.Format.webm": "WebM (VP9)",
   "Player.Web.Format.webp": "WebP animado",
-  "Player.Web.Help": "Espacio: reproducir / pausa\n← →: 5 s (Mayús: 1 s) · ↑ ↓: 1 min\n, .: imagen anterior / siguiente\n[ ]: velocidad · Retroceso: 1×\n9 0: volumen · M: sonido · L: bucle\nI / O: inicio / fin del fragmento (Mayús: borrar)\nE: exportar el fragmento (MP4) · C: exportar / comprimir\nG: GIF · S: imagen\nF: pantalla completa · Ctrl+O: reproductor predeterminado · Q: cerrar",
+  "Player.Web.Help": "Espacio: reproducir / pausa\n← →: 5 s (Mayús: 1 s) · ↑ ↓: 1 min\n, .: imagen anterior / siguiente\n[ ]: velocidad · Retroceso: 1×\n9 0: volumen · M: sonido · L: bucle\nI / O: inicio / fin del fragmento (Mayús: borrar) · X: cortarlo (Mayús+X: restaurar)\nE: exportar el fragmento (MP4) · C: exportar / comprimir\nG: GIF · S: imagen\nF: pantalla completa · Ctrl+O: reproductor predeterminado · Q: cerrar",
   "Player.Web.Megabytes": "MB",
   "Player.Web.Menu": "Exportar / comprimir…",
   "Player.Web.MissingEncoder": "El ffmpeg encontrado no tiene el codificador {0}.",
@@ -1421,5 +1421,17 @@
   "Settings.Capture.CustomRatios": "Proporciones personalizadas",
   "Settings.Capture.CustomRatiosDescription": "Se añaden a la tecla R de la selección y a la herramienta Recortar; separadas por comas, hasta {0}, cada número de 1 a {1}.",
   "Settings.Capture.CustomRatiosKept": "Se guardan: {0}",
-  "Settings.Capture.CustomRatiosNone": "Ninguna proporción válida: escríbalas como 9:16, cada número de 1 a {0}."
+  "Settings.Capture.CustomRatiosNone": "Ninguna proporción válida: escríbalas como 9:16, cada número de 1 a {0}.",
+  "Player.Cut": "Cortar este fragmento",
+  "Player.RestoreCuts": "Restaurar los fragmentos cortados",
+  "Player.Osd.Cut": "Cortado: {0} → {1} (se quita de «Exportar / comprimir», {2} en total)",
+  "Player.Osd.CutsRestored": "Fragmentos restaurados",
+  "Player.Web.Edit": "Edición",
+  "Player.Web.Mute": "Sin sonido",
+  "Player.Web.Speed": "Velocidad",
+  "Player.Web.SpeedValue": "{0}×",
+  "Player.Web.Cuts.One": "Se quita {0} fragmento cortado en el reproductor ({1}).",
+  "Player.Web.Cuts.Many": "Se quitan {0} fragmentos cortados en el reproductor ({1}).",
+  "Player.Web.EditNeedsFfmpeg": "Los cortes, la velocidad y el silencio necesitan el módulo FFmpeg.",
+  "Player.Web.NothingLeft": "No queda nada una vez quitados los fragmentos cortados."
 }
