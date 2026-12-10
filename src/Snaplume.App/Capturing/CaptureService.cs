@@ -57,7 +57,11 @@ public sealed class CaptureService
     /// <param name="settleMs">Pause letting a menu or window disappear before the screenshot.</param>
     /// <param name="quiet">Only save (and copy): no editor, no workspace, no notification.</param>
     /// <returns>Path of the saved file, or null if cancelled.</returns>
-    public async Task<string?> CaptureAsync(CaptureKind mode, int delaySeconds = 0, Window? hide = null, int settleMs = 0, bool quiet = false)
+    public async Task<string?> CaptureAsync(CaptureKind mode, int delaySeconds = 0, Window? hide = null, int settleMs = 0, bool quiet = false) =>
+        (await CaptureCoreAsync(mode, delaySeconds, hide, settleMs, quiet))?.Path;
+
+    /// <summary><see cref="CaptureAsync"/>, also giving the captured pixels (as taken, before a lossy format).</summary>
+    private async Task<(string Path, PixelBuffer Image)?> CaptureCoreAsync(CaptureKind mode, int delaySeconds, Window? hide, int settleMs, bool quiet)
     {
         if (!Begin(hide, out var stop)) return null;
         try
@@ -75,7 +79,7 @@ public sealed class CaptureService
                 ErrorLog.Write("Capture enregistrée, suite", ex);
                 _app.Tray?.ShowWarning(Loc.T("Capture.Saved"), Loc.T("Capture.AfterSaveFailed", Path.GetFileName(path), ex.Message));
             }
-            return path;
+            return (path, image);
         }
         catch (OperationCanceledException)
         {
@@ -307,8 +311,9 @@ public sealed class CaptureService
     /// <returns>The pinned window, or null if cancelled or failed.</returns>
     public async Task<Window?> PinCaptureAsync(Window? hide = null, int settleMs = 0)
     {
-        if (await CaptureAsync(CaptureKind.Region, 0, hide, settleMs, quiet: true) is not { } path) return null;
-        return Pin.PinWindow.Open(path, _lastRegion);
+        // The pixels taken, not the file read back: a JPEG or lossy WebP would show its artifacts over the original.
+        if (await CaptureCoreAsync(CaptureKind.Region, 0, hide, settleMs, quiet: true) is not { } captured) return null;
+        return Pin.PinWindow.Open(captured.Path, captured.Image, _lastRegion);
     }
 
     /// <summary>

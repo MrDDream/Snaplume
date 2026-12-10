@@ -56,7 +56,7 @@ public sealed class PinWindow : Window
         // A thin border tells the pin from the screen around it.
         Content = new Border
         {
-            BorderThickness = new Thickness(1),
+            BorderThickness = new Thickness(BorderWidth),
             BorderBrush = new SolidColorBrush(Color.FromArgb(0xC0, 0x29, 0xB6, 0xF6)),
             Child = _image,
         };
@@ -70,6 +70,12 @@ public sealed class PinWindow : Window
             CountChanged?.Invoke();
         };
     }
+
+    /// <summary>Width of the border around the image, in device-independent pixels.</summary>
+    private const double BorderWidth = 1;
+
+    /// <summary>Width of the border in physical pixels on the window's screen.</summary>
+    internal int BorderPixels => (int)Math.Round(BorderWidth * RenderScaling);
 
     /// <summary>Pins an image file; null with a message when it cannot be read.</summary>
     /// <param name="area">Where the capture was taken (absolute physical pixels): the pin covers it exactly. Else near the mouse.</param>
@@ -98,6 +104,9 @@ public sealed class PinWindow : Window
             window.Position = new PixelPoint(x - 40, y - 40);
         Pinned.Add(window);
         window.Show();
+        // The border goes around the image: the window starts that much higher and to the left, so that the image itself
+        // lies exactly on the area captured (its width in pixels is known once the window is on its screen).
+        if (area is { } covered) window.Position = new PixelPoint(covered.X - window.BorderPixels, covered.Y - window.BorderPixels);
         window.Activate();
         CountChanged?.Invoke();
         return window;

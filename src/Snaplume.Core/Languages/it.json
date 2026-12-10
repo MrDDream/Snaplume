@@ -1207,5 +1207,6 @@
   "Recording.MicLevel": "Livello del microfono",
   "Settings.Backup.FolderFailed": "Impossibile creare la cartella delle catture delle impostazioni importate:\n{0}\n\n{1}\n\nViene mantenuta la cartella delle catture attuale.",
   "Editor.Outline.Current": "Contorno personalizzato",
-  "Redact.ImageChanged": "L'immagine è cambiata durante la lettura del testo. Non è stato nascosto nulla: riprova."
+  "Redact.ImageChanged": "L'immagine è cambiata durante la lettura del testo. Non è stato nascosto nulla: riprova.",
+  "Gallery.Favorite": "Preferito"
 }

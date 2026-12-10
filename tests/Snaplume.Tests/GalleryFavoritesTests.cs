@@ -53,6 +53,18 @@ public class GalleryFavoritesTests
     }
 
     [Fact]
+    public void Screen_readers_hear_that_a_capture_is_a_favorite()
+    {
+        var item = new Snaplume.Workspace.CaptureItem("/captures/Shot.png");
+        var changed = new List<string?>();
+        item.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        Assert.DoesNotContain(Loc.T("Gallery.Favorite"), item.AccessibleName);
+        item.IsFavorite = true;
+        Assert.StartsWith("Shot.png, " + Loc.T("Gallery.Favorite"), item.AccessibleName);
+        Assert.Contains(nameof(item.AccessibleName), changed);
+    }
+
+    [Fact]
     public void Favorite_marker_follows_the_capture()
     {
         using var folder = new TempFolder();

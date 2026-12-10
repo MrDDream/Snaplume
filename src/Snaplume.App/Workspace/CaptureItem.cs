@@ -47,7 +47,7 @@ public sealed class CaptureItem : INotifyPropertyChanged
         Created = created;
         Modified = modifiedUtc;
         Length = length;
-        if (changed) OnPropertyChanged(nameof(Details));
+        if (changed) OnDetailsChanged();
         return contentChanged;
     }
 
@@ -83,6 +83,7 @@ public sealed class CaptureItem : INotifyPropertyChanged
             if (value == _favorite) return;
             _favorite = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(AccessibleName));
         }
     }
 
@@ -93,8 +94,17 @@ public sealed class CaptureItem : INotifyPropertyChanged
         {
             _dimensions = value;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(Details));
+            OnDetailsChanged();
         }
+    }
+
+    /// <summary>What a screen reader says of the capture: the star alone is not announced.</summary>
+    public string AccessibleName => IsFavorite ? $"{Name}, {Loc.T("Gallery.Favorite")}, {Details}" : $"{Name}, {Details}";
+
+    private void OnDetailsChanged()
+    {
+        OnPropertyChanged(nameof(Details));
+        OnPropertyChanged(nameof(AccessibleName));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

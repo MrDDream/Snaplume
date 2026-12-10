@@ -1207,5 +1207,6 @@
   "Recording.MicLevel": "Niveau du microphone",
   "Settings.Backup.FolderFailed": "Le dossier des captures des paramètres importés n'a pas pu être créé :\n{0}\n\n{1}\n\nLe dossier des captures actuel est conservé.",
   "Editor.Outline.Current": "Contour personnalisé",
-  "Redact.ImageChanged": "L'image a changé pendant la lecture de son texte. Rien n'a été masqué : réessayez."
+  "Redact.ImageChanged": "L'image a changé pendant la lecture de son texte. Rien n'a été masqué : réessayez.",
+  "Gallery.Favorite": "Favori"
 }

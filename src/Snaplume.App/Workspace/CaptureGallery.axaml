@@ -5,7 +5,9 @@
              xmlns:local="using:Snaplume.Workspace"
              x:Class="Snaplume.Workspace.CaptureGallery">
     <UserControl.Styles>
-        <Style Selector="ListBox#CaptureList ListBoxItem">
+        <Style Selector="ListBox#CaptureList ListBoxItem" x:DataType="local:CaptureItem">
+            <!-- What a screen reader says of a capture: its name, favorite or not, date and size -->
+            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}" />
             <Setter Property="Margin" Value="4" />
             <Setter Property="Padding" Value="0" />
             <Setter Property="CornerRadius" Value="8" />
@@ -43,6 +45,7 @@
                                 <Image Source="{Binding Thumbnail}" Stretch="Uniform" Margin="2" RenderOptions.BitmapInterpolationMode="HighQuality" />
                                 <!-- Favorite: a star in the corner -->
                                 <Path IsVisible="{Binding IsFavorite}" Data="{StaticResource IconStar}" Fill="#FFC21A" Stroke="#99000000"
+                                      AutomationProperties.Name="{l:T Gallery.Favorite}"
                                       StrokeThickness="1" Width="20" Height="20" Stretch="Uniform" Margin="6"
                                       HorizontalAlignment="Right" VerticalAlignment="Top" />
                                 <!-- Play badge on videos -->
