@@ -1369,5 +1369,7 @@
   "Settings.General.SearchText": "Rechercher dans le texte des captures",
   "Settings.General.SearchTextDescription": "Le texte des captures est lu en arrière-plan, sur cet ordinateur, pour que la recherche de la galerie le trouve.",
   "Editor.A11y.Image": "Image en cours de modification, {0} × {1} pixels, {2} annotations. Tab les sélectionne, F6 passe aux barres d'outils.",
-  "Editor.A11y.Selected": "{0}, annotation {1} sur {2}"
+  "Editor.A11y.Selected": "{0}, annotation {1} sur {2}",
+  "Settings.Capture.Sound": "Son de capture",
+  "Settings.Capture.SoundDescription": "Un court bruit d'obturateur quand une capture est enregistrée ou copiée (une seule fois pour une série à intervalle)"
 }

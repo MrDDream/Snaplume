@@ -94,6 +94,9 @@ public sealed class AppSettings
     [JsonPropertyName("ShowWorkspaceAfterCapture")]
     public bool ShowPanelAfterCapture { get; set; } = true;
     public bool IncludeCursor { get; set; }
+
+    /// <summary>A short sound when a capture is saved or copied (off by default); once per interval series.</summary>
+    public bool CaptureSound { get; set; }
     public int DelaySeconds { get; set; } = 3;
     /// <summary>The timer delays offered (settings, tray menu), in seconds.</summary>
     public static readonly int[] DelayChoices = [1, 2, 3, 5, 10, 15];

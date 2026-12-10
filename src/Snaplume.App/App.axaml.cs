@@ -36,6 +36,13 @@ public partial class App : Application
 
     public static App Instance => (App)Current!;
 
+    /// <summary>
+    /// "Capture the window" is offered: the system gives the active window, or lets the user pick one in its own dialog
+    /// (Wayland screenshot portal).
+    /// </summary>
+    public static bool CanCaptureWindow(IPlatform platform) =>
+        platform.Has(PlatformFeatures.ActiveWindow) || platform.Screen is IInteractiveCapture;
+
     public AppSettings Settings => AppServices.Settings;
     public IPlatform Platform => AppServices.Platform;
     public CaptureService Captures { get; private set; } = null!;
@@ -608,7 +615,7 @@ public partial class App : Application
 
         Register("region", "Settings.Hotkeys.Region", Settings.HotkeyRegion, () => _ = Captures.CaptureAsync(CaptureKind.Region));
         Register("screen", "Settings.Hotkeys.Screen", Settings.HotkeyScreen, () => _ = Captures.CaptureAsync(CaptureKind.Screen));
-        if (Platform.Has(PlatformFeatures.ActiveWindow))
+        if (CanCaptureWindow(Platform))
             Register("window", "Settings.Hotkeys.Window", Settings.HotkeyWindow, () => _ = Captures.CaptureAsync(CaptureKind.ActiveWindow));
         Register("repeat", "Settings.Hotkeys.Repeat", Settings.HotkeyRepeat, () => _ = Captures.CaptureAsync(CaptureKind.RepeatLast));
         Register("delayed", "Settings.Hotkeys.Delayed", Settings.HotkeyDelayed, () => _ = Captures.CaptureAsync(CaptureKind.Region, Settings.DelaySeconds));

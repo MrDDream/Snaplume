@@ -46,13 +46,14 @@ public sealed class IntervalCapture
             Number = number;
             _app.SetTrayStatus(Loc.T("Interval.Status", number, total));
         };
-        bool lost = false, nothingChosen = false;
+        bool lost = false, nothingChosen = false, anySaved = false;
         try
         {
             var result = await series.RunAsync(async number =>
             {
                 if (_app.IsExiting) return ShotOutcome.Stop;
-                var shot = await _app.Captures.CaptureSeriesShotAsync(mode, area);
+                var shot = await _app.Captures.CaptureSeriesShotAsync(mode, area, first: !anySaved);
+                if (shot == SeriesShot.Saved) anySaved = true;
                 // The region chosen for the first capture is the one of the whole series.
                 if (shot == SeriesShot.Saved && mode == CaptureKind.Region && area == null) area = _app.Captures.LastRegion;
                 if (shot == SeriesShot.AreaLost) lost = true;

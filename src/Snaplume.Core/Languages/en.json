@@ -1369,5 +1369,7 @@
   "Settings.General.SearchText": "Search the text in captures",
   "Settings.General.SearchTextDescription": "The text of the captures is read in the background, on this computer, so that the gallery's search finds it.",
   "Editor.A11y.Image": "Image being edited, {0} × {1} pixels, {2} annotations. Tab selects them, F6 goes to the toolbars.",
-  "Editor.A11y.Selected": "{0}, annotation {1} of {2}"
+  "Editor.A11y.Selected": "{0}, annotation {1} of {2}",
+  "Settings.Capture.Sound": "Capture sound",
+  "Settings.Capture.SoundDescription": "A short shutter sound when a capture is saved or copied (once for an interval series)"
 }

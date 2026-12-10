@@ -56,6 +56,7 @@ public static class WindowsPlatform
         public INativeWindows NativeWindows { get; } = new NativeWindows();
         public ISingleInstance SingleInstance { get; } = new SingleInstance();
         public IUpdateInstaller Updates { get; } = new UpdateInstaller();
+        public ISoundPlayer Sound { get; } = new WindowsSound();
 
         public ITray CreateTray(string tooltip) => new TrayIcon(tooltip);
     }

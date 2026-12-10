@@ -1369,5 +1369,7 @@
   "Settings.General.SearchText": "Cerca nel testo delle catture",
   "Settings.General.SearchTextDescription": "Il testo delle catture viene letto in background, su questo computer, perché la ricerca della galleria lo trovi.",
   "Editor.A11y.Image": "Immagine in modifica, {0} × {1} pixel, {2} annotazioni. Tab le seleziona, F6 passa alle barre degli strumenti.",
-  "Editor.A11y.Selected": "{0}, annotazione {1} di {2}"
+  "Editor.A11y.Selected": "{0}, annotazione {1} di {2}",
+  "Settings.Capture.Sound": "Suono di cattura",
+  "Settings.Capture.SoundDescription": "Un breve suono di otturatore quando una cattura viene salvata o copiata (una sola volta per una serie a intervalli)"
 }

@@ -100,6 +100,7 @@ public partial class SettingsWindow : Window
         LoadWatermark(settings);
         StartupCheck.IsChecked = settings.StartWithSession;
         CursorCheck.IsChecked = settings.IncludeCursor;
+        SoundCheck.IsChecked = settings.CaptureSound;
         var delays = AppSettings.DelayChoices.Select(d => new ChoiceItem(d, Loc.Plural(d, "Common.Second", "Common.Seconds"))).ToList();
         DelayBox.ItemsSource = delays;
         DelayBox.SelectedItem = delays.FirstOrDefault(d => Equals(d.Value, settings.DelaySeconds)) ?? delays.First(d => Equals(d.Value, 3));
@@ -207,7 +208,7 @@ public partial class SettingsWindow : Window
             SelectionHelpText.Text = Loc.T("Settings.Capture.SelectionHelpDragOnly");
             RegionHotkeyLabel.Text = Loc.T("Settings.Hotkeys.Area");
         }
-        WindowHotkeyRow.IsVisible = platform.Has(PlatformFeatures.ActiveWindow);
+        WindowHotkeyRow.IsVisible = App.CanCaptureWindow(platform);
         ScrollingHotkeyRow.IsVisible = platform.Has(PlatformFeatures.ScrollingCapture);
 
         bool hotkeys = platform.Has(PlatformFeatures.GlobalHotkeys) && platform.Hotkeys.IsSupported;
@@ -657,6 +658,7 @@ public partial class SettingsWindow : Window
         Take(s => s.WatermarkColor, (s, v) => s.WatermarkColor = v);
         Take(s => s.StartWithSession, (s, v) => s.StartWithSession = v);
         Take(s => s.IncludeCursor, (s, v) => s.IncludeCursor = v);
+        Take(s => s.CaptureSound, (s, v) => s.CaptureSound = v);
         Take(s => s.DelaySeconds, (s, v) => s.DelaySeconds = v);
         Take(s => s.CaptureNotification, (s, v) => s.CaptureNotification = v);
         Take(s => s.VideoSystemAudio, (s, v) => s.VideoSystemAudio = v);
@@ -811,6 +813,7 @@ public partial class SettingsWindow : Window
         SaveWatermark(Result);
         Result.StartWithSession = StartupCheck.IsChecked == true;
         Result.IncludeCursor = CursorCheck.IsChecked == true;
+        Result.CaptureSound = SoundCheck.IsChecked == true;
         Result.DelaySeconds = (DelayBox.SelectedItem as ChoiceItem)?.Value as int? ?? 3;
         Result.CaptureNotification = (NotificationBox.SelectedItem as ChoiceItem)?.Value as string ?? "auto";
         Result.VideoSystemAudio = SystemAudioCheck.IsChecked == true;

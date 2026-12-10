@@ -80,7 +80,7 @@ public partial class App
         var state = new TrayState
         {
             WindowDetection = Platform.Has(PlatformFeatures.WindowDetection),
-            ActiveWindow = Platform.Has(PlatformFeatures.ActiveWindow),
+            ActiveWindow = CanCaptureWindow(Platform),
             Scrolling = Platform.Has(PlatformFeatures.ScrollingCapture),
             Recording = Videos.IsBusy,
             CanPause = Videos.CanPause,

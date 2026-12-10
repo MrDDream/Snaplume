@@ -1369,5 +1369,7 @@
   "Settings.General.SearchText": "Text in Aufnahmen durchsuchen",
   "Settings.General.SearchTextDescription": "Der Text der Aufnahmen wird im Hintergrund auf diesem Computer gelesen, damit die Suche der Galerie ihn findet.",
   "Editor.A11y.Image": "Bearbeitetes Bild, {0} × {1} Pixel, {2} Anmerkungen. Tab wählt sie aus, F6 wechselt zu den Symbolleisten.",
-  "Editor.A11y.Selected": "{0}, Anmerkung {1} von {2}"
+  "Editor.A11y.Selected": "{0}, Anmerkung {1} von {2}",
+  "Settings.Capture.Sound": "Aufnahmeton",
+  "Settings.Capture.SoundDescription": "Ein kurzes Auslösergeräusch, wenn eine Aufnahme gespeichert oder kopiert wird (einmal pro Intervallserie)"
 }

@@ -13,7 +13,7 @@ namespace Snaplume.Platform.Linux.Wayland;
 /// (non-interactive; the desktop asks the user once) and writes it to a file. Monitors come from XWayland's
 /// XRandR, in logical pixels, scaled to the size of the picture.
 /// </summary>
-internal sealed class WaylandScreenCapture : IScreenCapture
+internal sealed class WaylandScreenCapture : IScreenCapture, IInteractiveCapture
 {
     private readonly X11Connection? _xwayland;
     private IReadOnlyList<MonitorInfo>? _lastMonitors;
@@ -45,16 +45,19 @@ internal sealed class WaylandScreenCapture : IScreenCapture
 
     public IScreenGrabber CreateGrabber(PixelRect area) => new Grabber(area);
 
+    /// <summary>The desktop's screenshot dialog: the user picks a window (or an area, or a screen) there.</summary>
+    public Task<PixelBuffer> CaptureInteractiveAsync(CancellationToken cancel = default) => TakeScreenshotAsync(cancel, interactive: true);
+
     /// <summary>
     /// One screenshot through the portal, decoded; the portal's file is then deleted when it is a temporary one.
     /// A file that could not be read is left where it is (it may not be a picture of Snaplume's request).
     /// </summary>
     /// <exception cref="OperationCanceledException">The user refused.</exception>
-    public static async Task<PixelBuffer> TakeScreenshotAsync(CancellationToken cancel)
+    public static async Task<PixelBuffer> TakeScreenshotAsync(CancellationToken cancel, bool interactive = false)
     {
         var requested = DateTime.UtcNow;
         var results = await Portal.RequestAsync(Portal.ScreenshotInterface, "Screenshot",
-            token => new DArg[] { new DString(""), new DOptions(Portal.Options(token, ("interactive", VariantValue.Bool(false)))) },
+            token => new DArg[] { new DString(""), new DOptions(Portal.Options(token, ("interactive", VariantValue.Bool(interactive)))) },
             cancel).ConfigureAwait(false);
         var path = FileUris.ToPath(results.GetString("uri")) ?? throw new InvalidOperationException(Loc.T("Errors.ScreenshotNoFile"));
         var image = ImageIO.Load(path);

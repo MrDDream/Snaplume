@@ -54,6 +54,9 @@ public interface IPlatform
     ISingleInstance SingleInstance { get; }
     IUpdateInstaller Updates { get; }
 
+    /// <summary>The short sound of a capture (<see cref="AppSettings.CaptureSound"/>); silent where the system has none.</summary>
+    ISoundPlayer Sound => SilentSound.Instance;
+
     /// <summary>Notification-area icon with its menu and notifications.</summary>
     ITray CreateTray(string tooltip);
 
@@ -82,6 +85,33 @@ public interface IScreenCapture
 
     /// <summary>Grabs the same area again and again (scrolling capture); may be slow under Wayland.</summary>
     IScreenGrabber CreateGrabber(PixelRect area);
+}
+
+/// <summary>
+/// A capture where the system's own dialog lets the user choose a window or an area (Wayland's Screenshot portal);
+/// implemented by an <see cref="IScreenCapture"/> that offers it. Used for "capture the window" where the active window
+/// cannot be read.
+/// </summary>
+public interface IInteractiveCapture
+{
+    /// <summary>The picture chosen in the system's dialog.</summary>
+    /// <exception cref="OperationCanceledException">The user closed the dialog.</exception>
+    Task<PixelBuffer> CaptureInteractiveAsync(CancellationToken cancel = default);
+}
+
+/// <summary>Plays the capture sound; never fails (a sound that cannot be played is simply not heard).</summary>
+public interface ISoundPlayer
+{
+    void PlayCaptureSound();
+}
+
+public sealed class SilentSound : ISoundPlayer
+{
+    public static readonly SilentSound Instance = new();
+
+    public void PlayCaptureSound()
+    {
+    }
 }
 
 public interface IScreenGrabber : IDisposable

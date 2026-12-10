@@ -411,6 +411,15 @@
                             </Border>
                             <Border Classes="row">
                                 <DockPanel>
+                                    <ToggleSwitch Name="SoundCheck" DockPanel.Dock="Right" />
+                                    <StackPanel>
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Capture.Sound}" />
+                                        <TextBlock Classes="row-description" TextWrapping="Wrap" Text="{l:T Settings.Capture.SoundDescription}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row">
+                                <DockPanel>
                                     <ComboBox Name="DelayBox" DockPanel.Dock="Right"
                                               DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}" />
                                     <StackPanel>

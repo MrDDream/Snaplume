@@ -1411,5 +1411,7 @@
   "Settings.General.SearchText": "البحث في نص اللقطات",
   "Settings.General.SearchTextDescription": "يُقرأ نص اللقطات في الخلفية على هذا الحاسوب، حتى يعثر عليه البحث في المعرض.",
   "Editor.A11y.Image": "الصورة قيد التحرير، {0} × {1} بكسل، {2} تعليقات. يحددها Tab، وينتقل F6 إلى أشرطة الأدوات.",
-  "Editor.A11y.Selected": "{0}، التعليق {1} من {2}"
+  "Editor.A11y.Selected": "{0}، التعليق {1} من {2}",
+  "Settings.Capture.Sound": "صوت الالتقاط",
+  "Settings.Capture.SoundDescription": "صوت غالق قصير عند حفظ لقطة أو نسخها (مرة واحدة لسلسلة اللقطات المتتابعة)"
 }

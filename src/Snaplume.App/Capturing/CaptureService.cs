@@ -23,6 +23,8 @@ public sealed class CaptureService
     private PixelRect? _seriesArea;
     /// <summary>The area of the series was no longer entirely on the screen.</summary>
     private bool _seriesAreaLost;
+    /// <summary>A shot of an interval series after the first: no capture sound.</summary>
+    private bool _seriesSilent;
     /// <summary>Cancelled by <see cref="StopThen"/>: the capture in progress ends as soon as possible.</summary>
     private CancellationTokenSource _stop = new();
     private Action? _afterEnd;
@@ -77,12 +79,13 @@ public sealed class CaptureService
     /// One capture of a series (<see cref="Capturing.IntervalCapture"/>): quiet and always saved. With an area, that very area
     /// (never the selection, even when it left the screen); otherwise <paramref name="mode"/>, the selection for a region.
     /// </summary>
-    public async Task<SeriesShot> CaptureSeriesShotAsync(CaptureKind mode, PixelRect? area)
+    public async Task<SeriesShot> CaptureSeriesShotAsync(CaptureKind mode, PixelRect? area, bool first = true)
     {
         // Another capture, or a video choosing its area.
         if (!_operation.CanBegin) return SeriesShot.Busy;
         _seriesArea = area;
         _seriesAreaLost = false;
+        _seriesSilent = !first;
         try
         {
             var path = await CaptureAsync(area != null ? CaptureKind.RepeatLast : mode, quiet: true);
@@ -91,6 +94,7 @@ public sealed class CaptureService
         finally
         {
             _seriesArea = null;
+            _seriesSilent = false;
         }
     }
 
@@ -107,6 +111,7 @@ public sealed class CaptureService
         {
             if (await CaptureAndSaveAsync(mode, delaySeconds, settleMs, clipboardOnly: Settings.ClipboardOnly && !quiet && !forceSave, stop) is not { } saved)
                 return null;
+            PlayShutter();
             var (path, image, nothingScrolled, keep) = saved;
             if (path == null)
             {
@@ -151,6 +156,20 @@ public sealed class CaptureService
         }
     }
 
+    /// <summary>The capture sound, when chosen; once per interval series (its first shot).</summary>
+    private void PlayShutter()
+    {
+        if (!Settings.CaptureSound || _seriesSilent) return;
+        try
+        {
+            Platform.Sound.PlayCaptureSound();
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Son de capture", ex);
+        }
+    }
+
     /// <summary>Countdown, area, screenshot (or scrolling capture), then the file written into the workspace.</summary>
     /// <returns>The saved file and its image; null if cancelled.</returns>
     /// <param name="clipboardOnly">Copied instead of saved; saved all the same, with a warning, when the copy fails.</param>
@@ -172,6 +191,12 @@ public sealed class CaptureService
         if (mode == CaptureKind.ActiveWindow)
         {
             if (platform.Has(PlatformFeatures.ActiveWindow)) activeWindow = ReadForegroundWindow(platform);
+            if (activeWindow == null && platform.Screen is IInteractiveCapture interactive)
+            {
+                // Wayland: the desktop's own dialog lets the user pick the window; its image follows the usual way.
+                var picked = await interactive.CaptureInteractiveAsync(stop);
+                return await FinishAsync(picked, false);
+            }
             if (activeWindow == null)
             {
                 // Not possible here (Wayland) or unknown: the user clicks the window instead, and is told why.
@@ -206,31 +231,37 @@ public sealed class CaptureService
             image = result.Image;
             nothingScrolled = result.NothingScrolled;
         }
-        var watermark = Settings.CurrentWatermark();
-        var output = image;
-        if (watermark != null)
+        return await FinishAsync(image, nothingScrolled);
+
+        async Task<(string? Path, PixelBuffer Image, bool NothingScrolled, Func<Task<string?>> Keep)?> FinishAsync(PixelBuffer image,
+            bool nothingScrolled)
         {
-            try
+            var watermark = Settings.CurrentWatermark();
+            var output = image;
+            if (watermark != null)
             {
-                output = WatermarkRenderer.Apply(image, watermark);
+                try
+                {
+                    output = WatermarkRenderer.Apply(image, watermark);
+                }
+                catch (Exception ex)
+                {
+                    // The capture is kept without it.
+                    ErrorLog.Write("Filigrane", ex);
+                    watermark = null;
+                }
             }
-            catch (Exception ex)
+            if (clipboardOnly)
             {
-                // The capture is kept without it.
-                ErrorLog.Write("Filigrane", ex);
-                watermark = null;
+                if (await CopyOnlyAsync(Platform.Clipboard, output))
+                    return (null, output, nothingScrolled, Keeper(image, output, watermark));
+                // Never lost: saved, and said why.
+                _app.Tray?.ShowWarning(Loc.T("Capture.Saved"), Loc.T("Capture.ClipboardOnlyFailed"));
             }
+            // Even when Snaplume is quitting: what was captured is kept.
+            var saved = await SaveToWorkspaceAsync(image, output, watermark);
+            return (saved, output, nothingScrolled, SaveOnce.Saved(saved).GetAsync);
         }
-        if (clipboardOnly)
-        {
-            if (await CopyOnlyAsync(Platform.Clipboard, output))
-                return (null, output, nothingScrolled, Keeper(image, output, watermark));
-            // Never lost: saved, and said why.
-            _app.Tray?.ShowWarning(Loc.T("Capture.Saved"), Loc.T("Capture.ClipboardOnlyFailed"));
-        }
-        // Even when Snaplume is quitting: what was captured is kept.
-        var saved = await SaveToWorkspaceAsync(image, output, watermark);
-        return (saved, output, nothingScrolled, SaveOnce.Saved(saved).GetAsync);
     }
 
     /// <summary>

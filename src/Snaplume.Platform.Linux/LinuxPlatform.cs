@@ -90,6 +90,7 @@ public static class LinuxPlatform
         public INativeWindows NativeWindows { get; }
         public ISingleInstance SingleInstance { get; } = new UnixSingleInstance();
         public IUpdateInstaller Updates { get; } = new LinuxUpdateInstaller();
+        public ISoundPlayer Sound { get; } = new LinuxSound();
 
         public ITray CreateTray(string tooltip) => new LinuxTray(tooltip);
     }

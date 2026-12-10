@@ -1369,5 +1369,7 @@
   "Settings.General.SearchText": "Buscar en el texto de las capturas",
   "Settings.General.SearchTextDescription": "El texto de las capturas se lee en segundo plano, en este equipo, para que la búsqueda de la galería lo encuentre.",
   "Editor.A11y.Image": "Imagen en edición, {0} × {1} píxeles, {2} anotaciones. Tab las selecciona, F6 pasa a las barras de herramientas.",
-  "Editor.A11y.Selected": "{0}, anotación {1} de {2}"
+  "Editor.A11y.Selected": "{0}, anotación {1} de {2}",
+  "Settings.Capture.Sound": "Sonido de captura",
+  "Settings.Capture.SoundDescription": "Un breve sonido de obturador al guardar o copiar una captura (una sola vez en una serie por intervalos)"
 }
