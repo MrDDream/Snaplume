@@ -89,17 +89,18 @@ public static class ThemeManager
         Color onAccent = dark ? Colors.Black : Colors.White;
         Color selection = dark ? Color.Parse("#1A1A80") : Color.Parse("#CCE0FF");
         Color link = dark ? Color.Parse("#00FFFF") : Color.Parse("#00009F");
-        var colors = new Dictionary<Color, string[]>
+        // Pairs rather than a dictionary by color: two roles may share a color (accent and links, in light).
+        var colors = new List<(Color Color, string[] Keys)>
         {
-            [background] =
+            (background,
             [
                 "WindowBrush", "SurfaceBrush", "SidebarBrush", "ToolbarBrush", "CardBrush", "CanvasBrush", "PopupBrush", "TileBrush",
                 "InputBrush", "PanelBrush", "ChipBrush", "GalleryBackgroundBrush", "GalleryThumbnailBrush", "ButtonBackground",
                 "ComboBoxBackground", "ComboBoxBackgroundUnfocused", "ComboBoxDropDownBackground", "TextControlBackground",
                 "TextControlBackgroundFocused", "TextControlBackgroundPointerOver", "MenuFlyoutPresenterBackground", "ToolTipBackground",
                 "WarningBrush", "ErrorBrush", "SuccessBrush", "OnAccentBrush:accent",
-            ],
-            [text] =
+            ]),
+            (text,
             [
                 "TextBrush", "MutedTextBrush", "IconBrush", "GalleryTextBrush", "GalleryMutedTextBrush", "ButtonForeground",
                 "ButtonForegroundPointerOver", "ButtonForegroundPressed", "ComboBoxItemForeground", "ComboBoxItemForegroundPointerOver",
@@ -112,23 +113,23 @@ public static class ThemeManager
                 "ChipBorderBrush", "ButtonBorderBrush", "ComboBoxBorderBrush", "TextControlBorderBrush", "MenuFlyoutPresenterBorderBrush",
                 "ToolTipBorderBrush", "ComboBoxDropDownBorderBrush", "GalleryThumbnailBorderBrush", "WarningBorderBrush",
                 "ErrorBorderBrush", "SuccessBorderBrush", "SwatchOutlineBrush", "ToggleSwitchStrokeOff", "ToggleSwitchKnobFillOff",
-            ],
-            [selection] =
+            ]),
+            (selection,
             [
                 "HoverBrush", "PressedBrush", "CheckedBrush", "NavHoverBrush", "NavSelectedBrush", "GalleryHoverBrush",
                 "GallerySelectedBrush", "ButtonBackgroundPointerOver", "ButtonBackgroundPressed", "ComboBoxBackgroundPointerOver",
                 "ComboBoxBackgroundPressed", "ComboBoxItemBackgroundPointerOver", "ComboBoxItemBackgroundPressed",
                 "ComboBoxItemBackgroundSelected", "ComboBoxItemBackgroundSelectedPointerOver", "ComboBoxItemBackgroundSelectedPressed",
                 "MenuFlyoutItemBackgroundPointerOver", "MenuFlyoutItemBackgroundPressed",
-            ],
-            [accent] =
+            ]),
+            (accent,
             [
                 "AccentBrush", "GallerySelectedBorderBrush", "TextControlBorderBrushFocused", "TextControlBorderBrushPointerOver",
                 "ButtonBorderBrushPointerOver", "ComboBoxBorderBrushPointerOver", "ToggleSwitchFillOn", "ToggleSwitchFillOnPointerOver",
                 "ToggleSwitchStrokeOn", "AccentButtonBackground", "AccentButtonBackgroundPointerOver", "AccentButtonBackgroundPressed",
                 "AccentButtonBorderBrush", "GalleryBadgeBrush", "DropTargetBrush",
-            ],
-            [link] = ["LinkBrush"],
+            ]),
+            (link, ["LinkBrush"]),
         };
         var dictionary = new ResourceDictionary();
         foreach (var (color, keys) in colors)

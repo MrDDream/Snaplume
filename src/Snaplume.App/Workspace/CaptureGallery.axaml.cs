@@ -1281,8 +1281,10 @@ public partial class CaptureGallery : UserControl
                 }
                 try
                 {
-                    // Shown first, like a new capture (a copy is already new where the creation time cannot be set).
-                    File.SetCreationTime(target, DateTime.Now);
+                    // Shown first, like a new capture: new dates (a copy keeps its source's last write time on Windows).
+                    var now = DateTime.Now;
+                    File.SetCreationTime(target, now);
+                    File.SetLastWriteTime(target, now);
                 }
                 catch (Exception)
                 {
