@@ -1367,5 +1367,7 @@
   "Cleanup.Done.Many": "{0} catture più vecchie di {1} giorni spostate nel cestino",
   "Gallery.SearchWatermarkText": "Cerca per nome o testo nell'immagine (Ctrl+F)",
   "Settings.General.SearchText": "Cerca nel testo delle catture",
-  "Settings.General.SearchTextDescription": "Il testo delle catture viene letto in background, su questo computer, perché la ricerca della galleria lo trovi."
+  "Settings.General.SearchTextDescription": "Il testo delle catture viene letto in background, su questo computer, perché la ricerca della galleria lo trovi.",
+  "Editor.A11y.Image": "Immagine in modifica, {0} × {1} pixel, {2} annotazioni. Tab le seleziona, F6 passa alle barre degli strumenti.",
+  "Editor.A11y.Selected": "{0}, annotazione {1} di {2}"
 }

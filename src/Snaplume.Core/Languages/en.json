@@ -1367,5 +1367,7 @@
   "Cleanup.Done.Many": "{0} captures older than {1} days moved to the trash",
   "Gallery.SearchWatermarkText": "Search by name or text in the image (Ctrl+F)",
   "Settings.General.SearchText": "Search the text in captures",
-  "Settings.General.SearchTextDescription": "The text of the captures is read in the background, on this computer, so that the gallery's search finds it."
+  "Settings.General.SearchTextDescription": "The text of the captures is read in the background, on this computer, so that the gallery's search finds it.",
+  "Editor.A11y.Image": "Image being edited, {0} × {1} pixels, {2} annotations. Tab selects them, F6 goes to the toolbars.",
+  "Editor.A11y.Selected": "{0}, annotation {1} of {2}"
 }

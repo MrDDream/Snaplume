@@ -5,7 +5,7 @@
         x:Class="Snaplume.Editor.EditorWindow"
         Title="{l:T Editor.Title}" Width="1240" Height="820" MinWidth="760" MinHeight="460"
         Icon="/Assets/app.ico" WindowStartupLocation="CenterScreen" UseLayoutRounding="True"
-        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}">
+        Background="{DynamicResource WindowBrush}" Foreground="{DynamicResource TextBrush}" Classes="editor-window">
     <Window.Styles>
         <!-- Editor-only styles; the shared ones (flat, accent, icon, swatch, rail...) come from the application theme. -->
         <Style Selector="TextBlock.property-label">

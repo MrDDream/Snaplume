@@ -1192,6 +1192,27 @@ public sealed class AnnotationCanvas : Control
         _selected = annotation;
         _overlayLayer.InvalidateVisual();
         SelectionChanged?.Invoke();
+        (Avalonia.Automation.Peers.ControlAutomationPeer.FromElement(this) as AnnotationCanvasPeer)?.SelectionChanged();
+    }
+
+    /// <summary>How an annotation is named to the user ("Arrow", "Blur"...), for screen readers.</summary>
+    public Func<Annotation, string>? DescribeAnnotation { get; set; }
+
+    protected override Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new AnnotationCanvasPeer(this);
+
+    /// <summary>
+    /// Selects the next annotation (the previous one with <paramref name="backwards"/>), in drawing order, going
+    /// round; the first (or last) when none is selected. False when there is none.
+    /// </summary>
+    public bool SelectNext(bool backwards)
+    {
+        if (_document is not { } document || document.Annotations.Count == 0 || _tool == EditorTool.Crop) return false;
+        var list = document.Annotations;
+        int index = _selected == null ? -1 : list.IndexOf(_selected);
+        int count = list.Count;
+        int next = index < 0 ? (backwards ? count - 1 : 0) : ((index + (backwards ? -1 : 1)) % count + count) % count;
+        SetSelected(list[next]);
+        return true;
     }
 
     private void OnDocumentChanged()

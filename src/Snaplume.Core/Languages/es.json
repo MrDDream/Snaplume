@@ -1367,5 +1367,7 @@
   "Cleanup.Done.Many": "{0} capturas de más de {1} días movidas a la papelera",
   "Gallery.SearchWatermarkText": "Buscar por nombre o texto de la imagen (Ctrl+F)",
   "Settings.General.SearchText": "Buscar en el texto de las capturas",
-  "Settings.General.SearchTextDescription": "El texto de las capturas se lee en segundo plano, en este equipo, para que la búsqueda de la galería lo encuentre."
+  "Settings.General.SearchTextDescription": "El texto de las capturas se lee en segundo plano, en este equipo, para que la búsqueda de la galería lo encuentre.",
+  "Editor.A11y.Image": "Imagen en edición, {0} × {1} píxeles, {2} anotaciones. Tab las selecciona, F6 pasa a las barras de herramientas.",
+  "Editor.A11y.Selected": "{0}, anotación {1} de {2}"
 }

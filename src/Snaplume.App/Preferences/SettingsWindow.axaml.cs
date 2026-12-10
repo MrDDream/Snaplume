@@ -51,6 +51,7 @@ public partial class SettingsWindow : Window
     public SettingsWindow(AppSettings settings, string? page = null)
     {
         InitializeComponent();
+        RowLabels.Apply(this);
         WindowFit.FitToScreen(this, maximize: false);
         Result = settings;
         _original = settings.Clone();

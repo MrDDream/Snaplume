@@ -3,7 +3,9 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Layout;
 using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Media;
@@ -242,6 +244,7 @@ public partial class EditorWindow : Window
         WireEvents();
 
         AnnotCanvas.SelectionChanged += OnSelectionChanged;
+        AnnotCanvas.DescribeAnnotation = SelectionName;
         AnnotCanvas.TextEditRequested += BeginTextEdit;
         AnnotCanvas.FloatingImageChanged += OnFloatingImageChanged;
         AnnotCanvas.FloatingImageFailed += ex => _ = ShowInsertErrorAsync(ex);
@@ -262,7 +265,12 @@ public partial class EditorWindow : Window
         };
         ScalingChanged += (_, _) => ApplyZoom();
         // The preset popup stays open until the user draws, so that the first click on the image is not lost.
-        AnnotCanvas.AddHandler(PointerPressedEvent, (_, _) => PresetPopup.IsOpen = false, RoutingStrategies.Tunnel);
+        AnnotCanvas.AddHandler(PointerPressedEvent, (_, _) =>
+        {
+            PresetPopup.IsOpen = false;
+            // Back to the mouse: the toolbars leave the focus on the image again.
+            SetToolbarsFocusable(false);
+        }, RoutingStrategies.Tunnel);
         Deactivated += (_, _) => PresetPopup.IsOpen = false;
         PositionChanged += (_, _) => PresetPopup.IsOpen = false;
 
@@ -835,6 +843,54 @@ public partial class EditorWindow : Window
             UpdateContext();
         }
         AnnotCanvas.Focus();
+    }
+
+    /// <summary>The toolbars take the keyboard focus (F6): their buttons are reached with Tab until the image has it again.</summary>
+    private bool _toolbarsFocusable;
+
+    private IEnumerable<Control> ToolbarControls() =>
+        new Control[] { ActionsBar, ToolButtons, PropertiesScroller }
+            .SelectMany(bar => bar.GetLogicalDescendants().OfType<Control>().Prepend(bar))
+            .Where(c => c is Button or ToggleButton or ComboBox or CheckBox or Slider);
+
+    /// <summary>F6: to the first button of the toolbars, made focusable; again, back to the image.</summary>
+    private void ToggleToolbarFocus()
+    {
+        bool inToolbars = FocusManager?.GetFocusedElement() is Control focused && focused != AnnotCanvas
+                          && ToolbarControls().Contains(focused);
+        if (inToolbars)
+        {
+            SetToolbarsFocusable(false);
+            AnnotCanvas.Focus(NavigationMethod.Tab);
+            return;
+        }
+        SetToolbarsFocusable(true);
+        ToolbarControls().FirstOrDefault(c => c.IsEffectivelyVisible && c.IsEffectivelyEnabled)?.Focus(NavigationMethod.Tab);
+    }
+
+    /// <summary>The controls made focusable by F6, and whether each had a value of its own (set back afterwards).</summary>
+    private readonly List<(Control Control, bool? Own)> _madeFocusable = new();
+
+    private void SetToolbarsFocusable(bool focusable)
+    {
+        if (_toolbarsFocusable == focusable) return;
+        _toolbarsFocusable = focusable;
+        if (focusable)
+        {
+            foreach (var control in ToolbarControls().Where(c => !c.Focusable))
+            {
+                _madeFocusable.Add((control, control.IsSet(FocusableProperty) ? control.Focusable : null));
+                control.Focusable = true;
+            }
+            return;
+        }
+        // Back as they were: a click on a toolbar leaves the focus on the image.
+        foreach (var (control, own) in _madeFocusable)
+        {
+            if (own is { } value) control.Focusable = value;
+            else control.ClearValue(FocusableProperty);
+        }
+        _madeFocusable.Clear();
     }
 
     private void OnCropRatioChanged()
@@ -2542,7 +2598,26 @@ public partial class EditorWindow : Window
             if (typing) AnnotCanvas.Focus();
             return;
         }
-        if (_textEditor != null || e.Source is TextBox) return;
+        if (_textEditor != null) return;
+        // F6: from the image to the toolbars and back (the toolbar buttons take the focus from the keyboard only).
+        if (key == Key.F6 && modifiers is KeyModifiers.None or KeyModifiers.Shift)
+        {
+            e.Handled = true;
+            ToggleToolbarFocus();
+            return;
+        }
+        if (e.Source is TextBox) return;
+        // Tab on the image: the next annotation (Shift+Tab, the previous one), not the next control.
+        if (key == Key.Tab && modifiers is KeyModifiers.None or KeyModifiers.Shift && e.Source == AnnotCanvas)
+        {
+            EndPendingEdits();
+            if (AnnotCanvas.SelectNext(backwards: modifiers == KeyModifiers.Shift))
+            {
+                if (AnnotCanvas.Tool != EditorTool.Select) SelectTool(EditorTool.Select);
+                e.Handled = true;
+            }
+            return;
+        }
 
         if (modifiers == KeyModifiers.Control)
         {

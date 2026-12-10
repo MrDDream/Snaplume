@@ -1409,5 +1409,7 @@
   "Cleanup.Done.Many#zero": "لم تُنقل أي لقطة إلى سلة المهملات",
   "Gallery.SearchWatermarkText": "البحث بالاسم أو بالنص داخل الصورة (Ctrl+F)",
   "Settings.General.SearchText": "البحث في نص اللقطات",
-  "Settings.General.SearchTextDescription": "يُقرأ نص اللقطات في الخلفية على هذا الحاسوب، حتى يعثر عليه البحث في المعرض."
+  "Settings.General.SearchTextDescription": "يُقرأ نص اللقطات في الخلفية على هذا الحاسوب، حتى يعثر عليه البحث في المعرض.",
+  "Editor.A11y.Image": "الصورة قيد التحرير، {0} × {1} بكسل، {2} تعليقات. يحددها Tab، وينتقل F6 إلى أشرطة الأدوات.",
+  "Editor.A11y.Selected": "{0}، التعليق {1} من {2}"
 }
