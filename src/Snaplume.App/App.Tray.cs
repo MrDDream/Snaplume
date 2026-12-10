@@ -77,73 +77,66 @@ public partial class App
     private IReadOnlyList<TrayMenuItem> BuildTrayMenu()
     {
         void Capture(CaptureKind mode, int delay = 0) => _ = Captures.CaptureAsync(mode, delay, settleMs: 200);
-        bool recording = Videos.IsBusy;
-
-        var items = new List<TrayMenuItem>
+        var state = new TrayState
         {
-            new(Loc.T("Tray.MyCaptures"), OnUi(ShowQuickPanel), Bold: true),
-            new(Loc.T("Tray.Workspace"), OnUi(ShowWorkspace)),
-            new(Loc.T("Tray.Workspaces"), Children: BuildWorkspacesMenu()),
-            TrayMenuItem.Separator,
-            new(Loc.T(Platform.Has(PlatformFeatures.WindowDetection) ? "Tray.CaptureRegion" : "Tray.CaptureArea"),
-                OnUi(() => Capture(CaptureKind.Region))),
-            new(Loc.T("Tray.CaptureScreen"), OnUi(() => Capture(CaptureKind.Screen))),
+            WindowDetection = Platform.Has(PlatformFeatures.WindowDetection),
+            ActiveWindow = Platform.Has(PlatformFeatures.ActiveWindow),
+            Scrolling = Platform.Has(PlatformFeatures.ScrollingCapture),
+            Recording = Videos.IsBusy,
+            CanPause = Videos.CanPause,
+            Paused = Videos.IsPaused,
+            IntervalRunning = Intervals.IsRunning,
+            IntervalNumber = Intervals.Number,
+            IntervalCount = Intervals.Count,
+            Pins = Pin.PinWindow.All.Count,
+            Delays = AppSettings.TimerChoices(Settings.DelaySeconds),
+            ChosenDelay = Settings.DelaySeconds,
+            Workspaces = BuildWorkspacesMenu(),
         };
-        // The window the user was in before opening the menu (the platform looks past the taskbar or panel).
-        if (Platform.Has(PlatformFeatures.ActiveWindow))
-            items.Add(new(Loc.T("Tray.CaptureActiveWindow"), OnUi(() => Capture(CaptureKind.ActiveWindow))));
-        items.Add(new(Loc.T("Tray.CaptureAllScreens"), OnUi(() => Capture(CaptureKind.AllScreens))));
-        items.Add(new(Loc.T("Tray.RepeatLast"), OnUi(() => Capture(CaptureKind.RepeatLast))));
-        if (Platform.Has(PlatformFeatures.ScrollingCapture))
-            items.Add(new(Loc.T("Tray.CaptureScrolling"), OnUi(() => Capture(CaptureKind.Scrolling))));
-        // The delays of the settings, the one chosen there checked.
-        int chosen = Settings.DelaySeconds;
-        items.Add(new(Loc.T("Tray.CaptureDelayed"), Children: AppSettings.TimerChoices(chosen)
-            .Select(seconds => new TrayMenuItem(Workspace.CaptureHostWindow.TimerLabel(seconds), OnUi(() => Capture(CaptureKind.Region, seconds)),
-                Checked: seconds == chosen))
-            .ToList()));
-        items.Add(new(Loc.T("Ocr.CaptureText"), OnUi(() => _ = Captures.CaptureTextAsync(settleMs: 200))));
-        items.Add(new(Loc.T("Tray.ReadQr"), OnUi(() => _ = Captures.CaptureQrAsync(settleMs: 200))));
-        items.Add(new(Loc.T("Tray.PickColor"), OnUi(() => _ = Captures.PickColorAsync(settleMs: 200))));
-        items.Add(new(Loc.T("Tray.PinCapture"), OnUi(() => _ = Captures.PinCaptureAsync(settleMs: 200))));
-        // During a series, where it is and how to stop it.
-        items.Add(Intervals.IsRunning
-            ? new(Loc.T("Tray.StopInterval", Intervals.Number, Intervals.Count), OnUi(Intervals.Stop))
-            : new(Loc.T("Tray.Interval"), OnUi(() => _ = ToggleIntervalAsync())));
-        if (Pin.PinWindow.All.Count > 0)
-            items.Add(new(Loc.T("Tray.ClosePins", Pin.PinWindow.All.Count), OnUi(Pin.PinWindow.CloseAll)));
-
-        items.Add(TrayMenuItem.Separator);
-        // During a recording the first entry stops it.
-        items.Add(new(Loc.T(recording ? "Tray.StopVideo" : "Tray.RecordVideo"), OnUi(() => _ = Videos.ToggleAsync(settleMs: 200))));
-        if (recording && Videos.CanPause)
-            items.Add(new(Loc.T(Videos.IsPaused ? "Tray.ResumeVideo" : "Tray.PauseVideo"), OnUi(Videos.TogglePause)));
-        if (!recording)
-            items.Add(new(Loc.T("Tray.RecordScreenVideo"), OnUi(() => _ = Videos.ToggleAsync(fullScreen: true, settleMs: 200))));
-
-        items.Add(TrayMenuItem.Separator);
-        items.Add(new(Loc.T("Tray.OpenFolder"), OnUi(() => WorkspaceCommands.OpenFolder(null, Workspaces.ActiveName))));
-        items.Add(new(Loc.T("Tray.Settings"), OnUi(ShowSettings)));
-        items.Add(TrayMenuItem.Separator);
-        items.Add(new(Loc.T("Tray.Quit"), OnUi(ExitApp)));
-        return items;
+        Action Run(TrayCommand command) => OnUi(command switch
+        {
+            TrayCommand.ShowPanel => ShowQuickPanel,
+            TrayCommand.CaptureRegion => () => Capture(CaptureKind.Region),
+            TrayCommand.CaptureScreen => () => Capture(CaptureKind.Screen),
+            TrayCommand.CaptureWindow => () => Capture(CaptureKind.ActiveWindow),
+            TrayCommand.CaptureAllScreens => () => Capture(CaptureKind.AllScreens),
+            TrayCommand.RepeatLast => () => Capture(CaptureKind.RepeatLast),
+            TrayCommand.CaptureScrolling => () => Capture(CaptureKind.Scrolling),
+            TrayCommand.Interval => () => _ = ToggleIntervalAsync(),
+            TrayCommand.StopInterval => Intervals.Stop,
+            TrayCommand.CaptureText => () => _ = Captures.CaptureTextAsync(settleMs: 200),
+            TrayCommand.ReadQr => () => _ = Captures.CaptureQrAsync(settleMs: 200),
+            TrayCommand.PickColor => () => _ = Captures.PickColorAsync(settleMs: 200),
+            TrayCommand.PinCapture => () => _ = Captures.PinCaptureAsync(settleMs: 200),
+            TrayCommand.ClosePins => Pin.PinWindow.CloseAll,
+            TrayCommand.RecordRegion or TrayCommand.StopVideo => () => _ = Videos.ToggleAsync(settleMs: 200),
+            TrayCommand.RecordScreen => () => _ = Videos.ToggleAsync(fullScreen: true, settleMs: 200),
+            TrayCommand.PauseVideo => Videos.TogglePause,
+            TrayCommand.EditLast => EditLastCapture,
+            TrayCommand.CopyLast => () => _ = CopyLastCaptureAsync(),
+            TrayCommand.ShowLastInFolder => ShowLastCaptureInFolder,
+            TrayCommand.OpenClipboard => () => _ = OpenClipboardImageAsync(),
+            TrayCommand.NewWorkspace => () => _ = WorkspaceCommands.CreateAsync(null),
+            TrayCommand.ShowWorkspaceWindow => ShowWorkspace,
+            TrayCommand.OpenFolder => () => WorkspaceCommands.OpenFolder(null, Workspaces.ActiveName),
+            TrayCommand.Settings => ShowSettings,
+            _ => ExitApp,
+        });
+        return TrayMenu.Build(state, Run, seconds => OnUi(() => Capture(CaptureKind.Region, seconds)));
     }
 
     /// <summary>
-    /// The workspaces (the active one checked), then "New...": as last read (<see cref="WorkspaceListing"/>), read again
-    /// for the next time the menu opens. A workspace whose folder cannot be reached is greyed.
+    /// The workspaces (the active one checked): as last read (<see cref="WorkspaceListing"/>), read again for the next time
+    /// the menu opens. A workspace whose folder cannot be reached is greyed.
     /// </summary>
     private static List<TrayMenuItem> BuildWorkspacesMenu()
     {
         var listing = WorkspaceListing.Current;
         WorkspaceListing.Refresh();
-        var items = listing.Workspaces
+        return listing.Workspaces
             .Select(w => new TrayMenuItem(Workspaces.DisplayName(w.Name), OnUi(() => SelectWorkspaceFromTray(w.Name)),
                 Enabled: !w.IsMissing, Checked: string.Equals(w.Name, listing.ActiveName, StringComparison.OrdinalIgnoreCase)))
             .ToList();
-        items.Add(TrayMenuItem.Separator);
-        items.Add(new(Loc.T("Tray.NewWorkspace"), OnUi(() => _ = WorkspaceCommands.CreateAsync(null))));
-        return items;
     }
 
     private static void SelectWorkspaceFromTray(string name)

@@ -1336,5 +1336,17 @@
   "Combine.TooLarge": "Diese Bilder sind zu groß zum Kombinieren: Wählen Sie weniger oder kleinere aus.",
   "Settings.StartWithSessionFailed": "Der Start von Snaplume mit der Sitzung konnte nicht geändert werden:\n{0}",
   "Settings.BrowseFailed": "Die Ordnerauswahl konnte nicht geöffnet werden:\n{0}\n\nGeben Sie den Ordner stattdessen in das Feld ein.",
-  "Settings.Capture.IncludeCursorUnavailable": "Unter Wayland nicht verfügbar: Der Desktop erstellt die Aufnahmen ohne Mauszeiger."
+  "Settings.Capture.IncludeCursorUnavailable": "Unter Wayland nicht verfügbar: Der Desktop erstellt die Aufnahmen ohne Mauszeiger.",
+  "Tray.OtherCaptures": "Weitere Aufnahmen",
+  "Tray.Video": "Video",
+  "Tray.LastCapture": "Letzte Aufnahme",
+  "Tray.EditLast": "Bearbeiten",
+  "Tray.CopyLast": "Kopieren",
+  "Tray.ShowLastInFolder": "Im Ordner anzeigen",
+  "Tray.OpenClipboard": "Bild aus der Zwischenablage öffnen",
+  "Settings.Hotkeys.EditLast": "Letzte Aufnahme bearbeiten",
+  "Settings.Hotkeys.CopyLast": "Letzte Aufnahme kopieren",
+  "App.NoLastCapture": "Im aktiven Arbeitsbereich gibt es noch keine Aufnahme.",
+  "App.CopyLastFailed": "{0} konnte nicht kopiert werden.",
+  "App.ClipboardNoImage": "Die Zwischenablage enthält kein Bild."
 }

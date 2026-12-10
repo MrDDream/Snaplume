@@ -1336,5 +1336,17 @@
   "Combine.TooLarge": "Ces images sont trop grandes pour être combinées : choisissez-en moins ou de plus petites.",
   "Settings.StartWithSessionFailed": "Impossible de modifier le démarrage de Snaplume avec la session :\n{0}",
   "Settings.BrowseFailed": "Impossible d'ouvrir le choix du dossier :\n{0}\n\nSaisissez plutôt le dossier dans la zone.",
-  "Settings.Capture.IncludeCursorUnavailable": "Indisponible sous Wayland : le bureau prend les captures sans le pointeur."
+  "Settings.Capture.IncludeCursorUnavailable": "Indisponible sous Wayland : le bureau prend les captures sans le pointeur.",
+  "Tray.OtherCaptures": "Autres captures",
+  "Tray.Video": "Vidéo",
+  "Tray.LastCapture": "Dernière capture",
+  "Tray.EditLast": "Modifier",
+  "Tray.CopyLast": "Copier",
+  "Tray.ShowLastInFolder": "Afficher dans le dossier",
+  "Tray.OpenClipboard": "Ouvrir l'image du presse-papiers",
+  "Settings.Hotkeys.EditLast": "Modifier la dernière capture",
+  "Settings.Hotkeys.CopyLast": "Copier la dernière capture",
+  "App.NoLastCapture": "Il n'y a encore aucune capture dans l'espace actif.",
+  "App.CopyLastFailed": "{0} n'a pas pu être copiée.",
+  "App.ClipboardNoImage": "Le presse-papiers ne contient pas d'image."
 }

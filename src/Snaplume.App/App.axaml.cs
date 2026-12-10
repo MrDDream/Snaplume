@@ -140,6 +140,7 @@ public partial class App : Application
         }
         var unavailableFolder = EnsureWorkspaceFolder();
         Captures = new CaptureService(this);
+        Captures.CaptureSaved += path => _lastCapture = path;
         Videos = new VideoService(this);
         Intervals = new Capturing.IntervalCapture(this);
         Conversions = new RecordingConverter(this);
@@ -607,6 +608,9 @@ public partial class App : Application
         Register("pin", "Tray.PinCapture", Settings.HotkeyPin, () => _ = Captures.PinCaptureAsync());
         // Starts a series with the values of the last one, or stops the one running.
         Register("interval", "Settings.Hotkeys.Interval", Settings.HotkeyInterval, () => _ = ToggleIntervalAsync(ask: false));
+        Register("edit-last", "Settings.Hotkeys.EditLast", Settings.HotkeyEditLast, EditLastCapture);
+        Register("copy-last", "Settings.Hotkeys.CopyLast", Settings.HotkeyCopyLast, () => _ = CopyLastCaptureAsync());
+        Register("open-clipboard", "Tray.OpenClipboard", Settings.HotkeyOpenClipboard, () => _ = OpenClipboardImageAsync());
         if (Platform.Has(PlatformFeatures.ScrollingCapture))
             Register("scrolling", "Settings.Hotkeys.Scrolling", Settings.HotkeyScrolling, () => _ = Captures.CaptureAsync(CaptureKind.Scrolling));
         Register("pause", "Settings.Hotkeys.PauseRecording", Settings.HotkeyPauseRecording, Videos.TogglePause);

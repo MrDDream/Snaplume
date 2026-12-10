@@ -1336,5 +1336,17 @@
   "Combine.TooLarge": "These images are too large to be combined: choose fewer or smaller ones.",
   "Settings.StartWithSessionFailed": "Couldn't change whether Snaplume starts with the session:\n{0}",
   "Settings.BrowseFailed": "Couldn't open the folder picker:\n{0}\n\nType the folder in the box instead.",
-  "Settings.Capture.IncludeCursorUnavailable": "Not available under Wayland: the desktop takes the screenshots without the pointer."
+  "Settings.Capture.IncludeCursorUnavailable": "Not available under Wayland: the desktop takes the screenshots without the pointer.",
+  "Tray.OtherCaptures": "Other captures",
+  "Tray.Video": "Video",
+  "Tray.LastCapture": "Last capture",
+  "Tray.EditLast": "Edit",
+  "Tray.CopyLast": "Copy",
+  "Tray.ShowLastInFolder": "Show in folder",
+  "Tray.OpenClipboard": "Open the clipboard image",
+  "Settings.Hotkeys.EditLast": "Edit the last capture",
+  "Settings.Hotkeys.CopyLast": "Copy the last capture",
+  "App.NoLastCapture": "There is no capture in the active workspace yet.",
+  "App.CopyLastFailed": "{0} couldn't be copied.",
+  "App.ClipboardNoImage": "The clipboard holds no image."
 }

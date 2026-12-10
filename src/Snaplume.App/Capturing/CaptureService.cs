@@ -712,6 +712,14 @@ public sealed class CaptureService
             Loc.T("Workspaces.Folder.Fallback", Workspaces.DisplayName(name), Workspaces.FolderOf(name)));
     }
 
+    /// <summary>An image from elsewhere (the clipboard) saved as a new capture of the active workspace, without watermark.</summary>
+    public async Task<string> SaveImageAsync(PixelBuffer image)
+    {
+        var path = await SaveToWorkspaceAsync(image, image, null);
+        CaptureSaved?.Invoke(path);
+        return path;
+    }
+
     /// <summary>
     /// Saves into the active workspace (created again if it was deleted meanwhile). The folder and the
     /// name are chosen now; encoding and writing run in the background (a scrolling capture can take

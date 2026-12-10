@@ -743,6 +743,24 @@
                                     <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.Interval}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                 </DockPanel>
                             </Border>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="EditLastHotkey" DockPanel.Dock="Right" />
+                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.EditLast}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="CopyLastHotkey" DockPanel.Dock="Right" />
+                                    <TextBlock Classes="row-title" Text="{l:T Settings.Hotkeys.CopyLast}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <local:HotkeyBox Name="OpenClipboardHotkey" DockPanel.Dock="Right" />
+                                    <TextBlock Classes="row-title" Text="{l:T Tray.OpenClipboard}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                </DockPanel>
+                            </Border>
                             <Border Name="ScrollingHotkeyRow" Classes="row">
                                 <DockPanel>
                                     <local:HotkeyBox Name="ScrollingHotkey" DockPanel.Dock="Right" />

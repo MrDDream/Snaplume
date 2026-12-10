@@ -1369,5 +1369,17 @@
   "Combine.TooLarge": "هذه الصور أكبر من أن تُدمج: اختر عددًا أقل أو صورًا أصغر.",
   "Settings.StartWithSessionFailed": "تعذر تغيير بدء Snaplume مع الجلسة:\n{0}",
   "Settings.BrowseFailed": "تعذر فتح منتقي المجلد:\n{0}\n\nاكتب المجلد في الحقل بدلًا من ذلك.",
-  "Settings.Capture.IncludeCursorUnavailable": "غير متاح في Wayland: يلتقط سطح المكتب الصور دون المؤشر."
+  "Settings.Capture.IncludeCursorUnavailable": "غير متاح في Wayland: يلتقط سطح المكتب الصور دون المؤشر.",
+  "Tray.OtherCaptures": "لقطات أخرى",
+  "Tray.Video": "فيديو",
+  "Tray.LastCapture": "آخر لقطة",
+  "Tray.EditLast": "تحرير",
+  "Tray.CopyLast": "نسخ",
+  "Tray.ShowLastInFolder": "إظهار في المجلد",
+  "Tray.OpenClipboard": "فتح صورة الحافظة",
+  "Settings.Hotkeys.EditLast": "تحرير آخر لقطة",
+  "Settings.Hotkeys.CopyLast": "نسخ آخر لقطة",
+  "App.NoLastCapture": "لا توجد أي لقطة في مساحة العمل النشطة بعد.",
+  "App.CopyLastFailed": "تعذر نسخ {0}.",
+  "App.ClipboardNoImage": "لا تحتوي الحافظة على صورة."
 }

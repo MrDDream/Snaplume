@@ -1336,5 +1336,17 @@
   "Combine.TooLarge": "Queste immagini sono troppo grandi per essere combinate: scegline meno o più piccole.",
   "Settings.StartWithSessionFailed": "Impossibile modificare l'avvio di Snaplume con la sessione:\n{0}",
   "Settings.BrowseFailed": "Impossibile aprire la scelta della cartella:\n{0}\n\nDigita invece la cartella nella casella.",
-  "Settings.Capture.IncludeCursorUnavailable": "Non disponibile con Wayland: il desktop esegue le catture senza il puntatore."
+  "Settings.Capture.IncludeCursorUnavailable": "Non disponibile con Wayland: il desktop esegue le catture senza il puntatore.",
+  "Tray.OtherCaptures": "Altre catture",
+  "Tray.Video": "Video",
+  "Tray.LastCapture": "Ultima cattura",
+  "Tray.EditLast": "Modifica",
+  "Tray.CopyLast": "Copia",
+  "Tray.ShowLastInFolder": "Mostra nella cartella",
+  "Tray.OpenClipboard": "Apri l'immagine degli appunti",
+  "Settings.Hotkeys.EditLast": "Modifica l'ultima cattura",
+  "Settings.Hotkeys.CopyLast": "Copia l'ultima cattura",
+  "App.NoLastCapture": "Non c'è ancora nessuna cattura nello spazio attivo.",
+  "App.CopyLastFailed": "Impossibile copiare {0}.",
+  "App.ClipboardNoImage": "Gli appunti non contengono un'immagine."
 }

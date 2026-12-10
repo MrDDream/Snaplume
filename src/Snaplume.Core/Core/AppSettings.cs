@@ -127,6 +127,12 @@ public sealed class AppSettings
     public string HotkeyPin { get; set; } = "";
     /// <summary>Starts or stops a series of captures at an interval (no key by default).</summary>
     public string HotkeyInterval { get; set; } = "";
+    /// <summary>Opens the last capture in the editor (no key by default).</summary>
+    public string HotkeyEditLast { get; set; } = "";
+    /// <summary>Copies the last capture (no key by default).</summary>
+    public string HotkeyCopyLast { get; set; } = "";
+    /// <summary>Opens the image of the clipboard in the editor, as a new capture (no key by default).</summary>
+    public string HotkeyOpenClipboard { get; set; } = "";
     /// <summary>Last values of the interval capture dialog: seconds between captures, number of captures.</summary>
     public int IntervalSeconds { get; set; } = 10;
     public int IntervalCount { get; set; } = 10;
@@ -347,6 +353,9 @@ public sealed class AppSettings
         HotkeyColorPicker ??= defaults.HotkeyColorPicker;
         HotkeyPin ??= defaults.HotkeyPin;
         HotkeyInterval ??= defaults.HotkeyInterval;
+        HotkeyEditLast ??= defaults.HotkeyEditLast;
+        HotkeyCopyLast ??= defaults.HotkeyCopyLast;
+        HotkeyOpenClipboard ??= defaults.HotkeyOpenClipboard;
         IntervalSeconds = Math.Clamp(IntervalSeconds, IntervalSeries.MinInterval, IntervalSeries.MaxInterval);
         IntervalCount = Math.Clamp(IntervalCount, IntervalSeries.MinCount, IntervalSeries.MaxCount);
         IntervalMode = IntervalModes.Id(IntervalModes.Parse(IntervalMode));

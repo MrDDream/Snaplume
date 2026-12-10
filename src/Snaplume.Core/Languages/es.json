@@ -1336,5 +1336,17 @@
   "Combine.TooLarge": "Estas imágenes son demasiado grandes para combinarlas: elija menos o más pequeñas.",
   "Settings.StartWithSessionFailed": "No se puede cambiar el inicio de Snaplume con la sesión:\n{0}",
   "Settings.BrowseFailed": "No se puede abrir el selector de carpetas:\n{0}\n\nEscriba la carpeta en el cuadro.",
-  "Settings.Capture.IncludeCursorUnavailable": "No disponible en Wayland: el escritorio toma las capturas sin el puntero."
+  "Settings.Capture.IncludeCursorUnavailable": "No disponible en Wayland: el escritorio toma las capturas sin el puntero.",
+  "Tray.OtherCaptures": "Otras capturas",
+  "Tray.Video": "Vídeo",
+  "Tray.LastCapture": "Última captura",
+  "Tray.EditLast": "Editar",
+  "Tray.CopyLast": "Copiar",
+  "Tray.ShowLastInFolder": "Mostrar en la carpeta",
+  "Tray.OpenClipboard": "Abrir la imagen del portapapeles",
+  "Settings.Hotkeys.EditLast": "Editar la última captura",
+  "Settings.Hotkeys.CopyLast": "Copiar la última captura",
+  "App.NoLastCapture": "Todavía no hay ninguna captura en el espacio activo.",
+  "App.CopyLastFailed": "No se pudo copiar {0}.",
+  "App.ClipboardNoImage": "El portapapeles no contiene ninguna imagen."
 }
