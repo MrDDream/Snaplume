@@ -609,10 +609,11 @@ public sealed class EditorDocument
     public Watermark? Watermark { get; set; }
 
     /// <summary>Base image with all annotations burnt in, the image effects around it and the watermark (Avalonia rendering).</summary>
-    public PixelBuffer Flatten()
+    /// <param name="watermark">False to leave the watermark out (the text read by OCR is the capture's only).</param>
+    public PixelBuffer Flatten(bool watermark = true)
     {
         var image = RenderImage(Annotations, Effects);
-        return Watermark is { } watermark ? WatermarkRenderer.Apply(image, watermark) : image;
+        return watermark && Watermark is { } mark ? WatermarkRenderer.Apply(image, mark) : image;
     }
 
     /// <summary>

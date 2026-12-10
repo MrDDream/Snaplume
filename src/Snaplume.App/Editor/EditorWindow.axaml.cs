@@ -282,10 +282,31 @@ public partial class EditorWindow : Window
         SaveButton.Click += (_, _) => _ = SaveAsync();
         ActionsBar.SizeChanged += (_, _) => UpdateCompactActions();
         CopyButton.Click += (_, _) => _ = CopyAsync();
-        // The drag starts at the press: a click alone only says how to use it.
+        // The file is written when the pointer comes over the handle (once per version of the image), the drag starts
+        // when the pointer moves with the button down: a click alone writes nothing more and only says how to use it.
+        DragOutButton.PointerEntered += (_, _) =>
+        {
+            if (!_busy && _textEditor == null) PrepareExportFile();
+        };
         DragOutButton.AddHandler(PointerPressedEvent, (_, e) =>
         {
-            if (e.GetCurrentPoint(DragOutButton).Properties.IsLeftButtonPressed) _ = DragOutAsync(e);
+            if (!e.GetCurrentPoint(DragOutButton).Properties.IsLeftButtonPressed || _busy || !EndPendingEdits()) return;
+            _dragPress = e;
+            _dragReleased = false;
+            _dragStart = e.GetPosition(DragOutButton);
+            PrepareExportFile();
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        DragOutButton.AddHandler(PointerMovedEvent, (_, e) =>
+        {
+            if (_dragPress is not { } press) return;
+            var delta = e.GetPosition(DragOutButton) - _dragStart;
+            if (Math.Abs(delta.X) < DragDistance && Math.Abs(delta.Y) < DragDistance) return;
+            _ = DragOutAsync(press);
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        DragOutButton.AddHandler(PointerReleasedEvent, (_, _) =>
+        {
+            _dragPress = null;
+            _dragReleased = true;
         }, RoutingStrategies.Tunnel, handledEventsToo: true);
         DragOutButton.Click += (_, _) => InfoText.Text = Loc.T("Editor.DragOutHint");
         ExportButton.Click += (_, _) => _ = ExportAsync();
@@ -1123,12 +1144,15 @@ public partial class EditorWindow : Window
         {
             changed = true;
             text.Text = value;
+            // The tail of a new bubble was placed under an empty line: under the text now.
+            text.FitTail(wasDefault: true, AnnotCanvas.ImageArea);
             _document.Annotations.Add(text);
             AnnotCanvas.Select(text);
         }
         else
         {
             text.Text = value;
+            text.FitTail(wasDefault: false, AnnotCanvas.ImageArea);
             // The color, size, font or background may have been changed while typing.
             changed = (text.Text, DrawingStyle.From(text)) != _textBefore;
         }
@@ -1761,6 +1785,41 @@ public partial class EditorWindow : Window
         ActionsBar.Classes.Set("compact", hideAll);
     }
 
+    /// <summary>Pixels the pointer moves, button down, before the image is dragged out.</summary>
+    private const double DragDistance = 4;
+    /// <summary>The press on the drag handle, until the pointer moves (drag) or is released (click).</summary>
+    private PointerPressedEventArgs? _dragPress;
+    private Point _dragStart;
+    /// <summary>The button was released since the press: a drag started from it would drop at once.</summary>
+    private bool _dragReleased;
+    /// <summary>The temporary file of the image for a version of the document: written once, dragged or copied as a file.</summary>
+    private (long Version, Task<string> File)? _exportFile;
+
+    /// <summary>The temporary file of the image as it is now: the one already written for this version, else a new one.</summary>
+    private Task<string> ExportFileAsync()
+    {
+        if (_exportFile is { } written && written.Version == _document.Version && !written.File.IsFaulted && !written.File.IsCanceled
+            && (!written.File.IsCompleted || File.Exists(written.File.Result)))
+            return written.File;
+        var file = WriteTempFileAsync();
+        _exportFile = (_document.Version, file);
+        return file;
+    }
+
+    /// <summary>Starts writing the file ahead of a drag; a failure is said when it is used.</summary>
+    private void PrepareExportFile()
+    {
+        try
+        {
+            _ = ExportFileAsync().ContinueWith(t => ErrorLog.Write("Préparation du glisser", t.Exception!.GetBaseException()),
+                TaskContinuationOptions.OnlyOnFaulted);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Préparation du glisser", ex);
+        }
+    }
+
     /// <summary>The image as it leaves the editor, written to a temporary file named like the capture (see <see cref="TempExports"/>).</summary>
     private async Task<string> WriteTempFileAsync()
     {
@@ -1774,10 +1833,22 @@ public partial class EditorWindow : Window
     /// <summary>Drags the image, annotations included, onto another application as a file.</summary>
     private async Task DragOutAsync(PointerPressedEventArgs press)
     {
-        if (_busy || !EndPendingEdits() || !TryBeginCommand()) return;
+        _dragPress = null;
+        if (_busy || !TryBeginCommand()) return;
         try
         {
-            var path = await WriteTempFileAsync();
+            var writing = ExportFileAsync();
+            if (!writing.IsCompleted)
+            {
+                InfoText.Text = Loc.T("Editor.DragOutPreparing");
+                await writing;
+                if (_dragReleased)
+                {
+                    InfoText.Text = Loc.T("Editor.DragOutReady");
+                    return;
+                }
+            }
+            var path = await writing;
             if (await StorageProvider.TryGetFileFromPathAsync(path) is not { } file) return;
             var data = new DataTransfer();
             data.Add(DataTransferItem.CreateFile(file));
@@ -1801,7 +1872,7 @@ public partial class EditorWindow : Window
         if (_busy || !EndPendingEdits() || !TryBeginCommand()) return;
         try
         {
-            var path = await WriteTempFileAsync();
+            var path = await ExportFileAsync();
             if (!await App.Instance.Platform.Clipboard.SetFilesAsync(new[] { path }))
             {
                 await Dialogs.ShowAsync(this, Loc.T("Editor.CopyError"), "Snaplume", DialogButtons.Ok, DialogIcon.Warning);
@@ -1943,7 +2014,7 @@ public partial class EditorWindow : Window
         if (_busy || !EndPendingEdits()) return;
         try
         {
-            App.Instance.ShowOcr(_document.Flatten());
+            App.Instance.ShowOcr(_document.Flatten(watermark: false));
         }
         catch (Exception ex)
         {
@@ -2121,7 +2192,7 @@ public partial class EditorWindow : Window
         {
             // Mostly not enough memory for a huge image; the document is left as it was.
             ErrorLog.Write("Réglages de l'image", ex);
-            await Dialogs.ShowAsync(this, Loc.T("Editor.ResizeError", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
+            await Dialogs.ShowAsync(this, Loc.T("Editor.ChangeError", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
         }
         finally
         {
@@ -2144,7 +2215,7 @@ public partial class EditorWindow : Window
         {
             // Mostly not enough memory for a huge image; the document is left as it was.
             ErrorLog.Write("Rotation de l'image", ex);
-            _ = Dialogs.ShowAsync(this, Loc.T("Editor.ResizeError", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
+            _ = Dialogs.ShowAsync(this, Loc.T("Editor.ChangeError", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
         }
         finally
         {

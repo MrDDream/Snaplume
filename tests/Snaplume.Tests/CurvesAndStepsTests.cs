@@ -1,7 +1,11 @@
 using System.Text.Json;
 using Avalonia;
+using Avalonia.Headless.XUnit;
+using Avalonia.Media;
+using Snaplume.Imaging;
 using Snaplume.Editor;
 using Xunit;
+using static Snaplume.Tests.TestImages;
 
 namespace Snaplume.Tests;
 
@@ -85,5 +89,26 @@ public class CurvesAndStepsTests
         Assert.False(StepNumbering.NeedsRenumber(annotations));
         Assert.False(StepNumbering.Renumber(annotations));
         Assert.False(StepNumbering.NeedsRenumber([arrow]));
+    }
+
+    [AvaloniaFact]
+    public void A_u_shaped_arrow_keeps_full_heads_when_its_ends_meet()
+    {
+        var u = new ArrowAnnotation { Start = new Point(100, 40), End = new Point(103, 40), Control = new Point(100, 300) };
+        Assert.True(u.PathLength > 100);
+        using var folder = new TempFolder();
+        var path = folder.File("u.png");
+        ImageIO.Save(Solid(300, 300, Colors.White), path);
+        var document = EditorDocument.Load(path);
+        document.Annotations.Add(new ArrowAnnotation
+        {
+            Start = new Point(100, 40), End = new Point(100, 40), Control = new Point(100, 280), Color = Colors.Red, Thickness = 4,
+        });
+        var image = document.Flatten();
+        // The shaft and a full head are drawn, although both ends are at the same point.
+        int red = 0;
+        for (int i = 0; i < image.Pixels.Length; i += 4)
+            if (image.Pixels[i + 2] > 200 && image.Pixels[i + 1] < 80 && image.Pixels[i] < 80) red++;
+        Assert.True(red > 500, $"{red} red pixels");
     }
 }

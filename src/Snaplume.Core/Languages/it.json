@@ -1329,5 +1329,8 @@
   "Tray.Interval": "Cattura a intervalli…",
   "Tray.StopInterval": "Ferma la cattura a intervalli ({0}/{1})",
   "Cli.Interval": "Cattura ogni N secondi (area, schermo o tutti gli schermi con --capture)",
-  "Cli.Count": "Numero di catture di --interval"
+  "Cli.Count": "Numero di catture di --interval",
+  "Editor.ChangeError": "Impossibile modificare l'immagine:\n{0}",
+  "Editor.DragOutPreparing": "Preparazione dell'immagine…",
+  "Editor.DragOutReady": "L'immagine è pronta: trascinala di nuovo."
 }

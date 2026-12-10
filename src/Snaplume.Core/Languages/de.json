@@ -1329,5 +1329,8 @@
   "Tray.Interval": "Intervallaufnahme…",
   "Tray.StopInterval": "Intervallaufnahme stoppen ({0}/{1})",
   "Cli.Interval": "Nimmt alle N Sekunden auf (Bereich, Bildschirm oder alle Bildschirme mit --capture)",
-  "Cli.Count": "Anzahl der Aufnahmen von --interval"
+  "Cli.Count": "Anzahl der Aufnahmen von --interval",
+  "Editor.ChangeError": "Das Bild kann nicht geändert werden:\n{0}",
+  "Editor.DragOutPreparing": "Bild wird vorbereitet…",
+  "Editor.DragOutReady": "Das Bild ist bereit: Ziehen Sie es erneut."
 }

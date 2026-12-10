@@ -69,4 +69,30 @@ public class SpeechBubbleTests
         var c = At(flat, 107, 100);
         Assert.True(c.R > 200 && c.G > 200 && c.B > 200, c.ToString());
     }
+
+    [AvaloniaFact]
+    public void A_new_bubble_keeps_its_tail_below_text_of_several_lines()
+    {
+        var text = new TextAnnotation { Position = new Point(20, 20), Text = "", FontSize = 24 };
+        (DrawingStyle.Default with { Bubble = true }).ApplyTo(text, new Rect(0, 0, 800, 600));
+        // Typed afterwards: four lines, far past the tail placed under an empty line.
+        text.Text = "one\ntwo\nthree\nfour";
+        Assert.True(text.GetBounds().Contains(text.Tail!.Value));
+        text.FitTail(wasDefault: true, new Rect(0, 0, 800, 600));
+        Assert.True(text.Tail!.Value.Y > text.GetBounds().Bottom);
+    }
+
+    [AvaloniaFact]
+    public void A_tail_covered_by_the_box_is_still_drawn_below_it()
+    {
+        var bubble = Bubble();
+        bubble.Tail = bubble.GetBounds().Center;
+        var handle = Assert.Single(bubble.GetHandles());
+        Assert.True(handle.Y > bubble.GetBounds().Bottom);
+        Assert.True(bubble.GetRenderBounds().Contains(handle));
+        // A tail moved by hand, outside the box, stays where it was put.
+        bubble.Tail = new Point(400, 300);
+        bubble.FitTail(wasDefault: false);
+        Assert.Equal(new Point(400, 300), bubble.Tail);
+    }
 }

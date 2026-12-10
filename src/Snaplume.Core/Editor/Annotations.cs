@@ -242,6 +242,24 @@ public class LineAnnotation : TwoPointAnnotation
         return new Point(u * u * Start.X + 2 * u * t * c.X + t * t * End.X, u * u * Start.Y + 2 * u * t * c.Y + t * t * End.Y);
     }
 
+    /// <summary>The length of the line as drawn: along the curve for a curved one.</summary>
+    public double PathLength
+    {
+        get
+        {
+            if (Control == null) return ((Vector)(End - Start)).Length;
+            double length = 0;
+            var previous = Start;
+            for (int i = 1; i <= CurveSteps; i++)
+            {
+                var point = PointAt(i / (double)CurveSteps);
+                length += ((Vector)(point - previous)).Length;
+                previous = point;
+            }
+            return length;
+        }
+    }
+
     /// <summary>The handle in the middle of the line, on the curve: dragging it bends the line.</summary>
     public Point Middle => PointAt(0.5);
 
@@ -331,10 +349,11 @@ public sealed class ArrowAnnotation : LineAnnotation
             base.Render(dc, baseImage);
             return;
         }
-        Vector chord = End - Start;
-        double length = chord.Length;
+        // Along the curve: a U-shaped arrow whose ends come close keeps its heads.
+        double length = PathLength;
         if (length < 1) return;
-        chord /= length;
+        Vector chord = End - Start;
+        chord = chord.Length >= 0.5 ? chord / chord.Length : Direction(End - (Control ?? Start), new Vector(1, 0));
         // A curve ends along its tangents (from the control point to each end), a straight arrow along its line.
         var atEnd = Direction(End - (Control ?? Start), chord);
         var atStart = Direction((Control ?? End) - Start, chord);
@@ -641,14 +660,29 @@ public sealed class TextAnnotation : Annotation
     }
 
     /// <summary>
-    /// The triangle of the tail: its base on the side of the box facing the tip, away from the rounded corners. Null
-    /// when the tip is inside the box.
+    /// Where the tail points as drawn: <see cref="Tail"/>, or below the box when the box has grown over it (more lines,
+    /// a larger font), so that a bubble never loses its tail.
     /// </summary>
-    private (Point A, Point B, Point Tip)? TailTriangle()
+    private Point? DrawnTip()
     {
         if (!HasTail || Tail is not { } tip) return null;
         var box = GetBounds();
-        if (box.Contains(tip)) return null;
+        return box.Contains(tip) ? new Point(Math.Clamp(tip.X, box.Left, box.Right), box.Bottom + Math.Max(10, FontSize * 0.75)) : tip;
+    }
+
+    /// <summary>The tail as placed after typing: a tail still where it was put by default, or now covered, goes below the text.</summary>
+    /// <param name="wasDefault">The tail had not been moved yet (a new bubble).</param>
+    public void FitTail(bool wasDefault, Rect? area = null)
+    {
+        if (Tail is not { } tip || !HasBackground) return;
+        if (wasDefault || GetBounds().Contains(tip)) Tail = DefaultTail(area);
+    }
+
+    /// <summary>The triangle of the tail: its base on the side of the box facing the tip, away from the rounded corners.</summary>
+    private (Point A, Point B, Point Tip)? TailTriangle()
+    {
+        if (DrawnTip() is not { } tip) return null;
+        var box = GetBounds();
         var center = box.Center;
         var d = tip - center;
         const double corner = 6, inside = 2;
@@ -670,7 +704,7 @@ public sealed class TextAnnotation : Annotation
         }
     }
 
-    public override IReadOnlyList<Point> GetHandles() => HasTail && Tail is { } tip ? new[] { tip } : Array.Empty<Point>();
+    public override IReadOnlyList<Point> GetHandles() => DrawnTip() is { } tip ? new[] { tip } : Array.Empty<Point>();
 
     public override void MoveHandle(int index, Point position)
     {
@@ -768,7 +802,7 @@ public sealed class TextAnnotation : Annotation
     public override Rect GetRenderBounds()
     {
         var bounds = Rects.Grow(GetBounds(), Math.Max(2, FontSize / 7) / 2 + FontSize * 0.3 + 4);
-        if (!HasTail || Tail is not { } tip) return bounds;
+        if (DrawnTip() is not { } tip) return bounds;
         double pen = Math.Max(1.5, Thickness / 2) + 2;
         return bounds.Union(new Rect(tip.X - pen, tip.Y - pen, 2 * pen, 2 * pen));
     }

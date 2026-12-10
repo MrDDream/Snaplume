@@ -107,6 +107,8 @@ public class WatermarkTests
         Assert.NotNull(document.Watermark);
         Assert.Equal(image.Pixels, document.BaseImage.Pixels.Pixels);
         Assert.Equal(output.Pixels, document.Flatten().Pixels);
+        // The text read by OCR is the capture's: without the mark.
+        Assert.Equal(image.Pixels, document.Flatten(watermark: false).Pixels);
         document.Annotations.Add(new RectangleAnnotation { Start = new(10, 10), End = new(60, 60), Color = Colors.Green });
         document.Save();
         document.Annotations.Clear();
