@@ -52,6 +52,44 @@ public sealed class AppSettings
 
     public bool OpenEditorAfterCapture { get; set; }
     public bool CopyToClipboardAfterCapture { get; set; } = true;
+
+    /// <summary>
+    /// A capture goes to the clipboard only: no file, unless the copy fails, the capture is edited or saved from its
+    /// notification, or it is taken from the command line or in a series.
+    /// </summary>
+    public bool ClipboardOnly { get; set; }
+
+    /// <summary>A watermark is drawn on new captures (see <see cref="CurrentWatermark"/>).</summary>
+    public bool WatermarkEnabled { get; set; }
+    public string WatermarkText { get; set; } = "";
+    /// <summary>A picture used instead of the text; empty for the text.</summary>
+    public string WatermarkImage { get; set; } = "";
+    /// <summary>"bottom-right", "bottom-left", "top-right", "top-left" or "center".</summary>
+    public string WatermarkPosition { get; set; } = "bottom-right";
+    /// <summary>Height, in percent of the shorter side of the capture.</summary>
+    public int WatermarkSize { get; set; } = 4;
+    /// <summary>In percent.</summary>
+    public int WatermarkOpacity { get; set; } = 60;
+    /// <summary>From the edges, in percent of the shorter side of the capture.</summary>
+    public int WatermarkMargin { get; set; } = 2;
+    public string WatermarkColor { get; set; } = "#FFFFFFFF";
+
+    /// <summary>The watermark for a new capture, or null when there is none (off, or nothing to draw).</summary>
+    public Imaging.Watermark? CurrentWatermark()
+    {
+        if (!WatermarkEnabled) return null;
+        var watermark = new Imaging.Watermark
+        {
+            Text = WatermarkText?.Trim() ?? "",
+            ImagePath = string.IsNullOrWhiteSpace(WatermarkImage) ? null : WatermarkImage.Trim(),
+            Position = Imaging.Watermark.PositionFromId(WatermarkPosition),
+            Size = WatermarkSize,
+            Opacity = WatermarkOpacity / 100.0,
+            Margin = WatermarkMargin,
+            Color = Editor.HexColor.TryParse(WatermarkColor, out var color) ? color : Avalonia.Media.Colors.White,
+        };
+        return watermark.IsValid() ? watermark : null;
+    }
     /// <summary>Shows the quick panel after a capture (stored under its former name).</summary>
     [JsonPropertyName("ShowWorkspaceAfterCapture")]
     public bool ShowPanelAfterCapture { get; set; } = true;
@@ -348,6 +386,15 @@ public sealed class AppSettings
         WebExportMegabytes = double.IsFinite(WebExportMegabytes)
             ? Math.Clamp(WebExportMegabytes, Player.SizeTargets.MinMegabytes, Player.SizeTargets.MaxMegabytes)
             : defaults.WebExportMegabytes;
+        WatermarkText = (WatermarkText ?? "").Trim() is var watermarkText && watermarkText.Length > 200 ? watermarkText[..200] : watermarkText;
+        WatermarkImage = WatermarkImage?.Trim() is { Length: > 0 } image && Path.IsPathFullyQualified(image) ? image : "";
+        WatermarkPosition = Imaging.Watermark.PositionId(Imaging.Watermark.PositionFromId(WatermarkPosition));
+        WatermarkSize = Math.Clamp(WatermarkSize, (int)Imaging.Watermark.MinSize, (int)Imaging.Watermark.MaxSize);
+        WatermarkOpacity = Math.Clamp(WatermarkOpacity, 10, 100);
+        WatermarkMargin = Math.Clamp(WatermarkMargin, 0, (int)Imaging.Watermark.MaxMargin);
+        WatermarkColor = Editor.HexColor.TryParse(WatermarkColor, out var watermarkColor)
+            ? Editor.HexColor.Format(watermarkColor)
+            : defaults.WatermarkColor;
         EditorCanvasBackground = Editor.HexColor.TryParse(EditorCanvasBackground, out var canvasBackground)
             ? Editor.HexColor.Format(canvasBackground)
             : defaults.EditorCanvasBackground;

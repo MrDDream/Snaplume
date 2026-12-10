@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Snaplume.Capturing;
+using Snaplume.Editor;
 using Snaplume.Imaging;
 using Snaplume.Platform;
 using PixelRect = Snaplume.Capturing.PixelRect;
@@ -57,17 +58,34 @@ public sealed class CaptureService
     /// <param name="settleMs">Pause letting a menu or window disappear before the screenshot.</param>
     /// <param name="quiet">Only save (and copy): no editor, no workspace, no notification.</param>
     /// <returns>Path of the saved file, or null if cancelled.</returns>
+    /// <returns>Path of the saved file, or null if cancelled (or copied to the clipboard only, see <see cref="AppSettings.ClipboardOnly"/>).</returns>
     public async Task<string?> CaptureAsync(CaptureKind mode, int delaySeconds = 0, Window? hide = null, int settleMs = 0, bool quiet = false) =>
         (await CaptureCoreAsync(mode, delaySeconds, hide, settleMs, quiet))?.Path;
 
-    /// <summary><see cref="CaptureAsync"/>, also giving the captured pixels (as taken, before a lossy format).</summary>
-    private async Task<(string Path, PixelBuffer Image)?> CaptureCoreAsync(CaptureKind mode, int delaySeconds, Window? hide, int settleMs, bool quiet)
+    /// <summary>
+    /// <see cref="CaptureAsync"/>, also giving the captured pixels (as taken, before a lossy format, watermark included).
+    /// The path is null for a capture copied to the clipboard only; a quiet capture always has a file.
+    /// </summary>
+    private async Task<(string? Path, PixelBuffer Image)?> CaptureCoreAsync(CaptureKind mode, int delaySeconds, Window? hide, int settleMs, bool quiet)
     {
         if (!Begin(hide, out var stop)) return null;
         try
         {
-            if (await CaptureAndSaveAsync(mode, delaySeconds, settleMs, stop) is not { } saved) return null;
-            var (path, image, nothingScrolled) = saved;
+            if (await CaptureAndSaveAsync(mode, delaySeconds, settleMs, clipboardOnly: Settings.ClipboardOnly && !quiet, stop) is not { } saved)
+                return null;
+            var (path, image, nothingScrolled, keep) = saved;
+            if (path == null)
+            {
+                try
+                {
+                    if (!stop.IsCancellationRequested) ShowClipboardResult(image, keep, nothingScrolled);
+                }
+                catch (Exception ex)
+                {
+                    ErrorLog.Write("Capture copiée, suite", ex);
+                }
+                return (null, image);
+            }
 
             // The file is saved: what follows may fail without losing it, and its path is returned.
             try
@@ -100,8 +118,13 @@ public sealed class CaptureService
 
     /// <summary>Countdown, area, screenshot (or scrolling capture), then the file written into the workspace.</summary>
     /// <returns>The saved file and its image; null if cancelled.</returns>
-    private async Task<(string Path, PixelBuffer Image, bool NothingScrolled)?> CaptureAndSaveAsync(CaptureKind mode, int delaySeconds, int settleMs,
-        CancellationToken stop)
+    /// <param name="clipboardOnly">Copied instead of saved; saved all the same, with a warning, when the copy fails.</param>
+    /// <returns>
+    /// The saved file (null when copied only) and the image as it leaves Snaplume (watermark included); <c>Keep</c>
+    /// saves it later (the capture as taken and its watermark), from the notification of a capture copied only.
+    /// </returns>
+    private async Task<(string? Path, PixelBuffer Image, bool NothingScrolled, Func<Task<string?>> Keep)?> CaptureAndSaveAsync(CaptureKind mode,
+        int delaySeconds, int settleMs, bool clipboardOnly, CancellationToken stop)
     {
         await _operation.SettleAsync(settleMs);
         if (delaySeconds > 0) await CountdownAsync(delaySeconds, stop);
@@ -148,8 +171,46 @@ public sealed class CaptureService
             image = result.Image;
             nothingScrolled = result.NothingScrolled;
         }
+        var watermark = Settings.CurrentWatermark();
+        var output = image;
+        if (watermark != null)
+        {
+            try
+            {
+                output = WatermarkRenderer.Apply(image, watermark);
+            }
+            catch (Exception ex)
+            {
+                // The capture is kept without it.
+                ErrorLog.Write("Filigrane", ex);
+                watermark = null;
+            }
+        }
+        string? saved = null;
+        async Task<string?> Keep()
+        {
+            try
+            {
+                saved ??= await SaveToWorkspaceAsync(image, output, watermark);
+                CaptureSaved?.Invoke(saved);
+                return saved;
+            }
+            catch (Exception ex)
+            {
+                ErrorLog.Write("Enregistrement de la capture copiée", ex);
+                _app.Tray?.ShowError(Loc.T("Capture.Failed"), ex.Message);
+                return null;
+            }
+        }
+        if (clipboardOnly)
+        {
+            if (await CopyOnlyAsync(Platform.Clipboard, output)) return (null, output, nothingScrolled, Keep);
+            // Never lost: saved, and said why.
+            _app.Tray?.ShowWarning(Loc.T("Capture.Saved"), Loc.T("Capture.ClipboardOnlyFailed"));
+        }
         // Even when Snaplume is quitting: what was captured is kept.
-        return (await SaveToWorkspaceAsync(image), image, nothingScrolled);
+        saved = await SaveToWorkspaceAsync(image, output, watermark);
+        return (saved, output, nothingScrolled, Keep);
     }
 
     /// <summary>Announces, copies and shows a capture once saved.</summary>
@@ -237,6 +298,57 @@ public sealed class CaptureService
     }
 
     /// <summary>
+    /// A capture copied to the clipboard only: the hidden window back or the quick panel, the editor (the capture then
+    /// saved) and the notification "Copied", whose buttons save, edit or pin it.
+    /// </summary>
+    private void ShowClipboardResult(PixelBuffer image, Func<Task<string?>> keep, bool nothingScrolled)
+    {
+        var panelShown = true;
+        if (_operation.HasHiddenWindow) _operation.RestoreWindow(activate: true);
+        else if (Settings.ShowPanelAfterCapture) _app.ShowQuickPanel();
+        else panelShown = false;
+
+        async Task Edit()
+        {
+            if (await keep() is { } path) _app.OpenEditor(path);
+        }
+        async Task Save()
+        {
+            if (await keep() is { } path)
+                _app.Tray?.ShowInfo(Loc.T("Capture.Saved"), Path.GetFileName(path), () => _app.OpenEditor(path));
+        }
+        if (Settings.OpenEditorAfterCapture) _ = Edit();
+
+        var title = Loc.T("Capture.Copied");
+        var text = nothingScrolled ? Loc.T("Scroll.NothingScrolledTitle") : Loc.T("Capture.CopiedOnly");
+        if (!nothingScrolled && !(Settings.CaptureNotification switch
+            { "always" => true, "never" => false, _ => !panelShown && !Settings.OpenEditorAfterCapture }))
+            return;
+        var others = new List<NotificationAction>
+        {
+            new(Loc.T("Notify.Save"), () => _ = Save()),
+            new(Loc.T("Notify.Pin"), () => Pin.PinWindow.OpenUnsaved(image, null, keep)),
+        };
+        _ = ShowActionsAsync(title, text, image, others, () => _ = Edit());
+    }
+
+    /// <summary>A notification with buttons where the system shows them, else the toast of Snaplume ("Edit" first).</summary>
+    private async Task ShowActionsAsync(string title, string text, PixelBuffer image, List<NotificationAction> others, Action open)
+    {
+        try
+        {
+            // The body of the system notification opens the editor: its buttons are the other actions.
+            if (_app.Tray != null && await _app.Tray.ShowActionsAsync(title, text, others, open)) return;
+            Ui.CaptureToast.Show(title, text, image, others.Prepend(new NotificationAction(Loc.T("Notify.Edit"), open)).ToList(), open);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Notification de la capture", ex);
+            _app.Tray?.ShowInfo(title, text, open);
+        }
+    }
+
+    /// <summary>
     /// "Capture saved" with buttons: edit, copy, pin, open the folder. A notification of the system where it shows
     /// buttons, else a small one of Snaplume in the corner of the screen.
     /// </summary>
@@ -249,18 +361,7 @@ public sealed class CaptureService
             new(Loc.T("Notify.Pin"), () => Pin.PinWindow.Open(path)),
             new(Loc.T("Notify.Folder"), () => FileOps.Reveal(path)),
         };
-        var title = Loc.T("Capture.Saved");
-        try
-        {
-            // The body of the system notification opens the editor: its buttons are the other actions.
-            if (_app.Tray != null && await _app.Tray.ShowActionsAsync(title, text, others, Open)) return;
-            Ui.CaptureToast.Show(title, text, image, others.Prepend(new NotificationAction(Loc.T("Notify.Edit"), Open)).ToList(), Open);
-        }
-        catch (Exception ex)
-        {
-            ErrorLog.Write("Notification de la capture", ex);
-            _app.Tray?.ShowInfo(title, text, Open);
-        }
+        await ShowActionsAsync(Loc.T("Capture.Saved"), text, image, others, Open);
     }
 
     /// <summary>Copies a capture again (from a notification): read from its file, it may have changed since.</summary>
@@ -275,6 +376,24 @@ public sealed class CaptureService
         {
             ErrorLog.Write("Copie depuis la notification", ex);
             _app.Tray?.ShowError(Loc.T("Pin.CopyFailed"), ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Copies a capture taken "clipboard only" (<see cref="AppSettings.ClipboardOnly"/>); false when it must be saved
+    /// instead: too big to copy, or the clipboard unavailable or failing.
+    /// </summary>
+    public static async Task<bool> CopyOnlyAsync(IImageClipboard clipboard, PixelBuffer image)
+    {
+        if (ClipboardCopy.IsTooLarge(image)) return false;
+        try
+        {
+            return await ClipboardCopy.CopyAsync(clipboard, image);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Copie de la capture (presse-papiers seul)", ex);
+            return false;
         }
     }
 
@@ -312,8 +431,8 @@ public sealed class CaptureService
     public async Task<Window?> PinCaptureAsync(Window? hide = null, int settleMs = 0)
     {
         // The pixels taken, not the file read back: a JPEG or lossy WebP would show its artifacts over the original.
-        if (await CaptureCoreAsync(CaptureKind.Region, 0, hide, settleMs, quiet: true) is not { } captured) return null;
-        return Pin.PinWindow.Open(captured.Path, captured.Image, _lastRegion);
+        if (await CaptureCoreAsync(CaptureKind.Region, 0, hide, settleMs, quiet: true) is not { Path: { } path } captured) return null;
+        return Pin.PinWindow.Open(path, captured.Image, _lastRegion);
     }
 
     /// <summary>
@@ -524,7 +643,8 @@ public sealed class CaptureService
     /// name are chosen now; encoding and writing run in the background (a scrolling capture can take
     /// seconds to encode).
     /// </summary>
-    private Task<string> SaveToWorkspaceAsync(PixelBuffer image)
+    /// <param name="output">The capture with its watermark: the file written (see <see cref="EditorDocument.SaveCapture"/>).</param>
+    private Task<string> SaveToWorkspaceAsync(PixelBuffer image, PixelBuffer output, Watermark? watermark)
     {
         var folder = Workspaces.ActiveFolder;
         var extension = Settings.ImageExtension;
@@ -538,7 +658,7 @@ public sealed class CaptureService
             // Named in the background: {counter} reads the folder.
             var baseName = FileNameTemplate.Format(template, now, workspace, folder);
             var path = FileOps.UniquePath(folder, baseName, extension);
-            ImageIO.Save(image, path, quality, webpQuality);
+            EditorDocument.SaveCapture(path, image, output, watermark, quality, webpQuality);
             return path;
         });
     }

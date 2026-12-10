@@ -24,6 +24,11 @@ public sealed class SidecarData
     public long BaseFileLength { get; set; }
     /// <summary>Effects of the whole image (version 2); absent in older files. Checked with <see cref="ImageEffects.IsValid"/>.</summary>
     public ImageEffects? Effects { get; set; }
+    /// <summary>
+    /// Watermark of the saved image, drawn again at each save (the base image is kept without it); absent in older files
+    /// and when there is none. Older versions skip it, and save the image without it.
+    /// </summary>
+    public Watermark? Watermark { get; set; }
     /// <summary>Read as-is from the file: null items are possible, see <see cref="Annotation.IsValid"/>.</summary>
     public List<Annotation?>? Annotations { get; set; } = new();
 }

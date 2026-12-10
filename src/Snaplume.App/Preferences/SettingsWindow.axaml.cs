@@ -84,6 +84,11 @@ public partial class SettingsWindow : Window
         EditorCheck.IsChecked = settings.OpenEditorAfterCapture;
         ClipboardCheck.IsChecked = settings.CopyToClipboardAfterCapture;
         WorkspaceCheck.IsChecked = settings.ShowPanelAfterCapture;
+        ClipboardOnlyCheck.IsChecked = settings.ClipboardOnly;
+        // A capture copied only is always copied.
+        ClipboardCheck.IsEnabled = !settings.ClipboardOnly;
+        ClipboardOnlyCheck.IsCheckedChanged += (_, _) => ClipboardCheck.IsEnabled = ClipboardOnlyCheck.IsChecked != true;
+        LoadWatermark(settings);
         StartupCheck.IsChecked = settings.StartWithSession;
         CursorCheck.IsChecked = settings.IncludeCursor;
         var delays = AppSettings.DelayChoices.Select(d => new ChoiceItem(d, Loc.Plural(d, "Common.Second", "Common.Seconds"))).ToList();
@@ -591,6 +596,15 @@ public partial class SettingsWindow : Window
         Take(s => s.OpenEditorAfterCapture, (s, v) => s.OpenEditorAfterCapture = v);
         Take(s => s.CopyToClipboardAfterCapture, (s, v) => s.CopyToClipboardAfterCapture = v);
         Take(s => s.ShowPanelAfterCapture, (s, v) => s.ShowPanelAfterCapture = v);
+        Take(s => s.ClipboardOnly, (s, v) => s.ClipboardOnly = v);
+        Take(s => s.WatermarkEnabled, (s, v) => s.WatermarkEnabled = v);
+        Take(s => s.WatermarkText, (s, v) => s.WatermarkText = v);
+        Take(s => s.WatermarkImage, (s, v) => s.WatermarkImage = v);
+        Take(s => s.WatermarkPosition, (s, v) => s.WatermarkPosition = v);
+        Take(s => s.WatermarkSize, (s, v) => s.WatermarkSize = v);
+        Take(s => s.WatermarkOpacity, (s, v) => s.WatermarkOpacity = v);
+        Take(s => s.WatermarkMargin, (s, v) => s.WatermarkMargin = v);
+        Take(s => s.WatermarkColor, (s, v) => s.WatermarkColor = v);
         Take(s => s.StartWithSession, (s, v) => s.StartWithSession = v);
         Take(s => s.IncludeCursor, (s, v) => s.IncludeCursor = v);
         Take(s => s.DelaySeconds, (s, v) => s.DelaySeconds = v);
@@ -736,6 +750,8 @@ public partial class SettingsWindow : Window
         Result.OpenEditorAfterCapture = EditorCheck.IsChecked == true;
         Result.CopyToClipboardAfterCapture = ClipboardCheck.IsChecked == true;
         Result.ShowPanelAfterCapture = WorkspaceCheck.IsChecked == true;
+        Result.ClipboardOnly = ClipboardOnlyCheck.IsChecked == true;
+        SaveWatermark(Result);
         Result.StartWithSession = StartupCheck.IsChecked == true;
         Result.IncludeCursor = CursorCheck.IsChecked == true;
         Result.DelaySeconds = (DelayBox.SelectedItem as ChoiceItem)?.Value as int? ?? 3;

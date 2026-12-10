@@ -262,6 +262,15 @@
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <ToggleSwitch Name="ClipboardOnlyCheck" DockPanel.Dock="Right" />
+                                    <StackPanel>
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.General.ClipboardOnly}" />
+                                        <TextBlock Classes="row-description" Text="{l:T Settings.General.ClipboardOnlyDescription}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
                             <Border Classes="row last">
                                 <DockPanel>
                                     <ToggleSwitch Name="WorkspaceCheck" DockPanel.Dock="Right" />
@@ -270,6 +279,66 @@
                                         <TextBlock Classes="row-description" Text="{l:T Settings.General.ShowPanelDescription}" />
                                     </StackPanel>
                                 </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Classes="card-header" Text="{l:T Settings.Watermark.Header}" />
+                    <Border Classes="card">
+                        <StackPanel>
+                            <Border Classes="row">
+                                <DockPanel>
+                                    <ToggleSwitch Name="WatermarkCheck" DockPanel.Dock="Right" />
+                                    <StackPanel>
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Watermark.Title}" />
+                                        <TextBlock Classes="row-description" Text="{l:T Settings.Watermark.Description}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row last">
+                                <Grid Name="WatermarkOptions" ColumnDefinitions="*,16,200">
+                                    <StackPanel Spacing="8">
+                                        <WrapPanel>
+                                            <RadioButton Name="WatermarkTextMode" GroupName="WatermarkKind" Content="{l:T Settings.Watermark.Text}" Margin="0,0,16,0" />
+                                            <RadioButton Name="WatermarkImageMode" GroupName="WatermarkKind" Content="{l:T Settings.Watermark.Image}" />
+                                        </WrapPanel>
+                                        <TextBox Name="WatermarkTextBox" MaxLength="200" Watermark="{l:T Settings.Watermark.TextHint}"
+                                                 AutomationProperties.Name="{l:T Settings.Watermark.Text}" />
+                                        <DockPanel Name="WatermarkImagePanel">
+                                            <Button Name="WatermarkBrowseButton" DockPanel.Dock="Right" Classes="flat outlined" Margin="6,0,0,0"
+                                                    Content="{l:T Settings.Watermark.Browse}" />
+                                            <TextBlock Name="WatermarkImageText" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource MutedTextBrush}" />
+                                        </DockPanel>
+                                        <Grid ColumnDefinitions="Auto,*,48" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                                            <TextBlock Classes="row-description" Text="{l:T Settings.Watermark.Position}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                            <ComboBox Name="WatermarkPositionBox" Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" Margin="0,2"
+                                                      AutomationProperties.Name="{l:T Settings.Watermark.Position}"
+                                                      DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}" />
+                                            <TextBlock Grid.Row="1" Classes="row-description" Text="{l:T Settings.Watermark.Color}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                            <ComboBox Name="WatermarkColorBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" Margin="0,2"
+                                                      AutomationProperties.Name="{l:T Settings.Watermark.Color}"
+                                                      DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}" />
+                                            <TextBlock Grid.Row="2" Classes="row-description" Text="{l:T Settings.Watermark.Size}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                            <Slider Name="WatermarkSizeSlider" Grid.Row="2" Grid.Column="1" Minimum="1" Maximum="30" IsSnapToTickEnabled="True" TickFrequency="1"
+                                                    AutomationProperties.Name="{l:T Settings.Watermark.Size}" />
+                                            <TextBlock Name="WatermarkSizeText" Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" />
+                                            <TextBlock Grid.Row="3" Classes="row-description" Text="{l:T Settings.Watermark.Opacity}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                            <Slider Name="WatermarkOpacitySlider" Grid.Row="3" Grid.Column="1" Minimum="10" Maximum="100" IsSnapToTickEnabled="True" TickFrequency="5"
+                                                    AutomationProperties.Name="{l:T Settings.Watermark.Opacity}" />
+                                            <TextBlock Name="WatermarkOpacityText" Grid.Row="3" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" />
+                                            <TextBlock Grid.Row="4" Classes="row-description" Text="{l:T Settings.Watermark.Margin}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                            <Slider Name="WatermarkMarginSlider" Grid.Row="4" Grid.Column="1" Minimum="0" Maximum="20" IsSnapToTickEnabled="True" TickFrequency="1"
+                                                    AutomationProperties.Name="{l:T Settings.Watermark.Margin}" />
+                                            <TextBlock Name="WatermarkMarginText" Grid.Row="4" Grid.Column="2" VerticalAlignment="Center" TextAlignment="Right" />
+                                        </Grid>
+                                    </StackPanel>
+                                    <!-- How it looks on a capture -->
+                                    <Border Grid.Column="2" VerticalAlignment="Top" CornerRadius="4" ClipToBounds="True"
+                                            BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+                                        <Image Name="WatermarkPreview" Stretch="Uniform" AutomationProperties.Name="{l:T Settings.Watermark.Preview}" />
+                                    </Border>
+                                </Grid>
                             </Border>
                         </StackPanel>
                     </Border>
