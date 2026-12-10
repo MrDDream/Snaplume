@@ -36,13 +36,16 @@ English | [Français](README.fr.md)
 - **Magnifier** with pixel coordinates and the color under the cursor (`#RRGGBB`); arrow keys move the crosshair pixel by pixel for an exact selection.
 - **Full screen, all screens, active window**, and **repeat last region** in one keystroke.
 - **Timer** (1 to 15 s from the menus, plus the delay of the timer hotkey, set in Settings) to catch context menus and tooltips.
-- **Ratio and fixed size**: while selecting, <kbd>R</kbd> switches between free, 16:9, 4:3 and 1:1; <kbd>S</kbd> then a size such as `800x600` gives a frame of that size that follows the mouse. The last choice is remembered.
+- **Ratio and fixed size**: while selecting, <kbd>R</kbd> switches between free, 16:9, 4:3, 1:1 and **your own ratios** (Settings › Capture); <kbd>S</kbd> then a size such as `800x600` gives a frame of that size that follows the mouse. The last choice is remembered.
+- **Interval captures**: one capture every N seconds, M times (a region is chosen once), from the tray, a hotkey or `--interval N --count M`.
+- **Clipboard only** (option): captures are copied, not saved; the notification still offers to save, pin or edit them.
 - **Scrolling capture**: Snaplume scrolls the window for you and stitches a single tall image.
 - **Text capture (OCR)**: select an area and its text goes to the clipboard, using the offline OCR engine of Windows (Tesseract on Linux).
 - **QR code and barcode reading**, offline, from the screen or from any capture.
 - **Screen color picker**: click a pixel to copy its color as HEX, RGB or HSL.
 - **Pin to screen**: a capture stays above every window, without a frame. Drag it to move it, scroll to zoom (10 to 400 %), <kbd>Ctrl</kbd>+scroll to change its opacity, double-click to edit it.
 - **Notification after a capture** with buttons to copy, pin or open the folder (on Linux when the notification server supports buttons, elsewhere a small Snaplume pop-up): when nothing else shows the capture, always or never.
+- **Optional capture sound**, and a **shorter tray menu** with "More captures", "Video" and "Last capture" submenus and "Open clipboard image".
 - **Win+Shift+S for Snaplume** (option): the Windows shortcut opens Snaplume's region capture instead of the Snipping Tool.
 - Multi-monitor and high-DPI aware (Per-Monitor v2): captures are pixel-exact on every screen.
 
@@ -50,26 +53,33 @@ English | [Français](README.fr.md)
 
 - **Shapes**: arrows (single head, double head or no head), lines, rectangles, ellipses, freehand pen. <kbd>Shift</kbd> snaps to 45°, squares and circles.
 - **Text** in any installed font, bold or italic, aligned to the start, center or end (right-to-left text too), with a readability halo, an outline of the color you choose or a solid background.
-- **Step numbers**: each click adds the next number or letter, in five styles (circle, circle with leader, bubble, pin, dark).
-- **54 vector stamps**: symbols (approved, rejected, warning, bug…), text stamps (APPROVED, CONFIDENTIAL, DRAFT…) and mouse cursors.
+- **Curved arrows and lines**: a middle handle bends them; double-click or "Straighten" makes them straight again.
+- **Speech bubbles**: a text option with a tail you can move.
+- **Step numbers**: each click adds the next number or letter, in five styles (circle, circle with leader, bubble, pin, dark); deleting a step renumbers the next ones.
+- **54 vector stamps**: symbols (approved, rejected, warning, bug…), text stamps (APPROVED, CONFIDENTIAL, DRAFT…) and mouse cursors, plus **My stamps**, your own PNG, JPEG or WebP pictures (kept in the document, so it opens anywhere).
 - **Highlighter, spotlight, magnifier** to guide the eye, and **pixelate, blur or a solid box** to hide what must stay private; the hidden area is burnt into the saved image.
 - **Find sensitive data**: one click reads the image and hides e-mail addresses, card numbers, IBANs and phone numbers (one <kbd>Ctrl</kbd>+<kbd>Z</kbd> removes them all). Dates, amounts and order numbers are left alone; it is a suggestion, so check the result.
 - **Opacity** of shapes, arrows, lines, drawings, text, highlights and steps, from 10 to 100 %, and a color dialog with the **last 10 colors** and an **eyedropper** to pick a color from the image.
 - **Insert images, like in Paint**: paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>), open a file, drag and drop, or take a new capture of an area, then move and resize it before it is placed. Drop it beside the capture and the capture grows to hold both.
-- **Crop, resize** (pixels or percent), **rotate and flip** (the whole capture, annotations included), **borders** in one click (black outline, white frame, shadow, rounded corners, torn edges, with a preview of your capture) and finer **effects**. Rounded corners, torn edges and shadows stay **transparent** in PNG and WebP.
-- **Presets per tool**: one click on a tool offers its saved styles; add your own.
+- **Crop** with a ratio (free, original, 16:9, 4:3, 1:1, 9:16 and your own), **trim edges** (plain margins removed in one step), **resize** (pixels or percent), **rotate and flip** (the whole capture, annotations included), **borders** in one click (black outline, white frame, shadow, rounded corners, torn edges, with a preview of your capture) and finer **effects**. Rounded corners, torn edges and shadows stay **transparent** in PNG and WebP.
+- **Showcase backdrop** (margin, solid color or gradient, ratio) and **image adjustments** (brightness, contrast, black and white, invert) on the whole image or an area.
+- **Watermark** (Settings › General): text or image, position, size and opacity, added to saved, copied, exported, printed and dragged images.
+- **Presets per tool**: one click on a tool offers its saved styles; add your own. **Copy the style** of an annotation and paste it on others (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> / <kbd>V</kbd>).
+- **Multiple selection**: drag a frame, <kbd>Shift</kbd>+click or <kbd>Ctrl</kbd>+<kbd>A</kbd>, then move, delete, cut, copy, restyle or reorder them together. **Alignment guides** snap edges and centers to the other annotations and to the image (hold <kbd>Alt</kbd> to turn them off), and the right-click menu can **align** and **distribute** them.
 - Undo / redo (up to 100 steps), and annotations that **stay editable** after saving: duplicate, copy and paste them, bring them to the front or send them to the back (right-click menu or keyboard).
-- Export to **PNG, JPEG, WebP, BMP or GIF**, **print**, **send by e-mail** through your local mail client, or **pin** the image on the screen.
+- Export to **PNG, JPEG, WebP, BMP or GIF**, **print**, **send by e-mail** through your local mail client, **pin** the image on the screen, **drag it** into another application from its handle, or **copy it as a file**.
+- **Copy as** a path, a Markdown link, an HTML tag or a data URI, and **Open with** the image editors you choose (Settings › General); Snaplume offers to reload the image when they save it.
 - Photos from phones and cameras are shown **upright** (EXIF orientation), here and everywhere else in Snaplume.
 
 ### Video
 
 - **Recording** of a region (or the area of a window) or a full screen. Before recording, a bar lets you choose the **microphone**, the **system sound**, the **webcam** (device, corner, size), **zoom on clicks** (the video zooms in briefly where you click) and the **size of the area** (1280 × 720, 1920 × 1080…) with a frame you can move; then a 3-second countdown, pause and resume, and a **microphone meter** while recording.
 - **Click highlighting**, a **webcam overlay**, and the **mouse pointer** shown or hidden (Settings › Video); the floating bars and the red frame are kept out of the video.
+- **Keys on screen**: the shortcuts you press (or every key) appear as keycaps at the bottom of the video. Shortcuts only by default, so typed passwords never show. Windows and X11.
 - **Format and compression of recordings** (Settings › Video): MP4 H.264, or H.265 recorded directly when the PC has an encoder; AV1 and WebM are converted right after the recording; a quality preset or a **maximum file size** (Discord 10 MB, e-mail 20 MB, your own size).
 - **Built-in player** inspired by mpv: minimal black window, on-screen messages, keyboard-driven.
-- **Trim** (in / out points) and export the extract to MP4, turn a video or an extract into an animated **GIF** (frame rate, size, speed, loop), or save the current **frame** as a screenshot.
-- **Export / compress** (<kbd>C</kbd> in the player): MP4 H.264, H.265, AV1, WebM or animated WebP, under a maximum size: Snaplume lowers the resolution and frame rate rather than blurring the picture, and tells you in advance when a video is too long for that size.
+- **Trim** (in / out points) and export the extract to MP4, **cut passages** out (<kbd>X</kbd>), turn a video or an extract into an animated **GIF** (frame rate, size, speed, loop), or save the current **frame** as a screenshot.
+- **Export / compress** (<kbd>C</kbd> in the player): MP4 H.264, H.265, AV1, WebM or animated WebP, under a maximum size, without the cut passages, **without sound** or at another **speed** (0.5× to 2×): Snaplume lowers the resolution and frame rate rather than blurring the picture, and tells you in advance when a video is too long for that size.
 - **Optional ffmpeg module** for the web formats: downloaded on demand from Settings › Video (about 81 MB, LGPL build), checked against a SHA-256 written in Snaplume before it is installed; an ffmpeg already in the PATH is used as is. On Linux, the system's ffmpeg is used.
 
 ### Organize and share
@@ -77,16 +87,20 @@ English | [Français](README.fr.md)
 - **"My screenshots" panel** docked against the taskbar in the corner of the screen, with the **workspaces in a side panel**, and a full **workspace window**.
 - **Workspaces** are folders: sub-folders of the captures folder by default, or **any folder you choose** (another drive, a project folder, a network share). Create, rename, change the folder, remove, and move captures between them by drag and drop; removing a workspace with its own folder never deletes your files.
 - Drag captures straight into mail, chat or documents; drop images in to import them.
-- **Document generator**: turn a selection of captures into a **PDF, Word (DOCX) or HTML** document, in the order you choose.
+- **Document generator**: turn a selection of captures into a **PDF, Word (DOCX), HTML or Markdown** document, in the order you choose.
+- **Combine** 2 to 30 captures side by side or stacked, and **Convert** a selection to another format or a smaller size (new files, never overwritten).
 - **Print** a selection (one capture per page, each page in the orientation of its image) or **e-mail** it through your mail client.
-- **Search, filter and sort** the gallery: search by name, show all captures, images, videos or **favorites** (<kbd>Ctrl</kbd>+<kbd>D</kbd> adds a star), sort by date, name or size, and choose small, medium or large thumbnails.
-- **File names from a template** (Settings › General): `{date}`, `{time}`, `{year}`, `{month}`, `{day}`, `{counter}`, `{workspace}`; PNG, JPEG or WebP, configurable folder (default: `Pictures\Snaplume`).
+- **Search, filter and sort** the gallery: search by name, by **tags and notes**, and by the **text inside the images** (when OCR is available); show all captures, images, videos, **favorites** (<kbd>F</kbd> adds a star) or one tag; sort by date, name or size, and choose small, medium or large thumbnails.
+- **Tags and a note** on each capture (<kbd>T</kbd>), shown on the thumbnail.
+- **Clean-up** (option, Settings › General): captures older than 7, 30, 90 or 365 days go to the trash, only those Snaplume made and never favorites.
+- **File names from a template** (Settings › General): `{date}`, `{time}`, `{year}`, `{month}`, `{day}`, `{counter}`, `{workspace}`, `{window}`, `{app}`, `{width}`, `{height}`; PNG, JPEG or WebP, configurable folder (default: `Pictures\Snaplume`).
 - **Updates**: Snaplume can check for a new version, then download and install it (installer, MSI, portable copy, .deb or .rpm), the file being checked before use.
 
 ### Languages and themes
 
 - **6 languages**: English, French, German, Spanish, Italian and Arabic (with a right-to-left interface).
-- **Light, dark or automatic** theme, following the system even while the app is running.
+- **Light, dark or automatic** theme, following the system even while the app is running, and the Windows or desktop **high contrast** colors.
+- **Accessible**: every control has a name for screen readers; in the editor, <kbd>F6</kbd> moves between the toolbar and the image and <kbd>Tab</kbd> selects the next annotation.
 - **Portable mode**, **installer** (start with Windows checked by default), **Linux packages**, tray icon (capture the active window, pause a recording, timer), configurable global hotkeys, keyboard navigation, and a scriptable **command line**.
 - **Backup of the settings**: export, import or reset them in Settings › General (an imported file is checked and only applied when you save; a reset keeps your capture folder and workspaces).
 
@@ -158,14 +172,14 @@ All are self-contained: **no .NET installation needed**. Each release also ships
 | Region with timer | <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Print Screen</kbd> |
 | Start / stop video recording | <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Print Screen</kbd> |
 | Capture text (OCR) | none by default, set it in Settings |
-| QR code, scrolling capture, color picker, capture and pin, pause / resume recording, My screenshots panel | none by default, set them in Settings |
+| QR code, scrolling capture, color picker, capture and pin, interval captures, edit or copy the last capture, open the clipboard image, pause / resume recording, My screenshots panel | none by default, set them in Settings (Settings › Hotkeys groups them in cards, with a Clear button and **Restore the default shortcuts**) |
 
 > [!TIP]
 > A hotkey can belong to only one application. If another tool (Windows Snipping Tool, OneDrive, Dropbox…) already uses <kbd>Print Screen</kbd>, Snaplume tells you. On Windows 11, also turn off *Settings › Accessibility › Keyboard › Use the Print screen key to open screen capture*. To use <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> for Snaplume, turn on the option in Settings › Hotkeys.
 
 ### While selecting a region
 
-<kbd>Drag</kbd> free region · <kbd>Click</kbd> or <kbd>Enter</kbd> hovered window or element · <kbd>Wheel</kbd> parent / child element · <kbd>F</kbd> full screen · <kbd>A</kbd> all screens · <kbd>R</kbd> ratio (free, 16:9, 4:3, 1:1) · <kbd>S</kbd> fixed size (type `800x600`, then <kbd>Enter</kbd>) · <kbd>Arrows</kbd> move the crosshair by 1 px (<kbd>Shift</kbd> 10 px) · <kbd>Esc</kbd> or right click cancel
+<kbd>Drag</kbd> free region · <kbd>Click</kbd> or <kbd>Enter</kbd> hovered window or element · <kbd>Wheel</kbd> parent / child element · <kbd>F</kbd> full screen · <kbd>A</kbd> all screens · <kbd>R</kbd> ratio (free, 16:9, 4:3, 1:1, your own) · <kbd>S</kbd> fixed size (type `800x600`, then <kbd>Enter</kbd>) · <kbd>Arrows</kbd> move the crosshair by 1 px (<kbd>Shift</kbd> 10 px) · <kbd>Esc</kbd> or right click cancel
 
 ### Editor
 
@@ -177,13 +191,13 @@ All are self-contained: **no .NET installation needed**. Each release also ships
 | Rectangle | <kbd>R</kbd> | Pen | <kbd>P</kbd> | Crop | <kbd>C</kbd> |
 | Ellipse | <kbd>E</kbd> | Highlighter | <kbd>H</kbd> | | |
 
-<kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> export · <kbd>Ctrl</kbd>+<kbd>C</kbd> copy (the selected annotation, or the image) · <kbd>Ctrl</kbd>+<kbd>V</kbd> paste · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate the annotation · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd> bring to front / send to back · <kbd>Ctrl</kbd>+<kbd>P</kbd> print · <kbd>Ctrl</kbd>+<kbd>R</kbd> resize · <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> (or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>) undo / redo · <kbd>Ctrl</kbd>+<kbd>Wheel</kbd>, <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> zoom · <kbd>Ctrl</kbd>+<kbd>0</kbd> 100 % · <kbd>Arrows</kbd> move the selected annotation by 1 px (<kbd>Shift</kbd> 10 px) · <kbd>Del</kbd> delete
+<kbd>Ctrl</kbd>+<kbd>S</kbd> save · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> export · <kbd>Ctrl</kbd>+<kbd>C</kbd> copy (the selected annotations, or the image) · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> copy as a file · <kbd>Ctrl</kbd>+<kbd>X</kbd> cut · <kbd>Ctrl</kbd>+<kbd>V</kbd> paste · <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicate · <kbd>Ctrl</kbd>+<kbd>A</kbd> select all · <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> / <kbd>V</kbd> copy / paste the style · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> trim edges · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd> bring to front / send to back · <kbd>Ctrl</kbd>+<kbd>P</kbd> print · <kbd>Ctrl</kbd>+<kbd>R</kbd> resize · <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> (or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>) undo / redo · <kbd>Ctrl</kbd>+<kbd>Wheel</kbd>, <kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>Ctrl</kbd>+<kbd>-</kbd> zoom · <kbd>Ctrl</kbd>+<kbd>0</kbd> 100 % · <kbd>Arrows</kbd> move the selection by 1 px (<kbd>Shift</kbd> 10 px) · <kbd>Del</kbd> delete · <kbd>Esc</kbd> cancel the text being typed (<kbd>Ctrl</kbd>+<kbd>Enter</kbd> confirms it) · <kbd>F6</kbd> toolbar / image · <kbd>Tab</kbd> next annotation
 
 ### Video player
 
 <kbd>Space</kbd> or <kbd>P</kbd> play / pause · <kbd>←</kbd> <kbd>→</kbd> ±5 s (<kbd>Shift</kbd> ±1 s) · <kbd>↑</kbd> <kbd>↓</kbd> ±1 min · <kbd>Home</kbd> back to the start · <kbd>,</kbd> <kbd>.</kbd> previous / next frame · <kbd>[</kbd> <kbd>]</kbd> speed (<kbd>Shift</kbd> halve / double) · <kbd>Backspace</kbd> normal speed · <kbd>9</kbd> <kbd>0</kbd> volume · <kbd>M</kbd> mute · <kbd>L</kbd> loop · <kbd>F</kbd> or <kbd>Enter</kbd> full screen · <kbd>Esc</kbd> leave full screen, cancel an export, or close
 
-<kbd>I</kbd> / <kbd>O</kbd> start / end of the extract (<kbd>Shift</kbd>+<kbd>I</kbd> / <kbd>Shift</kbd>+<kbd>O</kbd> clear) · <kbd>E</kbd> export the extract (MP4) · <kbd>C</kbd> export / compress (H.264, H.265, AV1, WebM, WebP, maximum size) · <kbd>G</kbd> make a GIF · <kbd>S</kbd> save the frame · <kbd>Ctrl</kbd>+<kbd>O</kbd> open in the default player · <kbd>F1</kbd> help · <kbd>Q</kbd> close
+<kbd>I</kbd> / <kbd>O</kbd> start / end of the extract (<kbd>Shift</kbd>+<kbd>I</kbd> / <kbd>Shift</kbd>+<kbd>O</kbd> clear) · <kbd>X</kbd> cut the passage between them (<kbd>Shift</kbd>+<kbd>X</kbd> restore) · <kbd>E</kbd> export the extract (MP4) · <kbd>C</kbd> export / compress (H.264, H.265, AV1, WebM, WebP, maximum size) · <kbd>G</kbd> make a GIF · <kbd>S</kbd> save the frame · <kbd>Ctrl</kbd>+<kbd>O</kbd> open in the default player · <kbd>F1</kbd> help · <kbd>Q</kbd> close
 
 Mouse: click play / pause · double-click full screen · <kbd>Wheel</kbd> ±10 s · <kbd>Ctrl</kbd>+<kbd>Wheel</kbd> volume
 
@@ -307,7 +321,7 @@ tools/          icon generator
 
 ## Roadmap
 
-Version 1.4 brings everything listed above (see [what is new](https://github.com/MrDDream/Snaplume/releases/tag/v1.4.0)). Ideas for later, contributions welcome:
+Version 1.5 brings everything listed above (see [what is new](https://github.com/MrDDream/Snaplume/releases/tag/v1.5.0)). Ideas for later, contributions welcome:
 
 - [x] Linux version (.deb and .rpm, x64 and ARM64)
 - [ ] winget package (manifests ready in `packaging/winget`) and Scoop

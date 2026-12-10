@@ -3,44 +3,53 @@
 
 **Free, open-source screenshots, annotations and screen recording for Windows and Linux. 100% offline.**
 
-## New in 1.4
+## New in 1.5
 
 ### Editor
-- **Find sensitive data**: with the Pixelate tool, **Find sensitive data** reads the image and hides e-mail addresses, card numbers, IBANs and phone numbers in one step (one Ctrl+Z removes them all). Dates, amounts and order numbers are left alone. It is a suggestion: check the image, text recognition can miss some. Needs the Windows text recognition languages, or Tesseract on Linux.
-- **Blur or solid box**: the Pixelate tool can now also blur an area or cover it with a solid box of any color (**Hide with**). The hidden area is burnt into the saved image, whatever the mode.
-- **Opacity** of shapes, arrows, lines, drawings, text, highlights and numbered steps, from 10 to 100 %.
-- **Text style**: any installed font, bold, italic, alignment (start, center, end, for right-to-left text too) and the outline of the letters (automatic, none, black, white or any color).
-- **Colors**: the color dialog keeps the last 10 colors used and has an **eyedropper** to pick a color from the image.
-- **Pin** the edited image on the screen.
+- **Multiple selection**: drag a frame on the empty canvas, Shift or Ctrl+click, or Ctrl+A. Move, delete, duplicate, cut (Ctrl+X), copy, paste, reorder and restyle them all at once, in one undo step.
+- **Alignment guides**: edges and centers snap to the other annotations and to the image while you move, resize or draw (hold Alt to turn it off). With two annotations or more, the right-click menu offers **Align** and **Distribute**.
+- **Copy and paste the style** (Ctrl+Alt+C, Ctrl+Alt+V): color, width, opacity, font, outline and arrow style.
+- **My stamps**: import your own PNG, JPEG or WebP pictures as stamps; they are kept in the document, so it opens anywhere.
+- **Curved arrows and lines** (a middle handle bends them), **speech bubbles** with a movable tail, and **Renumber steps**.
+- **Showcase backdrop** (margin, solid color or gradient, ratio), **image adjustments** (brightness, contrast, black and white, invert), **Trim edges** (Ctrl+Shift+X) and **crop ratios** (free, original, 16:9, 4:3, 1:1, 9:16 and your own).
+- **Watermark**: text or image, added to saved, copied, exported, printed and dragged images.
+- **Drag the image** into other applications from its handle, and **Copy as file** (Ctrl+Shift+C).
+- Esc now cancels the text being typed; Ctrl+Enter or a click outside confirms it.
 
 ### Capture
-- **Pin to screen**: a capture stays above every window, without a frame. Drag it to move it, scroll to zoom (10 to 400 %), Ctrl+scroll to change its opacity, double-click to edit it; Esc closes it, Ctrl+C copies it. From the tray (**Capture and pin an area**), the editor, the gallery, an optional shortcut or `snaplume --capture pin`.
-- **Screen color picker**: click a pixel to copy its color as HEX, RGB or HSL (the format is chosen next to its shortcut in Settings › Hotkeys). From the tray, an optional shortcut or `snaplume --capture color`.
-- **Ratio and fixed size**: while selecting an area, **R** switches between free, 16:9, 4:3 and 1:1, and **S** then a size such as `800x600` and Enter gives a frame of that size that follows the mouse. The last choice is remembered.
-- **Notification after a capture** with buttons to copy, pin or open the folder (on Linux when the notification server supports buttons), or a small Snaplume pop-up in the corner that can also open the editor. Settings › Capture › **Notification after a capture**: when nothing else shows the capture (default), always or never.
-
-### Gallery
-- **Favorites**: Ctrl+D or the right-click menu marks a capture with a star; the mark follows it when it is renamed or moved.
-- **Filter** the captures: all, images, videos or favorites, together with the search.
-- **Thumbnail size**: small, medium or large in the workspace window. The size of a capture no longer gets cut on small thumbnails.
+- **Interval captures**: one capture every N seconds, M times, from the tray, a hotkey or `--interval N --count M`.
+- **Clipboard only**: captures are copied, not saved; the notification offers Save, Pin and Edit.
+- **Custom ratios** (Settings › Capture), used by the R key and by crop.
+- New file name tokens: `{window}`, `{app}`, `{width}` and `{height}` (window title and program on Windows and X11).
+- An optional **capture sound**, and "Capture the window" under Wayland through the system's window picker.
+- A **shorter tray menu**, with "More captures", "Video" and "Last capture" submenus, and "Open clipboard image".
 
 ### Video
-- **Show the mouse pointer** in recordings can now be turned off (Settings › Video).
-- **Microphone meter**: the control bar shows the level of the microphone while recording.
+- **Keys on screen** while recording: shortcuts only by default (typed passwords never show), every key, or off. Windows and X11.
+- **Cut passages** in the player (X), then export without them, **without sound** or at another **speed** (0.5× to 2×), through ffmpeg.
 
-### Settings
-- **Backup**: export, import and reset in Settings › General. An imported file is checked and only applied when you save; a reset keeps your capture folder and workspaces.
+### Gallery
+- **Tags and a note** on each capture (T); the search finds them and the filter menu lists the tags.
+- **Search the text inside images** when OCR is available.
+- **Combine** 2 to 30 images side by side or stacked, and **Convert** a selection to another format or size.
+- **Copy as** a path, Markdown link, HTML tag or data URI, and **Open with** the programs you choose (Settings › General). The document generator also writes **Markdown**.
+- **Clean-up** (optional): captures older than 7, 30, 90 or 365 days go to the trash, only those Snaplume made and never favorites.
+- Favorites now use **F** (Ctrl+D still works).
+
+### Command line and settings
+- `--output FILE|FOLDER`, `--clipboard`, `--region X,Y,W,H` and `--format png|jpeg|webp`. A wrong option is an error with exit code 2.
+- Settings › Hotkeys groups the shortcuts in cards, with a Clear button per row and **Restore the default shortcuts**.
+
+### Accessibility
+- Every settings field has an accessible name; F6 moves between the editor's toolbar and the image, and Tab selects the next annotation.
+- Windows and desktop **high contrast** is followed.
 
 ### Fixes
-- Photos from phones and cameras are shown **upright** (EXIF orientation) in the editor, the thumbnails, text and QR reading, PDF documents and printing.
-- A GIF is saved as a GIF again, instead of a PNG with a .gif name.
-- File names never start with a dot (which hid the file on Linux), and long names are cut cleanly, emoji included.
-- The gallery keeps watching a folder that was unavailable for a while (network drive, USB stick).
-- Settings that cannot be saved are reported once in the tray instead of being lost silently.
-- Quitting while an editor asks about unsaved changes goes on once you answer; only keeping the editor open cancels it.
-- The timer menus of the panel and the workspace window offer the same delays as the tray.
-- Screen readers name every icon-only button, and the last English error messages are translated.
-- While recording, the title of the control bar no longer runs into the timer.
+- The clean-up never deletes for good on Windows, and only ever touches files Snaplume made.
+- The OCR text and thumbnails of a capture go away when it is edited or deleted.
+- On Linux, saving no longer sets an old modification date, and texts say Trash instead of Recycle Bin.
+- Blur and pixelate are faster and work only around their area; gallery thumbnails are cached on disk.
+- Many smaller fixes in the editor, the watermark, the notifications and the command line.
 
 ## Download
 
