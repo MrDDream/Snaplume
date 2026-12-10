@@ -55,3 +55,4 @@ src/Snaplume.Platform.Windows/SingleInstance.cs | InvalidOperationException | Al
 src/Snaplume.Platform.Windows/SingleInstance.cs | InvalidOperationException | No user SID
 src/Snaplume.Platform.Windows/Video/VideoTools.cs | InvalidOperationException | MediaComposition: {reason}
 src/Snaplume.Platform.Windows/Video/VideoTools.cs | InvalidOperationException | Missing video frames.
+src/Snaplume.Core/Imaging/ImageCombiner.cs | ArgumentException | No image

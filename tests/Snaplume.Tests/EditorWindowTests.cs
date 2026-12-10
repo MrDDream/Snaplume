@@ -769,6 +769,41 @@ public class EditorWindowTests
     }
 
     /// <summary>Closes without the save question (the document is left unsaved on purpose).</summary>
+    [AvaloniaFact]
+    public void Action_labels_are_hidden_when_the_window_is_too_narrow_and_come_back()
+    {
+        var (window, canvas, folder) = Open();
+        using (folder)
+        {
+            var bar = window.FindControl<Border>("ActionsBar")!;
+            var save = window.FindControl<Button>("SaveButton")!.GetVisualDescendants().OfType<TextBlock>().Single();
+            var insert = window.FindControl<Button>("InsertButton")!.GetVisualDescendants().OfType<TextBlock>().Single();
+            var copy = window.FindControl<Button>("CopyButton")!.GetVisualDescendants().OfType<TextBlock>().Single();
+            void Resize(double width)
+            {
+                window.Width = width;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            Resize(2400);
+            Assert.True(insert.IsEffectivelyVisible && copy.IsEffectivelyVisible);
+            // The narrowest the window goes: the labels on the right go first, those on the left still fit.
+            Resize(640);
+            Assert.Contains("compact-right", bar.Classes);
+            Assert.False(insert.IsEffectivelyVisible);
+            Assert.True(copy.IsEffectivelyVisible);
+            // "Save" keeps its name.
+            Assert.True(save.IsEffectivelyVisible);
+            Resize(2400);
+            Assert.DoesNotContain("compact-right", bar.Classes);
+            Assert.DoesNotContain("compact", bar.Classes);
+            Assert.True(insert.IsEffectivelyVisible);
+            ForceClose(window);
+        }
+    }
+
     private static void ForceClose(EditorWindow window)
     {
         typeof(EditorWindow).GetField("_closeConfirmed", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(window, true);

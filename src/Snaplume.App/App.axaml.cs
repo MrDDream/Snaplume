@@ -168,6 +168,7 @@ public partial class App : Application
             Dispatcher.UIThread.Post(() => HandleArgs(parsed, startup: false));
         });
         _ = Task.Run(VideoService.DeleteStaleTempFiles);
+        _ = Task.Run(() => TempExports.CleanOld(TimeSpan.FromDays(1)));
 
         HandleArgs(CommandLine.Parse(args), startup: true);
         StartUpdateChecks();

@@ -1006,8 +1006,62 @@ public partial class CaptureGallery : UserControl
         bool hasImage = SelectedPaths.Any(ImageIO.IsImage);
         ReadTextMenu.IsEnabled = ReadQrMenu.IsEnabled = PinMenu.IsEnabled = CreateDocumentMenu.IsEnabled = PrintMenu.IsEnabled = hasImage;
         EmailMenu.IsEnabled = SelectedCount > 0;
+        CombineMenu.IsEnabled = SelectedImages.Count >= 2;
+        ConvertMenu.IsEnabled = hasImage;
         FavoriteMenu.IsEnabled = SelectedCount > 0;
         FavoriteMenu.Header = Loc.T(SelectedCount > 0 && SelectedItems.All(i => i.IsFavorite) ? "Gallery.Menu.Unfavorite" : "Gallery.Menu.Favorite");
+    }
+
+    /// <summary>Most captures combined at once: each is held in memory while the result is made.</summary>
+    private const int MaxCombined = 30;
+
+    /// <summary>"Combine": the selected images, in the order shown, put together into a new capture of this workspace.</summary>
+    private async void OnCombine(object? sender, RoutedEventArgs e)
+    {
+        var paths = SelectedImages;
+        if (paths.Count < 2 || OwnerWindow is not { } owner) return;
+        if (paths.Count > MaxCombined)
+        {
+            await Dialogs.ShowAsync(owner, Loc.T("Combine.TooMany", MaxCombined), Loc.T("Combine.Title"), DialogButtons.Ok, DialogIcon.Information);
+            return;
+        }
+        try
+        {
+            var images = await Task.Run(() => paths.Select(ImageIO.Load).ToList());
+            if (await new CombineDialog(images).ShowAsync(owner) is not { } layout) return;
+            var settings = AppServices.Settings;
+            var folder = _folder;
+            var template = settings.FileNameTemplate;
+            var extension = settings.ImageExtension;
+            var workspace = PathRules.SamePath(folder, Workspaces.ActiveFolder) ? Workspaces.DisplayName(Workspaces.ActiveName) : Path.GetFileName(folder);
+            int jpegQuality = settings.JpegQuality, webpQuality = settings.WebpQuality;
+            var now = DateTime.Now;
+            var created = await Task.Run(() =>
+            {
+                var combined = ImageCombiner.Combine(images, layout);
+                var path = FileOps.UniquePath(folder, FileNameTemplate.Format(template, now, workspace, folder), extension);
+                ImageIO.Save(combined, path, jpegQuality, webpQuality);
+                return path;
+            });
+            Message?.Invoke(Loc.T("Combine.Done", Path.GetFileName(created)));
+            Refresh();
+        }
+        catch (Exception ex)
+        {
+            await ShowErrorAsync(Loc.T("Combine.Failed"), ex);
+        }
+    }
+
+    /// <summary>"Convert": the selected images to another format or size, as new files.</summary>
+    private async void OnConvert(object? sender, RoutedEventArgs e)
+    {
+        var paths = SelectedImages;
+        if (paths.Count == 0 || OwnerWindow is not { } owner) return;
+        if (await new BatchDialog(paths).ShowAsync(owner) is not { } result) return;
+        var text = Loc.Plural(result.Created.Count, "Batch.Done.One", "Batch.Done.Many");
+        if (result.Failed > 0) text += " " + Loc.Plural(result.Failed, "Batch.Failed.One", "Batch.Failed.Many");
+        Message?.Invoke(text);
+        Refresh();
     }
 
     /// <summary>True when the capture is open in an editor or in the video player.</summary>

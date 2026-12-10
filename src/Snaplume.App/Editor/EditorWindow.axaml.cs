@@ -280,7 +280,14 @@ public partial class EditorWindow : Window
     private void WireEvents()
     {
         SaveButton.Click += (_, _) => _ = SaveAsync();
+        ActionsBar.SizeChanged += (_, _) => UpdateCompactActions();
         CopyButton.Click += (_, _) => _ = CopyAsync();
+        // The drag starts at the press: a click alone only says how to use it.
+        DragOutButton.AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            if (e.GetCurrentPoint(DragOutButton).Properties.IsLeftButtonPressed) _ = DragOutAsync(e);
+        }, RoutingStrategies.Tunnel, handledEventsToo: true);
+        DragOutButton.Click += (_, _) => InfoText.Text = Loc.T("Editor.DragOutHint");
         ExportButton.Click += (_, _) => _ = ExportAsync();
         PrintButton.Click += (_, _) => _ = PrintAsync();
         EmailButton.Click += (_, _) => _ = EmailAsync();
@@ -1653,7 +1660,7 @@ public partial class EditorWindow : Window
     private void SetBusy(bool busy)
     {
         _busy = busy;
-        foreach (var button in new Button[] { SaveButton, CopyButton, ExportButton, PrintButton, EmailButton, ReadTextButton, AutoRedactButton, ResizeButton, RotateButton, AdjustButton, InsertButton })
+        foreach (var button in new Button[] { SaveButton, CopyButton, ExportButton, PrintButton, EmailButton, ReadTextButton, AutoRedactButton, ResizeButton, RotateButton, AdjustButton, InsertButton, DragOutButton })
             button.IsEnabled = !busy;
     }
 
@@ -1722,6 +1729,89 @@ public partial class EditorWindow : Window
         {
             // Image too big with its margins, not enough memory...
             ErrorLog.Write("Copie dans le presse-papiers", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Editor.CopyFailed", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
+        }
+        finally
+        {
+            EndCommand();
+        }
+    }
+
+    /// <summary>Width the actions take with every label, and that of the labels on each side, measured while they are shown.</summary>
+    private (double Full, double LeftLabels, double RightLabels) _actionsWidth;
+
+    /// <summary>
+    /// When the actions do not all fit, the labels on the right are hidden first, then those on the left but "Save";
+    /// they come back once there is room.
+    /// </summary>
+    private void UpdateCompactActions()
+    {
+        // A horizontal stack measures its buttons at their natural width.
+        static double Natural(Panel panel) => panel.Children.Where(c => c.IsVisible).Sum(c => c.DesiredSize.Width);
+        static double Labels(Panel panel) => panel.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.Classes.Contains("button-label") && !t.Classes.Contains("keep") && t.IsVisible).Sum(t => t.DesiredSize.Width);
+        bool compactRight = ActionsBar.Classes.Contains("compact-right"), compact = ActionsBar.Classes.Contains("compact");
+        if (!compactRight && !compact)
+            _actionsWidth = (Natural(ActionsLeft) + Natural(ActionsRight) + 24, Labels(ActionsLeft), Labels(ActionsRight));
+        double available = ActionsBar.Bounds.Width - ActionsBar.Padding.Left - ActionsBar.Padding.Right;
+        var (full, left, right) = _actionsWidth;
+        if (available <= 0 || full <= 0) return;
+        bool hideRight = full > available, hideAll = full - right > available;
+        ActionsBar.Classes.Set("compact-right", hideRight && !hideAll);
+        ActionsBar.Classes.Set("compact", hideAll);
+    }
+
+    /// <summary>The image as it leaves the editor, written to a temporary file named like the capture (see <see cref="TempExports"/>).</summary>
+    private async Task<string> WriteTempFileAsync()
+    {
+        var image = _document.Flatten();
+        var name = Path.GetFileName(_document.FilePath);
+        var settings = AppServices.Settings;
+        int jpegQuality = settings.JpegQuality, webpQuality = settings.WebpQuality;
+        return await Task.Run(() => TempExports.Write(image, name, jpegQuality, webpQuality));
+    }
+
+    /// <summary>Drags the image, annotations included, onto another application as a file.</summary>
+    private async Task DragOutAsync(PointerPressedEventArgs press)
+    {
+        if (_busy || !EndPendingEdits() || !TryBeginCommand()) return;
+        try
+        {
+            var path = await WriteTempFileAsync();
+            if (await StorageProvider.TryGetFileFromPathAsync(path) is not { } file) return;
+            var data = new DataTransfer();
+            data.Add(DataTransferItem.CreateFile(file));
+            // Copy only: the file stays where it is for the other application to read.
+            await DragDrop.DoDragDropAsync(press, data, DragDropEffects.Copy);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Glisser l'image vers une autre application", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Editor.CopyFailed", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
+        }
+        finally
+        {
+            EndCommand();
+        }
+    }
+
+    /// <summary>Copies the image as a file (Ctrl+Shift+C): pasted in a file manager or a mail as an attachment.</summary>
+    private async Task CopyAsFileAsync()
+    {
+        if (_busy || !EndPendingEdits() || !TryBeginCommand()) return;
+        try
+        {
+            var path = await WriteTempFileAsync();
+            if (!await App.Instance.Platform.Clipboard.SetFilesAsync(new[] { path }))
+            {
+                await Dialogs.ShowAsync(this, Loc.T("Editor.CopyError"), "Snaplume", DialogButtons.Ok, DialogIcon.Warning);
+                return;
+            }
+            InfoText.Text = Loc.T("Editor.CopiedAsFile");
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Copie comme fichier", ex);
             await Dialogs.ShowAsync(this, Loc.T("Editor.CopyFailed", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
         }
         finally
@@ -2347,6 +2437,7 @@ public partial class EditorWindow : Window
             switch (key)
             {
                 case Key.Z: Redo(); break;
+                case Key.C: _ = CopyAsFileAsync(); break;
                 case Key.Up or Key.PageUp: MoveSelectedToEdge(front: true); break;
                 case Key.Down or Key.PageDown: MoveSelectedToEdge(front: false); break;
                 default: return;

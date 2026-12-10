@@ -75,14 +75,21 @@
         <Style Selector="TextBox.annotation-text:pointerover /template/ Border#PART_BorderElement">
             <Setter Property="Background" Value="#E6FFFFFF" />
         </Style>
+        <!-- Too narrow for every label: the buttons show their icons only (their names stay in the tooltips) -->
+        <Style Selector="Border#ActionsBar.compact TextBlock.button-label:not(.keep)">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style Selector="Border#ActionsBar.compact-right StackPanel#ActionsRight TextBlock.button-label">
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
     </Window.Styles>
 
     <Grid>
         <DockPanel>
             <!-- Actions -->
-            <Border DockPanel.Dock="Top" Classes="toolbar" Padding="8,6">
+            <Border x:Name="ActionsBar" DockPanel.Dock="Top" Classes="toolbar" Padding="8,6">
                 <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <StackPanel x:Name="ActionsRight" DockPanel.Dock="Right" Orientation="Horizontal">
                         <Button x:Name="InsertButton" Classes="flat" ToolTip.Tip="{l:T Editor.Insert.Tip}" AutomationProperties.Name="{l:T Editor.Insert.Tip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconInsertImage}" />
@@ -157,11 +164,11 @@
                             </StackPanel>
                         </Button>
                     </StackPanel>
-                    <StackPanel Orientation="Horizontal">
+                    <StackPanel x:Name="ActionsLeft" Orientation="Horizontal">
                         <Button x:Name="SaveButton" Classes="accent" ToolTip.Tip="{l:T Editor.SaveTip}" AutomationProperties.Name="{l:T Editor.SaveTip}">
                             <StackPanel Orientation="Horizontal">
                                 <Path Classes="icon" Data="{DynamicResource IconSave}" Stroke="{DynamicResource OnAccentBrush}" />
-                                <TextBlock Classes="button-label" Text="{l:T Editor.Save}" FontWeight="SemiBold" />
+                                <TextBlock Classes="button-label keep" Text="{l:T Editor.Save}" FontWeight="SemiBold" />
                             </StackPanel>
                         </Button>
                         <Button x:Name="CopyButton" Classes="flat" ToolTip.Tip="{l:T Editor.CopyTip}" AutomationProperties.Name="{l:T Editor.CopyTip}">
@@ -169,6 +176,10 @@
                                 <Path Classes="icon" Data="{DynamicResource IconCopy}" />
                                 <TextBlock Classes="button-label" Text="{l:T Editor.Copy}" />
                             </StackPanel>
+                        </Button>
+                        <!-- Pressed and dragged onto another application (mail, chat, file manager): the image as a file -->
+                        <Button x:Name="DragOutButton" Classes="flat" ToolTip.Tip="{l:T Editor.DragOutTip}" AutomationProperties.Name="{l:T Editor.DragOutTip}">
+                            <Path Classes="icon" Data="{DynamicResource IconDragOut}" />
                         </Button>
                         <Button x:Name="ExportButton" Classes="flat" ToolTip.Tip="{l:T Editor.ExportTip}" AutomationProperties.Name="{l:T Editor.ExportTip}">
                             <StackPanel Orientation="Horizontal">

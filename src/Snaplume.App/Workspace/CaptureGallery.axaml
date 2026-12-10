@@ -79,6 +79,8 @@
                     <MenuItem Name="CreateDocumentMenu" Header="{l:T Gallery.Menu.CreateDocument}" Click="OnCreateDocument" />
                     <MenuItem Name="PrintMenu" Header="{l:T Gallery.Menu.Print}" Click="OnPrint" InputGesture="Ctrl+P" />
                     <MenuItem Name="EmailMenu" Header="{l:T Gallery.Menu.Email}" Click="OnEmail" />
+                    <MenuItem Name="CombineMenu" Header="{l:T Gallery.Menu.Combine}" Click="OnCombine" />
+                    <MenuItem Name="ConvertMenu" Header="{l:T Gallery.Menu.Convert}" Click="OnConvert" />
                     <Separator />
                     <MenuItem Header="{l:T Gallery.Menu.OpenDefault}" Click="OnOpenDefault" />
                     <MenuItem Header="{l:T Gallery.Menu.ShowInFolder}" Click="OnShowInFolder" />
