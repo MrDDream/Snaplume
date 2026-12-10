@@ -168,4 +168,30 @@ public class WatermarkTests
         Assert.False(await CaptureService.CopyOnlyAsync(new FakeClipboard(() => false), image));
         Assert.False(await CaptureService.CopyOnlyAsync(new FakeClipboard(() => throw new IOException("busy")), image));
     }
+
+    [Fact]
+    public void Only_a_full_local_image_path_is_loaded_as_a_watermark()
+    {
+        Assert.False(Watermark.IsSafeImagePath(@"\\host\share\logo.png"));
+        Assert.False(Watermark.IsSafeImagePath("//host/share/logo.png"));
+        Assert.False(Watermark.IsSafeImagePath(@"\\?\C:\logo.png"));
+        Assert.False(Watermark.IsSafeImagePath("logo.png"));
+        Assert.False(Watermark.IsSafeImagePath("file:///tmp/logo.png"));
+        Assert.False(Watermark.IsSafeImagePath(OperatingSystem.IsWindows() ? @"C:\logo.exe" : "/tmp/logo.exe"));
+        Assert.True(Watermark.IsSafeImagePath(OperatingSystem.IsWindows() ? @"C:\logos\logo.png" : "/home/me/logo.png"));
+        // A sidecar pointing elsewhere: no watermark at all.
+        Assert.False(new Watermark { ImagePath = @"\\host\share\logo.png" }.IsValid());
+        var settings = new AppSettings { WatermarkImage = "//host/share/logo.png" };
+        settings.Sanitize();
+        Assert.Equal("", settings.WatermarkImage);
+    }
+
+    [AvaloniaFact]
+    public void An_arabic_watermark_with_digits_is_written_right_to_left()
+    {
+        var image = Solid(400, 120, Colors.Black);
+        var arabic = WatermarkRenderer.Apply(image, Text with { Text = "حقوق 2026", Position = WatermarkPosition.Center, Size = 20 });
+        Assert.NotEqual(image.Pixels, arabic.Pixels);
+        Assert.Equal(Avalonia.Media.FlowDirection.RightToLeft, Snaplume.Editor.TextAnnotation.DirectionOf("حقوق 2026"));
+    }
 }

@@ -19,7 +19,7 @@ internal sealed class Notifications : IDisposable
 
     /// <summary>The actions of each notification shown, by key ("default" for a click on its body).</summary>
     private readonly ConcurrentDictionary<uint, Dictionary<string, Action>> _clicks = new();
-    private Task<IReadOnlySet<string>>? _capabilities;
+    private Task<IReadOnlySet<string>?>? _capabilities;
     private readonly SemaphoreSlim _watchGate = new(1, 1);
     private IDisposable? _actionWatch;
     private IDisposable? _closedWatch;
@@ -89,10 +89,22 @@ internal sealed class Notifications : IDisposable
         }
     }
 
-    /// <summary>What the notification server supports ("actions", "body-markup"…), asked once.</summary>
-    private Task<IReadOnlySet<string>> CapabilitiesAsync() => _capabilities ??= ReadCapabilitiesAsync();
+    /// <summary>Taken when the server could not be asked: no buttons, text escaped (most servers read markup).</summary>
+    private static readonly IReadOnlySet<string> Unknown = new HashSet<string>(StringComparer.Ordinal) { "body-markup" };
 
-    private static async Task<IReadOnlySet<string>> ReadCapabilitiesAsync()
+    /// <summary>
+    /// What the notification server supports ("actions", "body-markup"…): asked once it has answered, asked again after a
+    /// failure (the server may not be up yet at login).
+    /// </summary>
+    private async Task<IReadOnlySet<string>> CapabilitiesAsync()
+    {
+        var asking = _capabilities ??= ReadCapabilitiesAsync();
+        if (await asking.ConfigureAwait(false) is { } capabilities) return capabilities;
+        _ = Interlocked.CompareExchange(ref _capabilities, null, asking);
+        return Unknown;
+    }
+
+    private static async Task<IReadOnlySet<string>?> ReadCapabilitiesAsync()
     {
         try
         {
@@ -104,7 +116,7 @@ internal sealed class Notifications : IDisposable
         catch (Exception ex)
         {
             ErrorLog.Write("Capacités des notifications", ex);
-            return new HashSet<string>();
+            return null;
         }
     }
 

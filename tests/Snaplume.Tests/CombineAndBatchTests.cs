@@ -130,6 +130,17 @@ public class CombineAndBatchTests
         }
     }
 
+    [Fact]
+    public void Images_too_large_to_combine_are_refused_from_their_sizes()
+    {
+        Assert.True(ImageCombiner.CanCombine([(800, 600), (400, 300)]));
+        // 30 images of 10000 x 10000: 3 billion pixels, refused before any is loaded.
+        Assert.False(ImageCombiner.CanCombine(Enumerable.Repeat((10000, 10000), 30).ToList()));
+        // Two very long strips: too big side by side, but fine one under the other.
+        Assert.True(ImageCombiner.CanCombine([(100_000, 10), (100_000, 10)]));
+        Assert.False(ImageCombiner.CanCombine([]));
+    }
+
     [AvaloniaFact]
     public void Combine_dialog_previews_and_gives_the_layout()
     {

@@ -44,7 +44,31 @@ public sealed record Watermark
         Enum.IsDefined(Position) && double.IsFinite(Size) && Size is >= MinSize and <= MaxSize
         && double.IsFinite(Margin) && Margin is >= 0 and <= MaxMargin
         && double.IsFinite(Opacity) && Opacity is > 0 and <= 1
-        && (IsImage || !string.IsNullOrWhiteSpace(Text)) && (Text?.Length ?? 0) <= 200;
+        && (IsImage || !string.IsNullOrWhiteSpace(Text)) && (Text?.Length ?? 0) <= 200
+        && (!IsImage || IsSafeImagePath(ImagePath));
+
+    /// <summary>Largest picture file read for a watermark.</summary>
+    public const long MaxImageBytes = 50L * 1024 * 1024;
+
+    /// <summary>
+    /// A picture a watermark may load: a full local path to an image file. Never a network path ("\\server\share",
+    /// "//server"), which a capture folder received from someone else could use to make Snaplume contact a server.
+    /// </summary>
+    public static bool IsSafeImagePath(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || path.Length > 1024 || path.Any(char.IsControl)) return false;
+        if (path.StartsWith(@"\\", StringComparison.Ordinal) || path.StartsWith("//", StringComparison.Ordinal)
+            || path.StartsWith(@"\??\", StringComparison.Ordinal) || path.Contains("://", StringComparison.Ordinal))
+            return false;
+        try
+        {
+            return Path.IsPathFullyQualified(path) && ImageIO.IsImage(path);
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+    }
 
     public static string PositionId(WatermarkPosition position) => position switch
     {
@@ -134,12 +158,14 @@ public static class WatermarkRenderer
         var typeface = new Typeface(FontFamily.Default, FontStyle.Normal, FontWeight.SemiBold);
         double fontSize = Math.Max(4, height / 1.25);
         var brush = new ImmutableSolidColorBrush(watermark.Color);
-        var text = new FormattedText(watermark.Text.Trim(), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, fontSize, brush);
+        // As in the text annotations: an Arabic text with digits or Latin words keeps its order.
+        var direction = Editor.TextAnnotation.DirectionOf(watermark.Text);
+        var text = new FormattedText(watermark.Text.Trim(), CultureInfo.CurrentUICulture, direction, typeface, fontSize, brush);
         // A long text is made smaller to fit.
         if (text.Width > width * 0.9)
         {
             fontSize = Math.Max(4, fontSize * width * 0.9 / text.Width);
-            text = new FormattedText(watermark.Text.Trim(), CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, fontSize, brush);
+            text = new FormattedText(watermark.Text.Trim(), CultureInfo.CurrentUICulture, direction, typeface, fontSize, brush);
         }
         var place = watermark.Place(new Size(text.WidthIncludingTrailingWhitespace, text.Height), width, imageHeight);
         var geometry = text.BuildGeometry(place.TopLeft);
@@ -161,6 +187,11 @@ public static class WatermarkRenderer
             lock (PictureLock)
             {
                 if (_picture is { } cached && cached.Path == path && cached.Written == written) return cached.Image;
+            }
+            if (!Watermark.IsSafeImagePath(path) || (File.Exists(path) && new FileInfo(path).Length > Watermark.MaxImageBytes))
+            {
+                ErrorLog.Write("Image du filigrane", $"{path} : refusée (chemin réseau, relatif ou fichier trop grand)");
+                return null;
             }
             if (!File.Exists(path)) throw new FileNotFoundException(path);
             var image = ImageIO.Load(path);

@@ -398,7 +398,7 @@ public sealed class AppSettings
             ? Math.Clamp(WebExportMegabytes, Player.SizeTargets.MinMegabytes, Player.SizeTargets.MaxMegabytes)
             : defaults.WebExportMegabytes;
         WatermarkText = (WatermarkText ?? "").Trim() is var watermarkText && watermarkText.Length > 200 ? watermarkText[..200] : watermarkText;
-        WatermarkImage = WatermarkImage?.Trim() is { Length: > 0 } image && Path.IsPathFullyQualified(image) ? image : "";
+        WatermarkImage = WatermarkImage?.Trim() is { Length: > 0 } image && Imaging.Watermark.IsSafeImagePath(image) ? image : "";
         WatermarkPosition = Imaging.Watermark.PositionId(Imaging.Watermark.PositionFromId(WatermarkPosition));
         WatermarkSize = Math.Clamp(WatermarkSize, (int)Imaging.Watermark.MinSize, (int)Imaging.Watermark.MaxSize);
         WatermarkOpacity = Math.Clamp(WatermarkOpacity, 10, 100);

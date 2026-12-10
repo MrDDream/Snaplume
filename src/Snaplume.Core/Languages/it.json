@@ -1332,5 +1332,6 @@
   "Cli.Count": "Numero di catture di --interval",
   "Editor.ChangeError": "Impossibile modificare l'immagine:\n{0}",
   "Editor.DragOutPreparing": "Preparazione dell'immagine…",
-  "Editor.DragOutReady": "L'immagine è pronta: trascinala di nuovo."
+  "Editor.DragOutReady": "L'immagine è pronta: trascinala di nuovo.",
+  "Combine.TooLarge": "Queste immagini sono troppo grandi per essere combinate: scegline meno o più piccole."
 }

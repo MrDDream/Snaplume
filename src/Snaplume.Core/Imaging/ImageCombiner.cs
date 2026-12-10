@@ -69,6 +69,22 @@ public static class ImageCombiner
         return horizontal ? (along, across, places) : (across, along, places);
     }
 
+    /// <summary>
+    /// Whether images of these sizes can be combined at all, read before loading them: the smaller of the two layouts
+    /// (without spacing) must fit <see cref="ImageIO.MaxPixels"/>, and so must the images together (all held in memory).
+    /// </summary>
+    public static bool CanCombine(IReadOnlyList<(int Width, int Height)> sizes)
+    {
+        if (sizes.Count == 0) return false;
+        if (sizes.Sum(s => (long)s.Width * s.Height) > ImageIO.MaxPixels) return false;
+        long Area(CombineDirection direction)
+        {
+            var (width, height, _) = Arrange(sizes, new CombineLayout { Direction = direction, Spacing = 0 });
+            return width > int.MaxValue || height > int.MaxValue ? long.MaxValue : width * height;
+        }
+        return Math.Min(Area(CombineDirection.Horizontal), Area(CombineDirection.Vertical)) <= ImageIO.MaxPixels;
+    }
+
     /// <summary>The images put together.</summary>
     /// <exception cref="InvalidDataException">The result would be too big (see <see cref="ImageIO.CheckSize"/>).</exception>
     public static PixelBuffer Combine(IReadOnlyList<PixelBuffer> images, CombineLayout layout)

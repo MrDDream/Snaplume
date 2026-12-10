@@ -1027,6 +1027,13 @@ public partial class CaptureGallery : UserControl
         }
         try
         {
+            // Read from the files' headers first: images that could never be combined are not loaded.
+            var sizes = await Task.Run(() => paths.Select(p => ImageIO.ReadSize(p) ?? (0, 0)).ToList());
+            if (!sizes.Contains((0, 0)) && !ImageCombiner.CanCombine(sizes))
+            {
+                await Dialogs.ShowAsync(owner, Loc.T("Combine.TooLarge"), Loc.T("Combine.Title"), DialogButtons.Ok, DialogIcon.Information);
+                return;
+            }
             var images = await Task.Run(() => paths.Select(ImageIO.Load).ToList());
             if (await new CombineDialog(images).ShowAsync(owner) is not { } layout) return;
             var settings = AppServices.Settings;

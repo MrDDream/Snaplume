@@ -1332,5 +1332,6 @@
   "Cli.Count": "Anzahl der Aufnahmen von --interval",
   "Editor.ChangeError": "Das Bild kann nicht geändert werden:\n{0}",
   "Editor.DragOutPreparing": "Bild wird vorbereitet…",
-  "Editor.DragOutReady": "Das Bild ist bereit: Ziehen Sie es erneut."
+  "Editor.DragOutReady": "Das Bild ist bereit: Ziehen Sie es erneut.",
+  "Combine.TooLarge": "Diese Bilder sind zu groß zum Kombinieren: Wählen Sie weniger oder kleinere aus."
 }
