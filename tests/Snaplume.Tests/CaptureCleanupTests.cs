@@ -20,6 +20,8 @@ public class CaptureCleanupTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllBytes(path, [1, 2, 3]);
         if (made) SidecarFiles.MarkCaptured(path);
+        // Under Windows the age is also the creation date (a file copied there is new): both are set back.
+        if (OperatingSystem.IsWindows()) File.SetCreationTimeUtc(path, Now - TimeSpan.FromDays(daysOld));
         File.SetLastWriteTimeUtc(path, Now - TimeSpan.FromDays(daysOld));
         return path;
     }
