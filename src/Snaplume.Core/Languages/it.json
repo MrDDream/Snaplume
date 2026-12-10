@@ -219,8 +219,8 @@
   "Editor.Tool.Crop": "Ritaglia",
   "Editor.Tool.CropTip": "Ritaglia (C)",
   "Editor.Hint.Select": "Fai clic su un'annotazione per modificarla · trascina per spostare · doppio clic su un testo per modificarlo",
-  "Editor.Hint.Arrow": "Trascina dall'inizio alla punta · Maiusc: angoli di 45°",
-  "Editor.Hint.Line": "Trascina per tracciare · Maiusc: angoli di 45°",
+  "Editor.Hint.Arrow": "Trascina dall'inizio alla punta · Maiusc: angoli di 45° · trascina il centro per curvarla",
+  "Editor.Hint.Line": "Trascina per tracciare · Maiusc: angoli di 45° · trascina il centro per curvarla",
   "Editor.Hint.Rectangle": "Trascina per tracciare · Maiusc: quadrato",
   "Editor.Hint.Ellipse": "Trascina per tracciare · Maiusc: cerchio",
   "Editor.Hint.Pen": "Disegna a mano libera",
@@ -1208,5 +1208,7 @@
   "Settings.Backup.FolderFailed": "Impossibile creare la cartella delle catture delle impostazioni importate:\n{0}\n\n{1}\n\nViene mantenuta la cartella delle catture attuale.",
   "Editor.Outline.Current": "Contorno personalizzato",
   "Redact.ImageChanged": "L'immagine è cambiata durante la lettura del testo. Non è stato nascosto nulla: riprova.",
-  "Gallery.Favorite": "Preferito"
+  "Gallery.Favorite": "Preferito",
+  "Editor.Straighten": "Raddrizza",
+  "Editor.RenumberSteps": "Rinumera i passaggi"
 }

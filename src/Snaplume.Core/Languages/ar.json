@@ -221,8 +221,8 @@
   "Editor.Tool.Crop": "اقتصاص",
   "Editor.Tool.CropTip": "اقتصاص (C)",
   "Editor.Hint.Select": "انقر على تعليق توضيحي لتعديله · اسحب للنقل · انقر نقرًا مزدوجًا على نص لتحريره",
-  "Editor.Hint.Arrow": "اسحب من نقطة البداية إلى رأس السهم · Shift: زوايا 45°",
-  "Editor.Hint.Line": "اسحب للرسم · Shift: زوايا 45°",
+  "Editor.Hint.Arrow": "اسحب من نقطة البداية إلى رأس السهم · Shift: زوايا 45° · اسحب منتصفها لتقويسها",
+  "Editor.Hint.Line": "اسحب للرسم · Shift: زوايا 45° · اسحب منتصفها لتقويسها",
   "Editor.Hint.Rectangle": "اسحب للرسم · Shift: مربع",
   "Editor.Hint.Ellipse": "اسحب للرسم · Shift: دائرة",
   "Editor.Hint.Pen": "ارسم باليد الحرة",
@@ -1228,5 +1228,7 @@
   "Settings.Backup.FolderFailed": "تعذّر إنشاء مجلد اللقطات الخاص بالإعدادات المستوردة:\n{0}\n\n{1}\n\nسيُحتفظ بمجلد اللقطات الحالي.",
   "Editor.Outline.Current": "حدّ مخصّص",
   "Redact.ImageChanged": "تغيّرت الصورة أثناء قراءة نصها. لم يُخفَ أي شيء: حاول مرة أخرى.",
-  "Gallery.Favorite": "مفضّلة"
+  "Gallery.Favorite": "مفضّلة",
+  "Editor.Straighten": "تقويم",
+  "Editor.RenumberSteps": "إعادة ترقيم الخطوات"
 }

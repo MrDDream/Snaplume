@@ -219,8 +219,8 @@
   "Editor.Tool.Crop": "Crop",
   "Editor.Tool.CropTip": "Crop (C)",
   "Editor.Hint.Select": "Click an annotation to change it · drag to move it · double-click text to edit it",
-  "Editor.Hint.Arrow": "Drag from the start to the tip · Shift: 45° angles",
-  "Editor.Hint.Line": "Drag to draw · Shift: 45° angles",
+  "Editor.Hint.Arrow": "Drag from the start to the tip · Shift: 45° angles · drag its middle to curve it",
+  "Editor.Hint.Line": "Drag to draw · Shift: 45° angles · drag its middle to curve it",
   "Editor.Hint.Rectangle": "Drag to draw · Shift: square",
   "Editor.Hint.Ellipse": "Drag to draw · Shift: circle",
   "Editor.Hint.Pen": "Draw freehand",
@@ -1208,5 +1208,7 @@
   "Settings.Backup.FolderFailed": "The capture folder of the imported settings could not be created:\n{0}\n\n{1}\n\nThe current capture folder is kept.",
   "Editor.Outline.Current": "Custom outline",
   "Redact.ImageChanged": "The image changed while its text was being read. Nothing was hidden: try again.",
-  "Gallery.Favorite": "Favorite"
+  "Gallery.Favorite": "Favorite",
+  "Editor.Straighten": "Straighten",
+  "Editor.RenumberSteps": "Renumber the steps"
 }

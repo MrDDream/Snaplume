@@ -204,21 +204,110 @@ public abstract class TwoPointAnnotation : Annotation
 
 public class LineAnnotation : TwoPointAnnotation
 {
+    /// <summary>Segments of a curve for hit testing.</summary>
+    private const int CurveSteps = 24;
+
+    /// <summary>
+    /// Control point of a curved line or arrow (quadratic Bézier); null for a straight one. Older versions skip it and
+    /// draw the line straight.
+    /// </summary>
+    public Point? Control { get; set; }
+
     public override EditorTool Kind => EditorTool.Line;
 
-    public override void Render(DrawingContext dc, EditorImage baseImage) => dc.DrawLine(MakePen(), Start, End);
+    public override void Render(DrawingContext dc, EditorImage baseImage)
+    {
+        if (Control is { } control) dc.DrawGeometry(null, MakePen(), Curve(Start, control, End));
+        else dc.DrawLine(MakePen(), Start, End);
+    }
 
-    public override Rect GetBounds() => Inflate(GetRect(), Thickness / 2);
+    /// <summary>A quadratic Bézier curve from <paramref name="from"/> to <paramref name="to"/>.</summary>
+    protected static StreamGeometry Curve(Point from, Point control, Point to)
+    {
+        var geometry = new StreamGeometry();
+        using (var ctx = geometry.Open())
+        {
+            ctx.BeginFigure(from, false);
+            ctx.QuadraticBezierTo(control, to);
+            ctx.EndFigure(false);
+        }
+        return geometry;
+    }
 
-    public override bool HitTest(Point p, double tolerance) =>
-        DistanceToSegment(p, Start, End) <= Thickness / 2 + tolerance;
+    /// <summary>The point of the curve at <paramref name="t"/> (0 at the start, 1 at the end).</summary>
+    public Point PointAt(double t)
+    {
+        if (Control is not { } c) return Start + (End - Start) * t;
+        double u = 1 - t;
+        return new Point(u * u * Start.X + 2 * u * t * c.X + t * t * End.X, u * u * Start.Y + 2 * u * t * c.Y + t * t * End.Y);
+    }
 
-    public override IReadOnlyList<Point> GetHandles() => new[] { Start, End };
+    /// <summary>The handle in the middle of the line, on the curve: dragging it bends the line.</summary>
+    public Point Middle => PointAt(0.5);
+
+    /// <summary>The two ends and the control point: the curve stays inside the shape they make.</summary>
+    protected Rect ShapeRect()
+    {
+        if (Control is not { } c) return GetRect();
+        // Rect.Union skips an empty rectangle: a lone point must be added by hand.
+        double left = Math.Min(Math.Min(Start.X, End.X), c.X), top = Math.Min(Math.Min(Start.Y, End.Y), c.Y);
+        double right = Math.Max(Math.Max(Start.X, End.X), c.X), bottom = Math.Max(Math.Max(Start.Y, End.Y), c.Y);
+        return new Rect(left, top, right - left, bottom - top);
+    }
+
+    public override Rect GetBounds() => Inflate(ShapeRect(), Thickness / 2);
+
+    public override bool HitTest(Point p, double tolerance)
+    {
+        if (Control == null) return DistanceToSegment(p, Start, End) <= Thickness / 2 + tolerance;
+        var previous = Start;
+        for (int i = 1; i <= CurveSteps; i++)
+        {
+            var next = PointAt(i / (double)CurveSteps);
+            if (DistanceToSegment(p, previous, next) <= Thickness / 2 + tolerance) return true;
+            previous = next;
+        }
+        return false;
+    }
+
+    public override bool IsValid() => base.IsValid() && (Control is not { } c || IsValidPoint(c));
+
+    public override IReadOnlyList<Point> GetHandles() => new[] { Start, End, Middle };
 
     public override void MoveHandle(int index, Point position)
     {
-        if (index == 0) Start = position;
-        else End = position;
+        switch (index)
+        {
+            case 0:
+                Start = position;
+                break;
+            case 1:
+                End = position;
+                break;
+            default:
+                // The middle of the curve follows the mouse: B(0.5) = (Start + 2 Control + End) / 4.
+                var chordMiddle = Start + (End - Start) / 2;
+                Control = new Point(2 * position.X - chordMiddle.X, 2 * position.Y - chordMiddle.Y);
+                break;
+        }
+    }
+
+    public override void Translate(Vector offset)
+    {
+        base.Translate(offset);
+        if (Control is { } c) Control = c + offset;
+    }
+
+    public override void Scale(double sx, double sy)
+    {
+        if (Control is { } c) Control = Scaled(c, sx, sy);
+        base.Scale(sx, sy);
+    }
+
+    public override void Transform(Func<Point, Point> map)
+    {
+        base.Transform(map);
+        if (Control is { } c) Control = map(c);
     }
 }
 
@@ -242,19 +331,28 @@ public sealed class ArrowAnnotation : LineAnnotation
             base.Render(dc, baseImage);
             return;
         }
-        Vector v = End - Start;
-        double length = v.Length;
+        Vector chord = End - Start;
+        double length = chord.Length;
         if (length < 1) return;
-        v /= length;
+        chord /= length;
+        // A curve ends along its tangents (from the control point to each end), a straight arrow along its line.
+        var atEnd = Direction(End - (Control ?? Start), chord);
+        var atStart = Direction((Control ?? End) - Start, chord);
 
         bool both = Heads == ArrowHeads.Both;
         double headLength = Math.Min(HeadLength, both ? length / 2 : length);
         // Shaft stops inside the heads so its round caps do not stick out of the tips.
         double inset = headLength - Math.Min(headLength * 0.5, Thickness);
-        dc.DrawLine(MakePen(), both ? Start + v * inset : Start, End - v * inset);
-        DrawHead(dc, End, v, headLength);
-        if (both) DrawHead(dc, Start, -v, headLength);
+        var from = both ? Start + atStart * inset : Start;
+        var to = End - atEnd * inset;
+        if (Control is { } control) dc.DrawGeometry(null, MakePen(), Curve(from, control, to));
+        else dc.DrawLine(MakePen(), from, to);
+        DrawHead(dc, End, atEnd, headLength);
+        if (both) DrawHead(dc, Start, -atStart, headLength);
     }
+
+    /// <summary>The unit vector of <paramref name="v"/>, or <paramref name="fallback"/> when it is too short (a control point on an end).</summary>
+    private static Vector Direction(Vector v, Vector fallback) => v.Length < 0.5 ? fallback : v / v.Length;
 
     private void DrawHead(DrawingContext dc, Point tip, Vector direction, double headLength)
     {
@@ -279,7 +377,7 @@ public sealed class ArrowAnnotation : LineAnnotation
         dc.DrawGeometry(brush, _headPen, head);
     }
 
-    public override Rect GetBounds() => Inflate(GetRect(), HeadLength * 0.6);
+    public override Rect GetBounds() => Inflate(ShapeRect(), HeadLength * 0.6);
 
     private double HeadLength => Math.Max(16, Thickness * 5);
 }

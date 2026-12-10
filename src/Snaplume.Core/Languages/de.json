@@ -219,8 +219,8 @@
   "Editor.Tool.Crop": "Zuschneiden",
   "Editor.Tool.CropTip": "Zuschneiden (C)",
   "Editor.Hint.Select": "Klicken Sie auf eine Anmerkung, um sie zu ändern · Ziehen zum Verschieben · Doppelklick auf einen Text zum Bearbeiten",
-  "Editor.Hint.Arrow": "Vom Anfang zur Spitze ziehen · Umschalt: 45°-Winkel",
-  "Editor.Hint.Line": "Zum Zeichnen ziehen · Umschalt: 45°-Winkel",
+  "Editor.Hint.Arrow": "Vom Anfang zur Spitze ziehen · Umschalt: 45°-Winkel · Mitte ziehen, um sie zu biegen",
+  "Editor.Hint.Line": "Zum Zeichnen ziehen · Umschalt: 45°-Winkel · Mitte ziehen, um sie zu biegen",
   "Editor.Hint.Rectangle": "Zum Zeichnen ziehen · Umschalt: Quadrat",
   "Editor.Hint.Ellipse": "Zum Zeichnen ziehen · Umschalt: Kreis",
   "Editor.Hint.Pen": "Freihand zeichnen",
@@ -1208,5 +1208,7 @@
   "Settings.Backup.FolderFailed": "Der Aufnahmeordner der importierten Einstellungen konnte nicht erstellt werden:\n{0}\n\n{1}\n\nDer aktuelle Aufnahmeordner wird beibehalten.",
   "Editor.Outline.Current": "Eigene Kontur",
   "Redact.ImageChanged": "Das Bild hat sich geändert, während sein Text gelesen wurde. Nichts wurde verborgen: Versuchen Sie es erneut.",
-  "Gallery.Favorite": "Favorit"
+  "Gallery.Favorite": "Favorit",
+  "Editor.Straighten": "Begradigen",
+  "Editor.RenumberSteps": "Schritte neu nummerieren"
 }

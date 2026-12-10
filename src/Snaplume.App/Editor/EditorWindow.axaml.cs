@@ -1961,7 +1961,18 @@ public partial class EditorWindow : Window
         if (AnnotCanvas.IsDragging || AnnotCanvas.Selected is not { } selected) return;
         var before = _document.BeginChange();
         _document.Annotations.Remove(selected);
+        // The later steps move down (1, 2, 4 would be left): the same undo step.
+        StepNumbering.CloseGaps(_document.Annotations, [selected]);
         _document.CommitChange(before);
+    }
+
+    /// <summary>Numbers the steps 1, 2, 3… again in their order, as one undo step.</summary>
+    private void RenumberSteps()
+    {
+        EndTextEdit();
+        if (AnnotCanvas.IsDragging) return;
+        var before = _document.BeginChange();
+        if (StepNumbering.Renumber(_document.Annotations)) _document.CommitChange(before);
     }
 
     /// <summary>
@@ -2083,27 +2094,38 @@ public partial class EditorWindow : Window
     {
         if (_busy || _textEditor != null || AnnotCanvas.IsDragging || AnnotCanvas.HasFloatingImage) return;
         if (e.TryGetPosition(AnnotCanvas, out var p) && AnnotCanvas.AnnotationAt(p) is { } hit) AnnotCanvas.Select(hit);
-        if (AnnotCanvas.Selected == null) return;
+        // Steps out of sequence: they can be numbered again from anywhere on the image.
+        bool renumber = StepNumbering.NeedsRenumber(_document.Annotations);
+        if (AnnotCanvas.Selected == null && !renumber) return;
         e.Handled = true;
-        MenuItem Item(string key, string gesture, Action action)
+        MenuItem Item(string key, string? gesture, Action action)
         {
-            var item = new MenuItem { Header = Loc.T(key), InputGesture = KeyGesture.Parse(gesture) };
+            var item = new MenuItem { Header = Loc.T(key), InputGesture = gesture == null ? null : KeyGesture.Parse(gesture) };
             item.Click += (_, _) => action();
             return item;
         }
-        var menu = new ContextMenu
+        var items = new List<Control>();
+        if (AnnotCanvas.Selected is { } selected)
         {
-            ItemsSource = new Control[]
-            {
+            items.AddRange(
+            [
                 Item("Editor.Duplicate", "Ctrl+D", DuplicateSelected),
                 Item("Editor.CopyAnnotation", "Ctrl+C", () => _ = CopyAnnotationAsync()),
                 new Separator(),
                 Item("Editor.BringToFront", "Ctrl+Shift+Up", () => MoveSelectedToEdge(front: true)),
                 Item("Editor.SendToBack", "Ctrl+Shift+Down", () => MoveSelectedToEdge(front: false)),
-                new Separator(),
-                Item("Editor.Delete", "Delete", DeleteSelected),
-            },
-        };
+            ]);
+            if (selected is LineAnnotation { Control: not null })
+                items.Add(Item("Editor.Straighten", null, () => AnnotCanvas.ApplyToSelection(a => ((LineAnnotation)a).Control = null)));
+            items.Add(new Separator());
+            items.Add(Item("Editor.Delete", "Delete", DeleteSelected));
+        }
+        if (renumber)
+        {
+            if (items.Count > 0) items.Add(new Separator());
+            items.Add(Item("Editor.RenumberSteps", null, RenumberSteps));
+        }
+        var menu = new ContextMenu { ItemsSource = items };
         menu.Open(AnnotCanvas);
     }
 

@@ -629,6 +629,12 @@ public sealed class AnnotationCanvas : Control
         if (_selected != null && _tool != EditorTool.Crop)
         {
             int handle = HitHandle(_selected.GetHandles(), p);
+            // Double-click on the middle of a curved line or arrow: straight again.
+            if (handle == 2 && e.ClickCount == 2 && _selected is LineAnnotation { Control: not null })
+            {
+                ApplyToSelection(a => ((LineAnnotation)a).Control = null);
+                return;
+            }
             if (handle >= 0)
             {
                 _handleIndex = handle;
@@ -757,7 +763,8 @@ public sealed class AnnotationCanvas : Control
 
             case DragMode.Handle when _selected != null:
                 EnsureCheckpoint();
-                if (shift && _selected is LineAnnotation line)
+                // Shift: 45° steps for the ends (the middle of a line bends it freely).
+                if (shift && _selected is LineAnnotation line && _handleIndex < 2)
                     p = Constrain(_handleIndex == 0 ? line.End : line.Start, p, isLine: true);
                 _selected.MoveHandle(_handleIndex, p);
                 break;
