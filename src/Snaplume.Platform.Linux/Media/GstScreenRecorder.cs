@@ -351,10 +351,18 @@ internal sealed class GstRecording : IScreenRecording
         var match = System.Text.RegularExpressions.Regex.Match(structure, @"(?:^|[\s,])peak=\([^)]*\)\s*[<{]([^>}]*)[>}]");
         if (!match.Success) return null;
         double? loudest = null;
-        foreach (var part in match.Groups[1].Value.Split(','))
-            if (double.TryParse(part.Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var value)
-                && !double.IsNaN(value))
-                loudest = loudest is { } l ? Math.Max(l, value) : value;
+        foreach (var raw in match.Groups[1].Value.Split(','))
+        {
+            // Digital silence is printed "-inf", which .NET does not read ("-Infinity" or "-∞" only).
+            var part = raw.Trim();
+            double value;
+            if (part.Equals("-inf", StringComparison.OrdinalIgnoreCase)) value = double.NegativeInfinity;
+            else if (part.Equals("inf", StringComparison.OrdinalIgnoreCase) || part.Equals("+inf", StringComparison.OrdinalIgnoreCase))
+                value = double.PositiveInfinity;
+            else if (!double.TryParse(part, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out value))
+                continue;
+            if (!double.IsNaN(value)) loudest = loudest is { } l ? Math.Max(l, value) : value;
+        }
         return loudest;
     }
 

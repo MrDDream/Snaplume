@@ -468,7 +468,9 @@ public sealed class AppSettings
         bool folderHere;
         try
         {
-            folderHere = Directory.Exists(imported.WorkspaceFolder) || Directory.CreateDirectory(imported.WorkspaceFolder).Exists;
+            // Nothing is created before the user confirms: a missing folder whose parent exists is created when applied.
+            string folder = Path.GetFullPath(imported.WorkspaceFolder);
+            folderHere = Directory.Exists(folder) || Path.GetDirectoryName(folder) is { } parent && Directory.Exists(parent);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {

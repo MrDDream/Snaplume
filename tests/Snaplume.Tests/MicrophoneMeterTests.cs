@@ -36,6 +36,10 @@ public class MicrophoneMeterTests
         Assert.Equal(-8.25, GstRecording.ParsePeak(message));
         Assert.Equal(-3, GstRecording.ParsePeak("level, peak=(double){ -3, -inf };"));
         Assert.Equal(-3, GstRecording.ParsePeak("level, peak=(GValueArray)< -3, nan >"));
+        // A microphone that starts muted: silence, not "no measure" (the meter shows, at zero).
+        Assert.Equal(double.NegativeInfinity, GstRecording.ParsePeak("level, peak=(double){ -inf };"));
+        Assert.Equal(double.NegativeInfinity, GstRecording.ParsePeak("level, peak=(GValueArray)< -inf, -INF >"));
+        Assert.Equal(0, AudioLevel.FromDecibels(double.NegativeInfinity));
         Assert.Null(GstRecording.ParsePeak("level, rms=(GValueArray)< -13 >;"));
         Assert.Null(GstRecording.ParsePeak("level, peak=(GValueArray)< >;"));
     }

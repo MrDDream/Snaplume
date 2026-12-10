@@ -1204,5 +1204,6 @@
   "Gallery.NoMatchFilterHint": "Scegli «Tutto» per mostrare tutte le acquisizioni.",
   "Settings.Video.ShowCursor": "Mostra il puntatore del mouse",
   "Settings.Video.ShowCursorDescription": "Il puntatore appare nelle registrazioni.",
-  "Recording.MicLevel": "Livello del microfono"
+  "Recording.MicLevel": "Livello del microfono",
+  "Settings.Backup.FolderFailed": "Impossibile creare la cartella delle catture delle impostazioni importate:\n{0}\n\n{1}\n\nViene mantenuta la cartella delle catture attuale."
 }

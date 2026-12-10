@@ -1204,5 +1204,6 @@
   "Gallery.NoMatchFilterHint": "Elija «Todo» para mostrar todas las capturas.",
   "Settings.Video.ShowCursor": "Mostrar el puntero del ratón",
   "Settings.Video.ShowCursorDescription": "El puntero aparece en las grabaciones.",
-  "Recording.MicLevel": "Nivel del micrófono"
+  "Recording.MicLevel": "Nivel del micrófono",
+  "Settings.Backup.FolderFailed": "No se pudo crear la carpeta de capturas de la configuración importada:\n{0}\n\n{1}\n\nSe conserva la carpeta de capturas actual."
 }

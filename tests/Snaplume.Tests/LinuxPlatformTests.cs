@@ -412,6 +412,10 @@ public class LinuxPlatformTests
     }
 
     [Fact]
-    public void Notification_bodies_are_escaped() =>
+    public void Notification_bodies_are_escaped_only_for_servers_that_read_markup()
+    {
         Assert.Equal("a &lt;b&gt; &amp; c", Notifications.EscapeBody("a <b> & c"));
+        Assert.Equal("a &lt;b&gt; &amp; c", Notifications.BodyFor("a <b> & c", markup: true));
+        Assert.Equal("Tom & Jerry <1>.png", Notifications.BodyFor("Tom & Jerry <1>.png", markup: false));
+    }
 }

@@ -1204,5 +1204,6 @@
   "Gallery.NoMatchFilterHint": "Choose \"All\" to show every screenshot.",
   "Settings.Video.ShowCursor": "Show the mouse pointer",
   "Settings.Video.ShowCursorDescription": "The pointer appears in the recordings.",
-  "Recording.MicLevel": "Microphone level"
+  "Recording.MicLevel": "Microphone level",
+  "Settings.Backup.FolderFailed": "The capture folder of the imported settings could not be created:\n{0}\n\n{1}\n\nThe current capture folder is kept."
 }

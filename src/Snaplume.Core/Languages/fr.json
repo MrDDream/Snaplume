@@ -1204,5 +1204,6 @@
   "Gallery.NoMatchFilterHint": "Choisissez « Tout » pour afficher toutes les captures.",
   "Settings.Video.ShowCursor": "Afficher le pointeur de la souris",
   "Settings.Video.ShowCursorDescription": "Le pointeur apparaît dans les enregistrements.",
-  "Recording.MicLevel": "Niveau du microphone"
+  "Recording.MicLevel": "Niveau du microphone",
+  "Settings.Backup.FolderFailed": "Le dossier des captures des paramètres importés n'a pas pu être créé :\n{0}\n\n{1}\n\nLe dossier des captures actuel est conservé."
 }

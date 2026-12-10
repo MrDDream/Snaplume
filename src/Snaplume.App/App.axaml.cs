@@ -789,7 +789,27 @@ public partial class App : Application
         {
             result.ActiveWorkspace = "";
         }
+        // An imported folder that is missing here is only created now that the user confirmed.
+        if (folderChanged && !Directory.Exists(result.WorkspaceFolder))
+        {
+            try
+            {
+                Directory.CreateDirectory(result.WorkspaceFolder);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                ErrorLog.Write("Dossier des captures importé", ex);
+                await Dialogs.ShowAsync(null, Loc.T("Settings.Backup.FolderFailed", result.WorkspaceFolder, ex.Message), "Snaplume",
+                    DialogButtons.Ok, DialogIcon.Warning);
+                result.WorkspaceFolder = current.WorkspaceFolder;
+                result.WorkspaceFolders = new Dictionary<string, string>(current.WorkspaceFolders, StringComparer.OrdinalIgnoreCase);
+                folderChanged = false;
+            }
+        }
+        // Imported or reset settings may also change the active workspace (or its folder) under the same root.
+        string previousActive = Workspaces.ActiveFolder;
         AppServices.Settings = result;
+        bool activeChanged = !PathRules.SamePath(previousActive, Workspaces.ActiveFolder);
         ThemeManager.Apply(result.Theme);
         try
         {
@@ -809,7 +829,7 @@ public partial class App : Application
         {
             ErrorLog.Write("Démarrage avec la session", ex);
         }
-        if (folderChanged)
+        if (folderChanged || activeChanged)
         {
             _workspace?.Reload();
             _quickPanel?.Reload();

@@ -1204,5 +1204,6 @@
   "Gallery.NoMatchFilterHint": "Wählen Sie „Alle“, um alle Aufnahmen anzuzeigen.",
   "Settings.Video.ShowCursor": "Mauszeiger anzeigen",
   "Settings.Video.ShowCursorDescription": "Der Zeiger erscheint in den Aufnahmen.",
-  "Recording.MicLevel": "Mikrofonpegel"
+  "Recording.MicLevel": "Mikrofonpegel",
+  "Settings.Backup.FolderFailed": "Der Aufnahmeordner der importierten Einstellungen konnte nicht erstellt werden:\n{0}\n\n{1}\n\nDer aktuelle Aufnahmeordner wird beibehalten."
 }

@@ -55,6 +55,22 @@ public class SettingsBackupTests : IDisposable
         Assert.Equal("Ctrl+Alt+R", imported.HotkeyRegion);
     }
 
+    [Fact]
+    public void A_missing_folder_is_not_created_before_the_import_is_confirmed()
+    {
+        var other = Current();
+        other.WorkspaceFolder = Path.Combine(_folder, "New captures");
+        var imported = AppSettings.Imported(other.ToJson(), Current());
+        // Its parent exists: kept, and only created once the settings are applied.
+        Assert.Equal(other.WorkspaceFolder, imported.WorkspaceFolder);
+        Assert.False(Directory.Exists(other.WorkspaceFolder));
+
+        other.WorkspaceFolder = Path.Combine(_folder, "missing", "deeper", "Captures");
+        imported = AppSettings.Imported(other.ToJson(), Current());
+        Assert.Equal(_folder, imported.WorkspaceFolder);
+        Assert.False(Directory.Exists(Path.Combine(_folder, "missing")));
+    }
+
     [Theory]
     [InlineData("not json")]
     [InlineData("[1, 2]")]
