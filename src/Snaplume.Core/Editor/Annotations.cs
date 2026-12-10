@@ -559,8 +559,9 @@ public sealed class PixelateAnnotation : BoxAnnotation
             dc.DrawRectangle(new ImmutableSolidColorBrush(SolidColor), null, rect);
             return;
         }
+        var (bitmap, region) = Mode == RedactMode.Blur ? baseImage.BlurredBitmap(BlurSigma, area) : baseImage.PixelatedBitmap(BlockSize, area);
         using (dc.PushClip(rect))
-            dc.DrawImage(Mode == RedactMode.Blur ? baseImage.BlurredBitmap(BlurSigma) : baseImage.PixelatedBitmap(BlockSize), baseImage.Bounds);
+            dc.DrawImage(bitmap, new Rect(region.X, region.Y, region.Width, region.Height));
     }
 }
 

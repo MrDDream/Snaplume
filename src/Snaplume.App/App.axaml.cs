@@ -153,6 +153,9 @@ public partial class App : Application
         HotkeyBox.FocusChanged += OnHotkeyBoxFocusChanged;
         RegisterHotkeys(showWarnings: true);
         StartCleanup();
+        // Thumbnails kept between sessions; the least used go first past the limit.
+        ThumbnailStore.Folder = ThumbnailStore.DefaultFolder();
+        _ = Task.Run(() => ThumbnailStore.Trim());
         // The text of the captures is read once Snaplume has settled.
         DispatcherTimer.RunOnce(() => Texts.Restart(), TimeSpan.FromSeconds(30));
         if (unavailableFolder != null)

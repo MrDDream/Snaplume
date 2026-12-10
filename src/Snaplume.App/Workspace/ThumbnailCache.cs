@@ -64,10 +64,21 @@ public static class ThumbnailCache
             cancellation.ThrowIfCancellationRequested();
             // Another gallery may have decoded it while this one was waiting.
             if (TryGet(key, boxWidth, boxHeight) is { } decoded) return decoded;
+            // Kept on disk from an earlier session.
+            string? stored = ThumbnailStore.Folder == null ? null : ThumbnailStore.NameOf(path, modifiedUtc, length, boxWidth, boxHeight);
+            if (stored != null && await Task.Run(() => FromDisk(stored, boxWidth, boxHeight), cancellation).ConfigureAwait(false) is { } kept)
+            {
+                Add(key, kept);
+                return kept;
+            }
             var thumbnail = isVideo
                 ? await DecodeVideoAsync(path, boxWidth, boxHeight, cancellation).ConfigureAwait(false)
                 : await Task.Run(() => DecodeImage(path, boxWidth, boxHeight, cancellation), cancellation).ConfigureAwait(false);
-            if (thumbnail != null) Add(key, thumbnail);
+            if (thumbnail != null)
+            {
+                Add(key, thumbnail);
+                if (stored != null) _ = Task.Run(() => ToDisk(stored, thumbnail), CancellationToken.None);
+            }
             return thumbnail;
         }
         finally
@@ -109,6 +120,40 @@ public static class ThumbnailCache
         Recent.Remove(node);
         _bytes -= node.Value.Value.Bytes;
         if (LatestKey.TryGetValue(key.Path, out var latest) && latest == key) LatestKey.Remove(key.Path);
+    }
+
+    /// <summary>A thumbnail kept on disk (<see cref="ThumbnailStore"/>); null when there is none, or it cannot be read.</summary>
+    private static Thumbnail? FromDisk(string name, int boxWidth, int boxHeight)
+    {
+        if (ThumbnailStore.Read(name) is not { } stored) return null;
+        try
+        {
+            using var codec = SKCodec.Create(new MemoryStream(stored.Png, writable: false));
+            if (codec == null) return null;
+            var info = new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
+            using var bitmap = new SKBitmap(info);
+            if (codec.GetPixels(info, bitmap.GetPixels()) != SKCodecResult.Success) return null;
+            return new Thumbnail(ToAvalonia(bitmap), stored.Description, boxWidth, boxHeight);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Keeps a thumbnail on disk for the next sessions; a failure only costs decoding it again.</summary>
+    private static void ToDisk(string name, Thumbnail thumbnail)
+    {
+        try
+        {
+            using var png = new MemoryStream();
+            thumbnail.Image.Save(png, PngBitmapEncoderOptions.Default);
+            ThumbnailStore.Write(name, png.ToArray(), thumbnail.Dimensions);
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            ErrorLog.Write("Vignette sur disque", ex);
+        }
     }
 
     /// <summary>A frame of the video, from the platform (Windows media engine, ffmpeg...).</summary>

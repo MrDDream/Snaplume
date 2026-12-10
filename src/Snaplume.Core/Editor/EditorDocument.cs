@@ -695,9 +695,11 @@ public sealed class EditorDocument
                     System.Runtime.InteropServices.MemoryMarshal.Cast<byte, uint>(result.Pixels.AsSpan(y * source.Stride + area.X * 4, area.Width * 4)).Fill(bgra);
                 continue;
             }
-            var blocks = pixelate.Mode == RedactMode.Blur ? BaseImage.BlurredPixels(pixelate.BlurSigma) : BaseImage.PixelatedPixels(pixelate.BlockSize);
+            var (blocks, region) = pixelate.Mode == RedactMode.Blur
+                ? BaseImage.BlurredPixels(pixelate.BlurSigma, area)
+                : BaseImage.PixelatedPixels(pixelate.BlockSize, area);
             for (int y = area.Y; y < area.Y + area.Height; y++)
-                Buffer.BlockCopy(blocks.Pixels, y * source.Stride + area.X * 4, result.Pixels, y * source.Stride + area.X * 4, area.Width * 4);
+                Buffer.BlockCopy(blocks.Pixels, (y - region.Y) * blocks.Stride + (area.X - region.X) * 4, result.Pixels, y * source.Stride + area.X * 4, area.Width * 4);
         }
         return result;
     }

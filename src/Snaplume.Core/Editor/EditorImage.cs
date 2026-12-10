@@ -12,13 +12,25 @@ namespace Snaplume.Editor;
 public sealed class EditorImage
 {
     private WriteableBitmap? _bitmap;
-    /// <summary>Block sizes whose pixelated image is kept (see <see cref="PixelatedBitmap"/>); the least recently used goes first.</summary>
-    internal const int PixelatedCacheSize = 3;
 
-    /// <summary>The whole image pixelated, per block size (see <see cref="PixelatedBitmap"/>).</summary>
-    private readonly Dictionary<int, (PixelBuffer Pixels, WriteableBitmap? Bitmap)> _pixelated = new();
-    /// <summary>Block sizes of <see cref="_pixelated"/>, the most recently used last.</summary>
-    private readonly List<int> _pixelatedOrder = new();
+    /// <summary>At most this much pixelated or blurred image is kept (see <see cref="Redacted"/>), the least recently used going first.</summary>
+    internal const long RedactedCacheBytes = 128L * 1024 * 1024;
+    internal const int RedactedCacheEntries = 64;
+
+    /// <summary>
+    /// The pieces of image pixelated or blurred, per strength (a negative one is a blur) and region of the image. A
+    /// region is the area asked for, widened by what a blur reads around it and rounded out to a coarse grid: moving
+    /// or resizing an area a little reuses the same piece.
+    /// </summary>
+    private readonly Dictionary<RedactKey, (PixelBuffer Pixels, WriteableBitmap? Bitmap)> _redacted = new();
+    /// <summary>Keys of <see cref="_redacted"/>, the most recently used last.</summary>
+    private readonly List<RedactKey> _redactedOrder = new();
+    private long _redactedBytes;
+
+    private readonly record struct RedactKey(int Strength, PixelRect Region);
+
+    /// <summary>Side of the grid the regions are rounded out to, in pixels (a multiple of the block size when pixelating).</summary>
+    private const int Tile = 64;
 
     /// <param name="pixels">Taken over: the caller must not change it afterwards.</param>
     public EditorImage(PixelBuffer pixels) => Pixels = pixels;
@@ -32,20 +44,89 @@ public sealed class EditorImage
     public Bitmap Bitmap => _bitmap ??= AvaloniaImages.ToBitmap(Pixels);
 
     /// <summary>
-    /// The whole image pixelated on a grid anchored at its corner, computed once per block size: moving or
-    /// resizing a pixelated area only changes its clip, so the blocks never shimmer, and pixelating an already
-    /// pixelated area gives the same pixels.
+    /// The image pixelated around <paramref name="area"/>, on a grid anchored at the image's corner, and the region of
+    /// the image it covers (to be drawn there, clipped to the area): moving or resizing a pixelated area never makes
+    /// the blocks shimmer, and pixelating an already pixelated area gives the same pixels.
     /// </summary>
-    public Bitmap PixelatedBitmap(int block)
+    public (Bitmap Bitmap, PixelRect Region) PixelatedBitmap(int block, PixelRect area) => RedactedBitmap(Math.Max(1, block), area);
+
+    /// <summary>The image blurred (strength <paramref name="sigma"/>) around <paramref name="area"/>, like <see cref="PixelatedBitmap"/>.</summary>
+    public (Bitmap Bitmap, PixelRect Region) BlurredBitmap(int sigma, PixelRect area) => RedactedBitmap(-Math.Max(1, sigma), area);
+
+    /// <summary>Pixels of <see cref="PixelatedBitmap"/> (burnt into the base image kept on disk).</summary>
+    public (PixelBuffer Pixels, PixelRect Region) PixelatedPixels(int block, PixelRect area) => RedactedPixels(Math.Max(1, block), area);
+
+    /// <summary>Pixels of <see cref="BlurredBitmap"/> (burnt into the base image kept on disk).</summary>
+    public (PixelBuffer Pixels, PixelRect Region) BlurredPixels(int sigma, PixelRect area) => RedactedPixels(-Math.Max(1, sigma), area);
+
+    private (Bitmap, PixelRect) RedactedBitmap(int strength, PixelRect area)
     {
-        lock (_pixelated)
+        lock (_redacted)
         {
-            var entry = PixelatedEntry(block);
-            if (entry.Bitmap != null) return entry.Bitmap;
-            var bitmap = AvaloniaImages.ToBitmap(entry.Pixels);
-            _pixelated[block] = (entry.Pixels, bitmap);
-            return bitmap;
+            var (key, entry) = Redacted(strength, area);
+            if (entry.Bitmap == null)
+            {
+                entry = (entry.Pixels, AvaloniaImages.ToBitmap(entry.Pixels));
+                _redacted[key] = entry;
+            }
+            return (entry.Bitmap, key.Region);
         }
+    }
+
+    private (PixelBuffer, PixelRect) RedactedPixels(int strength, PixelRect area)
+    {
+        lock (_redacted)
+        {
+            var (key, entry) = Redacted(strength, area);
+            return (entry.Pixels, key.Region);
+        }
+    }
+
+    /// <summary>
+    /// The region of the image computed for an area: widened by the reach of a blur (its pixels depend on those
+    /// around), rounded out to <see cref="Tile"/> (to a multiple of the block when pixelating, so the grid stays the
+    /// image's), within the image.
+    /// </summary>
+    internal static PixelRect RegionFor(int strength, PixelRect area, int width, int height)
+    {
+        int margin = strength < 0 ? 3 * -strength + 2 : 0;
+        int tile = strength > 0 ? strength * Math.Max(1, (Tile + strength - 1) / strength) : Tile;
+        int x0 = Math.Max(0, (area.X - margin) / tile * tile);
+        int y0 = Math.Max(0, (area.Y - margin) / tile * tile);
+        int x1 = Math.Min(width, (int)Math.Min(int.MaxValue, ((long)area.X + area.Width + margin + tile - 1) / tile * tile));
+        int y1 = Math.Min(height, (int)Math.Min(int.MaxValue, ((long)area.Y + area.Height + margin + tile - 1) / tile * tile));
+        return new PixelRect(x0, y0, Math.Max(1, x1 - x0), Math.Max(1, y1 - y0));
+    }
+
+    /// <summary>
+    /// The piece of image of a strength around an area, made when missing; past <see cref="RedactedCacheBytes"/> or
+    /// <see cref="RedactedCacheEntries"/>, the least recently used ones are dropped.
+    /// </summary>
+    private (RedactKey Key, (PixelBuffer Pixels, WriteableBitmap? Bitmap) Entry) Redacted(int strength, PixelRect area)
+    {
+        var region = RegionFor(strength, area, Width, Height);
+        var key = new RedactKey(strength, region);
+        _redactedOrder.Remove(key);
+        _redactedOrder.Add(key);
+        if (!_redacted.TryGetValue(key, out var entry))
+        {
+            var piece = Pixels.Crop(region.X, region.Y, region.Width, region.Height);
+            entry = (strength < 0 ? Blur(piece, -strength) : Pixelate(piece, strength), null);
+            _redacted[key] = entry;
+            _redactedBytes += entry.Pixels.Pixels.Length;
+            while ((_redactedBytes > RedactedCacheBytes || _redactedOrder.Count > RedactedCacheEntries) && _redactedOrder[0] != key)
+            {
+                var oldest = _redactedOrder[0];
+                _redactedOrder.RemoveAt(0);
+                // A bitmap already drawn keeps its own reference until the next frame (see ReleaseBitmaps).
+                if (_redacted.Remove(oldest, out var evicted))
+                {
+                    _redactedBytes -= evicted.Pixels.Pixels.Length;
+                    evicted.Bitmap?.Dispose();
+                }
+            }
+        }
+        return (key, entry);
     }
 
     /// <summary>
@@ -54,62 +135,24 @@ public sealed class EditorImage
     /// </summary>
     public void ReleaseBitmaps()
     {
-        lock (_pixelated)
+        lock (_redacted)
         {
             _bitmap?.Dispose();
             _bitmap = null;
-            foreach (var (_, bitmap) in _pixelated.Values) bitmap?.Dispose();
-            _pixelated.Clear();
-            _pixelatedOrder.Clear();
+            foreach (var (_, bitmap) in _redacted.Values) bitmap?.Dispose();
+            _redacted.Clear();
+            _redactedOrder.Clear();
+            _redactedBytes = 0;
         }
     }
 
-    /// <summary>
-    /// The whole image blurred (strength <paramref name="sigma"/>), computed once per strength like
-    /// <see cref="PixelatedBitmap"/> (and kept in the same cache, under a negative key).
-    /// </summary>
-    public Bitmap BlurredBitmap(int sigma) => PixelatedBitmap(-Math.Max(1, sigma));
-
-    /// <summary>Pixels of <see cref="BlurredBitmap"/> (burnt into the base image kept on disk).</summary>
-    public PixelBuffer BlurredPixels(int sigma) => PixelatedPixels(-Math.Max(1, sigma));
-
-    /// <summary>Pixels of <see cref="PixelatedBitmap"/> (burnt into the base image kept on disk).</summary>
-    public PixelBuffer PixelatedPixels(int block)
-    {
-        lock (_pixelated) return PixelatedEntry(block).Pixels;
-    }
-
-    /// <summary>Block sizes kept, the most recently used last (for the tests).</summary>
-    internal IReadOnlyList<int> PixelatedBlockSizes
+    /// <summary>The pieces kept, the most recently used last: strength and region (for the tests).</summary>
+    internal IReadOnlyList<(int Strength, PixelRect Region)> RedactedPieces
     {
         get
         {
-            lock (_pixelated) return _pixelatedOrder.ToList();
+            lock (_redacted) return _redactedOrder.Select(k => (k.Strength, k.Region)).ToList();
         }
-    }
-
-    /// <summary>
-    /// The pixelated image of a block size, made when missing. Only the last <see cref="PixelatedCacheSize"/> sizes
-    /// used are kept (each one is a copy of the whole image): the bitmap of the others is disposed.
-    /// </summary>
-    private (PixelBuffer Pixels, WriteableBitmap? Bitmap) PixelatedEntry(int block)
-    {
-        _pixelatedOrder.Remove(block);
-        _pixelatedOrder.Add(block);
-        if (!_pixelated.TryGetValue(block, out var entry))
-        {
-            // A negative key is a blur of that strength.
-            entry = (block < 0 ? Blur(Pixels, -block) : Pixelate(Pixels, Math.Max(1, block)), null);
-            _pixelated[block] = entry;
-            while (_pixelatedOrder.Count > PixelatedCacheSize)
-            {
-                int oldest = _pixelatedOrder[0];
-                _pixelatedOrder.RemoveAt(0);
-                // A bitmap already drawn keeps its own reference until the next frame (see ReleaseBitmaps).
-                if (_pixelated.Remove(oldest, out var evicted)) evicted.Bitmap?.Dispose();
-            }
-        }
-        return entry;
     }
 
     /// <summary>The image blurred (Gaussian, standard deviation <paramref name="sigma"/> pixels, edges repeated), opaque.</summary>

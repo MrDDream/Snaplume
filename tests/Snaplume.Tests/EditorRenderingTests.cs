@@ -377,19 +377,19 @@ public class EditorRenderingTests
     }
 
     [AvaloniaFact]
-    public void Pixelated_images_are_kept_for_the_last_three_block_sizes()
+    public void Pixelated_pieces_are_kept_per_strength_and_region_and_released()
     {
-        var image = new EditorImage(Noise(64, 64));
-        var first = image.PixelatedBitmap(4);
-        Assert.Same(first, image.PixelatedBitmap(4));
-        image.PixelatedBitmap(8);
-        image.PixelatedBitmap(12);
-        image.PixelatedPixels(4); // used again: the least recently used is now 8
-        image.PixelatedBitmap(16);
-        Assert.Equal(new[] { 12, 4, 16 }, image.PixelatedBlockSizes);
-        Assert.Same(first, image.PixelatedBitmap(4));
+        var image = new EditorImage(Noise(256, 256));
+        var area = new PixelRect(70, 70, 40, 30);
+        var (first, region) = image.PixelatedBitmap(4, area);
+        // Rounded out to the grid: a small move reuses the same piece.
+        Assert.Equal(new PixelRect(64, 64, 64, 64), region);
+        Assert.Same(first, image.PixelatedBitmap(4, new PixelRect(72, 75, 40, 30)).Bitmap);
+        image.PixelatedBitmap(8, area);
+        image.BlurredBitmap(3, area);
+        Assert.Equal([4, 8, -3], image.RedactedPieces.Select(p => p.Strength));
         image.ReleaseBitmaps();
-        Assert.Empty(image.PixelatedBlockSizes);
+        Assert.Empty(image.RedactedPieces);
     }
 
     [AvaloniaFact]
