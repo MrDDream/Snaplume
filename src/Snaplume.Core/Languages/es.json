@@ -1433,5 +1433,13 @@
   "Player.Web.Cuts.One": "Se quita {0} fragmento cortado en el reproductor ({1}).",
   "Player.Web.Cuts.Many": "Se quitan {0} fragmentos cortados en el reproductor ({1}).",
   "Player.Web.EditNeedsFfmpeg": "Los cortes, la velocidad y el silencio necesitan el módulo FFmpeg.",
-  "Player.Web.NothingLeft": "No queda nada una vez quitados los fragmentos cortados."
+  "Player.Web.NothingLeft": "No queda nada una vez quitados los fragmentos cortados.",
+  "Settings.Video.Keys": "Teclas pulsadas",
+  "Settings.Video.KeysDescription": "Muestra las teclas pulsadas en la parte inferior de la zona grabada, en el vídeo.",
+  "Settings.Video.KeysUnavailable": "No disponible en este sistema: Wayland no deja que una aplicación vea las teclas pulsadas en las demás.",
+  "Settings.Video.KeysAllWarning": "Todo lo que se escriba aparecerá en el vídeo, contraseñas incluidas.",
+  "Settings.Video.Keys.Off": "Desactivado",
+  "Settings.Video.Keys.Shortcuts": "Solo atajos",
+  "Settings.Video.Keys.All": "Todas las teclas",
+  "Recording.KeysTitle": "Teclas pulsadas"
 }

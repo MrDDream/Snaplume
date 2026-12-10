@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Snaplume.Capturing;
 using Snaplume.Core;
+using Snaplume.Recording;
 using Snaplume.Editor;
 using Snaplume.Platform;
 using Snaplume.Ui;
@@ -121,6 +122,11 @@ public partial class SettingsWindow : Window
         CursorVideoCheck.IsChecked = settings.VideoShowCursor;
         ClicksCheck.IsChecked = settings.VideoShowClicks;
         ZoomCheck.IsChecked = settings.VideoClickZoom;
+        var keyModes = KeystrokeModes.Ids.Select(id => new ChoiceItem(id, Loc.T("Settings.Video.Keys." + char.ToUpperInvariant(id[0]) + id[1..]))).ToList();
+        KeysBox.ItemsSource = keyModes;
+        KeysBox.SelectedItem = keyModes.First(k => Equals(k.Value, KeystrokeModes.Id(KeystrokeModes.Parse(settings.VideoKeystrokes))));
+        KeysBox.SelectionChanged += (_, _) => UpdateKeysWarning();
+        UpdateKeysWarning();
         var framerates = Framerates.Select(f => new ChoiceItem(f, Loc.T("Settings.Video.FramerateValue", f))).ToList();
         FramerateBox.ItemsSource = framerates;
         FramerateBox.SelectedItem = framerates.FirstOrDefault(f => Equals(f.Value, settings.VideoFramerate)) ?? framerates.First(f => Equals(f.Value, 30));
@@ -182,6 +188,10 @@ public partial class SettingsWindow : Window
         };
     }
 
+    /// <summary>"Every key" shows what is typed, passwords included: said under the choice.</summary>
+    private void UpdateKeysWarning() =>
+        KeysWarning.IsVisible = KeysRow.IsEnabled && Equals((KeysBox.SelectedItem as ChoiceItem)?.Value, KeystrokeModes.Id(KeystrokeMode.All));
+
     /// <summary>Hides or explains what this system cannot do (start with the session, click highlight, global shortcuts...).</summary>
     private void AdaptToPlatform()
     {
@@ -199,6 +209,12 @@ public partial class SettingsWindow : Window
         {
             CursorRow.IsEnabled = false;
             CursorDescription.Text = Loc.T("Settings.Capture.IncludeCursorUnavailable");
+        }
+        if (!platform.Has(PlatformFeatures.Keystrokes))
+        {
+            KeysRow.IsEnabled = false;
+            KeysDescription.Text = Loc.T("Settings.Video.KeysUnavailable");
+            UpdateKeysWarning();
         }
         if (!platform.Has(PlatformFeatures.ClickZoom))
         {
@@ -686,6 +702,7 @@ public partial class SettingsWindow : Window
         Take(s => s.VideoShowCursor, (s, v) => s.VideoShowCursor = v);
         Take(s => s.VideoShowClicks, (s, v) => s.VideoShowClicks = v);
         Take(s => s.VideoClickZoom, (s, v) => s.VideoClickZoom = v);
+        Take(s => s.VideoKeystrokes, (s, v) => s.VideoKeystrokes = v);
         Take(s => s.VideoFramerate, (s, v) => s.VideoFramerate = v);
         Take(s => s.VideoWebcam, (s, v) => s.VideoWebcam = v);
         Take(s => s.VideoWebcamDevice, (s, v) => s.VideoWebcamDevice = v);
@@ -843,6 +860,7 @@ public partial class SettingsWindow : Window
         Result.VideoShowClicks = ClicksCheck.IsChecked == true;
         // Kept as it was where the system cannot zoom (the row is disabled).
         if (ZoomRow.IsEnabled) Result.VideoClickZoom = ZoomCheck.IsChecked == true;
+        if (KeysRow.IsEnabled) Result.VideoKeystrokes = (KeysBox.SelectedItem as ChoiceItem)?.Value as string ?? "shortcuts";
         Result.VideoFramerate = (FramerateBox.SelectedItem as ChoiceItem)?.Value as int? ?? 30;
         Result.VideoWebcam = WebcamCheck.IsChecked == true;
         if (_webcamsLoaded) Result.VideoWebcamDevice = (WebcamDeviceBox.SelectedItem as ChoiceItem)?.Value as string ?? "";

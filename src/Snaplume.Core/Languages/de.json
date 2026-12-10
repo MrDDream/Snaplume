@@ -1424,5 +1424,13 @@
   "Player.Web.Cuts.One": "{0} im Player herausgeschnittener Abschnitt wird weggelassen ({1}).",
   "Player.Web.Cuts.Many": "{0} im Player herausgeschnittene Abschnitte werden weggelassen ({1}).",
   "Player.Web.EditNeedsFfmpeg": "Schnitte, Geschwindigkeit und Stummschaltung benötigen das FFmpeg-Modul.",
-  "Player.Web.NothingLeft": "Nach dem Entfernen der Abschnitte bleibt nichts übrig."
+  "Player.Web.NothingLeft": "Nach dem Entfernen der Abschnitte bleibt nichts übrig.",
+  "Settings.Video.Keys": "Gedrückte Tasten",
+  "Settings.Video.KeysDescription": "Zeigt die gedrückten Tasten unten im aufgenommenen Bereich, im Video.",
+  "Settings.Video.KeysUnavailable": "Auf diesem System nicht verfügbar: Wayland lässt eine Anwendung die in anderen gedrückten Tasten nicht sehen.",
+  "Settings.Video.KeysAllWarning": "Alles Getippte erscheint im Video, auch Passwörter.",
+  "Settings.Video.Keys.Off": "Aus",
+  "Settings.Video.Keys.Shortcuts": "Nur Tastenkürzel",
+  "Settings.Video.Keys.All": "Alle Tasten",
+  "Recording.KeysTitle": "Gedrückte Tasten"
 }

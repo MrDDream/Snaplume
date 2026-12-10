@@ -41,7 +41,7 @@ public static class WindowsPlatform
             PlatformFeatures.WindowDetection | PlatformFeatures.ScrollingCapture | PlatformFeatures.GlobalHotkeys
             | PlatformFeatures.ClickHighlight | PlatformFeatures.ExcludeFromCapture | PlatformFeatures.RecordAnyArea
             | PlatformFeatures.StartWithSession | PlatformFeatures.ActiveWindow | PlatformFeatures.ReplaceSystemCapture
-            | PlatformFeatures.ClickZoom;
+            | PlatformFeatures.ClickZoom | PlatformFeatures.Keystrokes;
 
         public IScreenCapture Screen { get; } = new ScreenCapture();
         public IWindowLocator Windows { get; } = new WindowLocator();
@@ -57,6 +57,7 @@ public static class WindowsPlatform
         public ISingleInstance SingleInstance { get; } = new SingleInstance();
         public IUpdateInstaller Updates { get; } = new UpdateInstaller();
         public ISoundPlayer Sound { get; } = new WindowsSound();
+        public IKeystrokeSource Keystrokes { get; } = new Recording.KeyboardWatcher();
 
         public ITray CreateTray(string tooltip) => new TrayIcon(tooltip);
     }

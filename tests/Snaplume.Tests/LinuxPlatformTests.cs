@@ -39,6 +39,7 @@ public class LinuxPlatformTests
         Assert.True(x11.HasFlag(PlatformFeatures.WindowDetection | PlatformFeatures.GlobalHotkeys | PlatformFeatures.RecordAnyArea));
         Assert.False(x11.HasFlag(PlatformFeatures.ExcludeFromCapture));
         Assert.True(x11.HasFlag(PlatformFeatures.ClickZoom));
+        Assert.True(x11.HasFlag(PlatformFeatures.Keystrokes));
 
         var bare = SessionInfo.Features(SessionKind.Wayland, false, false);
         Assert.Equal(PlatformFeatures.StartWithSession, bare);
@@ -47,6 +48,7 @@ public class LinuxPlatformTests
         Assert.False(full.HasFlag(PlatformFeatures.ClickHighlight));
         Assert.False(full.HasFlag(PlatformFeatures.ClickZoom));
         Assert.False(full.HasFlag(PlatformFeatures.ActiveWindow));
+        Assert.False(full.HasFlag(PlatformFeatures.Keystrokes));
     }
 
     [Theory]

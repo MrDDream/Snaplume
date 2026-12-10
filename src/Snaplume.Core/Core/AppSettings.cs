@@ -155,6 +155,11 @@ public sealed class AppSettings
     public bool VideoShowCursor { get; set; } = true;
     /// <summary>The video zooms in briefly around each mouse click.</summary>
     public bool VideoClickZoom { get; set; }
+    /// <summary>
+    /// Keys shown on screen during a recording: "off", "shortcuts" (combinations with Ctrl, Alt or Win, never what is
+    /// typed) or "all" (Recording.KeystrokeModes).
+    /// </summary>
+    public string VideoKeystrokes { get; set; } = "shortcuts";
     public int VideoFramerate { get; set; } = 30;
     /// <summary>Webcam inlaid in a corner of the recording (picture-in-picture).</summary>
     public bool VideoWebcam { get; set; }
@@ -438,6 +443,7 @@ public sealed class AppSettings
         VideoFramerate = Math.Clamp(VideoFramerate, 5, 60);
         VideoMicrophoneDevice = VideoMicrophoneDevice?.Trim() ?? defaults.VideoMicrophoneDevice;
         VideoWebcamDevice = VideoWebcamDevice?.Trim() ?? defaults.VideoWebcamDevice;
+        VideoKeystrokes = global::Snaplume.Recording.KeystrokeModes.Id(global::Snaplume.Recording.KeystrokeModes.Parse(VideoKeystrokes));
         VideoWebcamCorner = WebcamCorners.FirstOrDefault(c => string.Equals(c, VideoWebcamCorner, StringComparison.OrdinalIgnoreCase))
                             ?? defaults.VideoWebcamCorner;
         VideoWebcamSize = Math.Clamp(VideoWebcamSize, 10, 40);

@@ -1424,5 +1424,13 @@
   "Player.Web.Cuts.One": "{0} passaggio tagliato nel lettore viene escluso ({1}).",
   "Player.Web.Cuts.Many": "{0} passaggi tagliati nel lettore vengono esclusi ({1}).",
   "Player.Web.EditNeedsFfmpeg": "Tagli, velocità e silenzio richiedono il modulo FFmpeg.",
-  "Player.Web.NothingLeft": "Non resta nulla una volta tolti i passaggi tagliati."
+  "Player.Web.NothingLeft": "Non resta nulla una volta tolti i passaggi tagliati.",
+  "Settings.Video.Keys": "Tasti premuti",
+  "Settings.Video.KeysDescription": "Mostra i tasti premuti in basso nell'area registrata, nel video.",
+  "Settings.Video.KeysUnavailable": "Non disponibile su questo sistema: Wayland non consente a un'applicazione di vedere i tasti premuti nelle altre.",
+  "Settings.Video.KeysAllWarning": "Tutto ciò che viene digitato sarà nel video, password comprese.",
+  "Settings.Video.Keys.Off": "Disattivato",
+  "Settings.Video.Keys.Shortcuts": "Solo scorciatoie",
+  "Settings.Video.Keys.All": "Tutti i tasti",
+  "Recording.KeysTitle": "Tasti premuti"
 }

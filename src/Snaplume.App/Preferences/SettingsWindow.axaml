@@ -580,6 +580,19 @@
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
+                            <Border Classes="row">
+                                <DockPanel Name="KeysRow" Classes="dimmable">
+                                    <ComboBox Name="KeysBox" DockPanel.Dock="Right" VerticalAlignment="Top"
+                                              AutomationProperties.Name="{l:T Settings.Video.Keys}"
+                                              DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}" />
+                                    <StackPanel>
+                                        <TextBlock Classes="row-title" Text="{l:T Settings.Video.Keys}" />
+                                        <TextBlock Name="KeysDescription" Classes="row-description" Text="{l:T Settings.Video.KeysDescription}" />
+                                        <TextBlock Name="KeysWarning" Classes="row-description" IsVisible="False"
+                                                   Foreground="{DynamicResource WarningTextBrush}" Text="{l:T Settings.Video.KeysAllWarning}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
                             <Border Classes="row last">
                                 <DockPanel>
                                     <ComboBox Name="FramerateBox" DockPanel.Dock="Right"

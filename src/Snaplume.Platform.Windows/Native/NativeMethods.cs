@@ -358,6 +358,9 @@ internal static class NativeMethods
     [DllImport("user32.dll")]
     public static extern short GetAsyncKeyState(int key);
 
+    [DllImport("user32.dll", EntryPoint = "MapVirtualKeyW")]
+    public static extern uint MapVirtualKey(uint code, uint mapType);
+
     // ---- Win+Shift+S taken over: low-level keyboard hook ----
 
     public const int WH_KEYBOARD_LL = 13;

@@ -1433,5 +1433,13 @@
   "Player.Web.Cuts.One": "{0} passage cut in the player is left out ({1}).",
   "Player.Web.Cuts.Many": "{0} passages cut in the player are left out ({1}).",
   "Player.Web.EditNeedsFfmpeg": "Cuts, speed and silence need the FFmpeg module.",
-  "Player.Web.NothingLeft": "Nothing is left once the passages cut are taken out."
+  "Player.Web.NothingLeft": "Nothing is left once the passages cut are taken out.",
+  "Settings.Video.Keys": "Keys pressed",
+  "Settings.Video.KeysDescription": "Shows the keys pressed at the bottom of the recorded area, in the video.",
+  "Settings.Video.KeysUnavailable": "Not available on this system: Wayland does not let an application see the keys pressed in the others.",
+  "Settings.Video.KeysAllWarning": "Everything typed will be in the video, passwords included.",
+  "Settings.Video.Keys.Off": "Off",
+  "Settings.Video.Keys.Shortcuts": "Shortcuts only",
+  "Settings.Video.Keys.All": "Every key",
+  "Recording.KeysTitle": "Keys pressed"
 }

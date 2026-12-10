@@ -1424,5 +1424,13 @@
   "Player.Web.Cuts.One": "{0} passage coupé dans le lecteur est retiré ({1}).",
   "Player.Web.Cuts.Many": "{0} passages coupés dans le lecteur sont retirés ({1}).",
   "Player.Web.EditNeedsFfmpeg": "Les coupes, la vitesse et le silence nécessitent le module FFmpeg.",
-  "Player.Web.NothingLeft": "Il ne reste rien une fois les passages coupés retirés."
+  "Player.Web.NothingLeft": "Il ne reste rien une fois les passages coupés retirés.",
+  "Settings.Video.Keys": "Touches pressées",
+  "Settings.Video.KeysDescription": "Affiche les touches pressées en bas de la zone enregistrée, dans la vidéo.",
+  "Settings.Video.KeysUnavailable": "Indisponible sur ce système : Wayland ne laisse pas une application voir les touches pressées dans les autres.",
+  "Settings.Video.KeysAllWarning": "Tout ce qui est tapé figurera dans la vidéo, mots de passe compris.",
+  "Settings.Video.Keys.Off": "Désactivé",
+  "Settings.Video.Keys.Shortcuts": "Raccourcis seuls",
+  "Settings.Video.Keys.All": "Toutes les touches",
+  "Recording.KeysTitle": "Touches pressées"
 }

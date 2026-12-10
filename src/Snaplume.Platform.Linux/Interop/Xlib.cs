@@ -125,7 +125,12 @@ internal static unsafe class Xlib
     // ---- XInput 2: raw button events (click highlight) ----
 
     public const int XIAllMasterDevices = 1;
+    public const int XI_RawKeyPress = 13;
+    public const int XI_RawKeyRelease = 14;
     public const int XI_RawButtonPress = 15;
+
+    /// <summary>The keysym of a keycode in a group and shift level (0, 0: the first layout, without Shift).</summary>
+    [DllImport(X11)] public static extern nuint XkbKeycodeToKeysym(IntPtr display, byte keycode, int group, int level);
 
     [DllImport(Xi)] public static extern int XIQueryVersion(IntPtr display, ref int major, ref int minor);
     [DllImport(Xi)] public static extern int XISelectEvents(IntPtr display, nuint window, XIEventMask* masks, int count);

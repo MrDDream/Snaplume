@@ -1482,5 +1482,13 @@
   "Player.Web.Cuts.Many#two": "يُستبعد مقطعان مقصوصان في المشغّل ({1}).",
   "Player.Web.Cuts.Many#few": "تُستبعد {0} مقاطع مقصوصة في المشغّل ({1}).",
   "Player.Web.Cuts.Many#zero": "لا يُستبعد أي مقطع ({1}).",
-  "Player.Web.Cuts.Many#many": "يُستبعد {0} مقطعًا مقصوصًا في المشغّل ({1})."
+  "Player.Web.Cuts.Many#many": "يُستبعد {0} مقطعًا مقصوصًا في المشغّل ({1}).",
+  "Settings.Video.Keys": "المفاتيح المضغوطة",
+  "Settings.Video.KeysDescription": "يعرض المفاتيح المضغوطة أسفل المنطقة المسجّلة، في الفيديو.",
+  "Settings.Video.KeysUnavailable": "غير متاح على هذا النظام: لا يسمح Wayland لتطبيق برؤية المفاتيح المضغوطة في التطبيقات الأخرى.",
+  "Settings.Video.KeysAllWarning": "سيظهر كل ما يُكتب في الفيديو، بما في ذلك كلمات المرور.",
+  "Settings.Video.Keys.Off": "معطّل",
+  "Settings.Video.Keys.Shortcuts": "الاختصارات فقط",
+  "Settings.Video.Keys.All": "كل المفاتيح",
+  "Recording.KeysTitle": "المفاتيح المضغوطة"
 }

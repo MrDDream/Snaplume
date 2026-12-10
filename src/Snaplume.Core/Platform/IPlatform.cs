@@ -29,6 +29,8 @@ public enum PlatformFeatures
     ReplaceSystemCapture = 1 << 8,
     /// <summary>Videos can zoom in where the mouse clicks (<see cref="RecordingOptions.ClickZoom"/>).</summary>
     ClickZoom = 1 << 9,
+    /// <summary>The keys pressed during a recording can be shown on screen (<see cref="IPlatform.Keystrokes"/>).</summary>
+    Keystrokes = 1 << 10,
 }
 
 /// <summary>
@@ -56,6 +58,9 @@ public interface IPlatform
 
     /// <summary>The short sound of a capture (<see cref="AppSettings.CaptureSound"/>); silent where the system has none.</summary>
     ISoundPlayer Sound => SilentSound.Instance;
+
+    /// <summary>Watches the keyboard of the whole desktop (keys shown during a recording); null where the system cannot.</summary>
+    IKeystrokeSource? Keystrokes => null;
 
     /// <summary>Notification-area icon with its menu and notifications.</summary>
     ITray CreateTray(string tooltip);
@@ -178,6 +183,21 @@ public interface IPointerControl
 
     /// <summary>Ends what <see cref="PrepareAsync"/> started.</summary>
     void Release();
+}
+
+// ---- Keys shown during a recording ----
+
+/// <summary>A key pressed or released anywhere on the desktop.</summary>
+/// <param name="Key">The key; <see cref="Avalonia.Input.Key.None"/> for one Snaplume does not know.</param>
+/// <param name="Text">The character the key types in the current layout, without Shift, when the system tells it.</param>
+public readonly record struct KeyInput(Avalonia.Input.Key Key, bool Down, string? Text = null);
+
+/// <summary>Watches the keyboard without taking anything from the other applications.</summary>
+public interface IKeystrokeSource
+{
+    /// <summary>Starts watching; disposing the result stops. Null (and logged) when the system refuses.</summary>
+    /// <param name="key">Called on a thread of the source for each key pressed or released; keep it short.</param>
+    IDisposable? Watch(Action<KeyInput> key);
 }
 
 // ---- Global shortcuts ----
