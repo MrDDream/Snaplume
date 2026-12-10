@@ -230,7 +230,7 @@
   "Editor.Hint.Highlight": "Glissez sur la zone à mettre en évidence",
   "Editor.Hint.Spotlight": "Glissez sur la zone à garder claire, le reste est assombri",
   "Editor.Hint.Pixelate": "Glissez sur une information confidentielle · l'épaisseur règle la taille des pixels",
-  "Editor.Hint.Crop": "Tracez la zone à conserver · Ctrl+Z pour annuler",
+  "Editor.Hint.Crop": "Tracez la zone à conserver · Maj garde le ratio de l'image · Ctrl+Z pour annuler",
   "Editor.Selection.Pixelate": "Zone masquée",
   "Editor.Selection.Step": "Numéro",
   "Editor.Color.Red": "Rouge",
@@ -1348,5 +1348,11 @@
   "Settings.Hotkeys.CopyLast": "Copier la dernière capture",
   "App.NoLastCapture": "Il n'y a encore aucune capture dans l'espace actif.",
   "App.CopyLastFailed": "{0} n'a pas pu être copiée.",
-  "App.ClipboardNoImage": "Le presse-papiers ne contient pas d'image."
+  "App.ClipboardNoImage": "Le presse-papiers ne contient pas d'image.",
+  "Editor.TrimEdges": "Rogner les bords",
+  "Editor.TrimEdgesTip": "Retirer les marges de couleur unie autour de l'image (Ctrl+Maj+X)",
+  "Editor.TrimEdgesNothing": "Aucune marge de couleur unie à rogner",
+  "Editor.CropRatio": "Ratio",
+  "Editor.CropRatio.Free": "Libre",
+  "Editor.CropRatio.Original": "Original"
 }

@@ -230,7 +230,7 @@
   "Editor.Hint.Highlight": "Arrastre sobre el área que desea resaltar",
   "Editor.Hint.Spotlight": "Arrastre sobre el área que desea mantener iluminada; el resto se oscurece",
   "Editor.Hint.Pixelate": "Arrastre sobre la información confidencial · el grosor define el tamaño de los píxeles",
-  "Editor.Hint.Crop": "Trace el área que desea conservar · Ctrl+Z para deshacer",
+  "Editor.Hint.Crop": "Trace el área que desea conservar · Mayús mantiene la proporción de la imagen · Ctrl+Z para deshacer",
   "Editor.Selection.Pixelate": "Zona oculta",
   "Editor.Selection.Step": "Número",
   "Editor.Color.Red": "Rojo",
@@ -1348,5 +1348,11 @@
   "Settings.Hotkeys.CopyLast": "Copiar la última captura",
   "App.NoLastCapture": "Todavía no hay ninguna captura en el espacio activo.",
   "App.CopyLastFailed": "No se pudo copiar {0}.",
-  "App.ClipboardNoImage": "El portapapeles no contiene ninguna imagen."
+  "App.ClipboardNoImage": "El portapapeles no contiene ninguna imagen.",
+  "Editor.TrimEdges": "Recortar bordes",
+  "Editor.TrimEdgesTip": "Quitar los márgenes de color uniforme alrededor de la imagen (Ctrl+Mayús+X)",
+  "Editor.TrimEdgesNothing": "No hay márgenes de color uniforme que recortar",
+  "Editor.CropRatio": "Proporción",
+  "Editor.CropRatio.Free": "Libre",
+  "Editor.CropRatio.Original": "Original"
 }

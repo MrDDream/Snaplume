@@ -327,6 +327,17 @@ public partial class EditorWindow : Window
         FlipHorizontalItem.Click += (_, _) => Transform(() => _document.Flip(horizontal: true), FlipHorizontalItem);
         FlipVerticalItem.Click += (_, _) => Transform(() => _document.Flip(horizontal: false), FlipVerticalItem);
         CropButton.Click += (_, _) => SelectTool(EditorTool.Crop);
+        TrimEdgesItem.Click += (_, _) => _ = TrimEdgesAsync();
+        TrimEdgesButton.Click += (_, _) => _ = TrimEdgesAsync();
+        CropRatioBox.ItemsSource = CropRatios.All.Select(r => r.Name switch
+        {
+            "free" => Loc.T("Editor.CropRatio.Free"),
+            "original" => Loc.T("Editor.CropRatio.Original"),
+            _ => r.Name,
+        }).ToList();
+        CropRatioBox.SelectedIndex = CropRatios.Index(AppServices.Settings.CropRatio);
+        AnnotCanvas.CropRatio = CropRatios.All[CropRatioBox.SelectedIndex].Name;
+        CropRatioBox.SelectionChanged += (_, _) => OnCropRatioChanged();
         InsertPasteItem.Click += (_, _) => _ = PasteImageAsync();
         AnnotCanvas.ContextRequested += OnCanvasContextRequested;
         InsertFileItem.Click += (_, _) => _ = InsertFromFileAsync();
@@ -601,6 +612,7 @@ public partial class EditorWindow : Window
         }
         ShowStyle();
         StampSection.IsVisible = kind == EditorTool.Stamp && selected == null;
+        CropSection.IsVisible = tool == EditorTool.Crop;
         DeleteSection.IsVisible = selected != null;
         if (AnnotCanvas.HasFloatingImage)
         {
@@ -823,6 +835,55 @@ public partial class EditorWindow : Window
             UpdateContext();
         }
         AnnotCanvas.Focus();
+    }
+
+    private void OnCropRatioChanged()
+    {
+        if (!_ready || CropRatioBox.SelectedIndex < 0) return;
+        string name = CropRatios.All[CropRatioBox.SelectedIndex].Name;
+        AnnotCanvas.CropRatio = name;
+        var settings = AppServices.Settings;
+        if (settings.CropRatio != name)
+        {
+            settings.CropRatio = name;
+            settings.TrySave();
+        }
+        AnnotCanvas.Focus();
+    }
+
+    /// <summary>
+    /// Removes the margins of one plain color around the image (<see cref="AutoTrim"/>), as one crop: one undo step,
+    /// the annotations follow.
+    /// </summary>
+    private async Task TrimEdgesAsync()
+    {
+        if (_busy || !EndPendingEdits() || !TryBeginCommand()) return;
+        AnnotCanvas.CancelOperation();
+        try
+        {
+            var image = _document.BaseImage;
+            var pixels = image.Pixels;
+            var bounds = await Task.Run(() => AutoTrim.Bounds(pixels));
+            // The image changed meanwhile (undo...): the margins found are no longer its own.
+            if (!ReferenceEquals(image, _document.BaseImage)) return;
+            if (bounds is not { } b)
+            {
+                InfoText.Text = Loc.T("Editor.TrimEdgesNothing");
+                return;
+            }
+            _document.Crop(new PixelRect(b.X, b.Y, b.Width, b.Height));
+            ZoomToFit(onlyShrink: true);
+            InfoText.Text = $"{Loc.T("Editor.TrimEdges")} — {_document.BaseImage.Width} × {_document.BaseImage.Height} px";
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Rognage des bords", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Editor.ChangeError", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
+        }
+        finally
+        {
+            EndCommand();
+        }
     }
 
     private void OnOpacityChanged()
@@ -2509,6 +2570,7 @@ public partial class EditorWindow : Window
             {
                 case Key.Z: Redo(); break;
                 case Key.C: _ = CopyAsFileAsync(); break;
+                case Key.X: _ = TrimEdgesAsync(); break;
                 case Key.Up or Key.PageUp: MoveSelectedToEdge(front: true); break;
                 case Key.Down or Key.PageDown: MoveSelectedToEdge(front: false); break;
                 default: return;

@@ -198,6 +198,9 @@ public sealed class AppSettings
     /// <summary>The ratio of the last area selected: "free", "16:9", "4:3" or "1:1" (R during the selection).</summary>
     public string SelectionRatio { get; set; } = "free";
 
+    /// <summary>The ratio of the editor's Crop tool: "free", "original", "16:9", "4:3", "1:1" or "9:16".</summary>
+    public string CropRatio { get; set; } = "free";
+
     /// <summary>The fixed size of the last area selected, "800x600"; empty for a free area (S during the selection).</summary>
     public string SelectionFixedSize { get; set; } = "";
 
@@ -364,6 +367,7 @@ public sealed class AppSettings
         CaptureNotification = CaptureNotifications.FirstOrDefault(n => string.Equals(n, CaptureNotification?.Trim(), StringComparison.OrdinalIgnoreCase))
                               ?? defaults.CaptureNotification;
         SelectionRatio = Capturing.SelectionShape.Ratios[Capturing.SelectionShape.RatioIndex(SelectionRatio)].Name;
+        CropRatio = Editor.CropRatios.All[Editor.CropRatios.Index(CropRatio)].Name;
         SelectionFixedSize = Capturing.SelectionShape.ParseSize(SelectionFixedSize) is { } fixedSize ? Capturing.SelectionShape.FormatSize(fixedSize) : "";
         OcrLanguage ??= defaults.OcrLanguage;
         UpdateNotifiedVersion ??= defaults.UpdateNotifiedVersion;

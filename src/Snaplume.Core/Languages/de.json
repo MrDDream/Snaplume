@@ -230,7 +230,7 @@
   "Editor.Hint.Highlight": "Über den hervorzuhebenden Bereich ziehen",
   "Editor.Hint.Spotlight": "Über den hell zu haltenden Bereich ziehen, der Rest wird abgedunkelt",
   "Editor.Hint.Pixelate": "Über vertrauliche Informationen ziehen · Die Stärke bestimmt die Pixelgröße",
-  "Editor.Hint.Crop": "Ziehen Sie den Bereich auf, der erhalten bleiben soll · Strg+Z zum Rückgängigmachen",
+  "Editor.Hint.Crop": "Ziehen Sie den Bereich auf, der erhalten bleiben soll · Umschalt behält das Seitenverhältnis des Bildes · Strg+Z zum Rückgängigmachen",
   "Editor.Selection.Pixelate": "Verborgener Bereich",
   "Editor.Selection.Step": "Nummer",
   "Editor.Color.Red": "Rot",
@@ -1348,5 +1348,11 @@
   "Settings.Hotkeys.CopyLast": "Letzte Aufnahme kopieren",
   "App.NoLastCapture": "Im aktiven Arbeitsbereich gibt es noch keine Aufnahme.",
   "App.CopyLastFailed": "{0} konnte nicht kopiert werden.",
-  "App.ClipboardNoImage": "Die Zwischenablage enthält kein Bild."
+  "App.ClipboardNoImage": "Die Zwischenablage enthält kein Bild.",
+  "Editor.TrimEdges": "Ränder entfernen",
+  "Editor.TrimEdgesTip": "Einfarbige Ränder um das Bild entfernen (Strg+Umschalt+X)",
+  "Editor.TrimEdgesNothing": "Kein einfarbiger Rand zu entfernen",
+  "Editor.CropRatio": "Seitenverhältnis",
+  "Editor.CropRatio.Free": "Frei",
+  "Editor.CropRatio.Original": "Original"
 }

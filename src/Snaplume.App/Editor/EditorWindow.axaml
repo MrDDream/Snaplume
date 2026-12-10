@@ -154,6 +154,8 @@
                                     <Separator />
                                     <MenuItem x:Name="GrayscaleItem" Header="{l:T Adjust.Grayscale}" />
                                     <MenuItem x:Name="InvertItem" Header="{l:T Adjust.Invert}" />
+                                    <Separator />
+                                    <MenuItem x:Name="TrimEdgesItem" Header="{l:T Editor.TrimEdges}" InputGesture="Ctrl+Shift+X" />
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
@@ -289,6 +291,17 @@
                             <Rectangle Classes="toolbar-separator" />
                             <CheckBox x:Name="FillBox" Content="{l:T Editor.Fill}" VerticalAlignment="Center" Focusable="False"
                                       ToolTip.Tip="{l:T Editor.FillTip}" />
+                        </StackPanel>
+
+                        <StackPanel x:Name="CropSection" Orientation="Horizontal">
+                            <Rectangle Classes="toolbar-separator" />
+                            <TextBlock x:Name="CropRatioLabel" Classes="property-label" Text="{l:T Editor.CropRatio}" />
+                            <ComboBox x:Name="CropRatioBox" MinWidth="110" VerticalAlignment="Center"
+                                      AutomationProperties.LabeledBy="{Binding #CropRatioLabel}" />
+                            <Button x:Name="TrimEdgesButton" Classes="flat" Margin="6,0,0,0" ToolTip.Tip="{l:T Editor.TrimEdgesTip}"
+                                    AutomationProperties.Name="{l:T Editor.TrimEdges}">
+                                <TextBlock Classes="button-label" Text="{l:T Editor.TrimEdges}" />
+                            </Button>
                         </StackPanel>
 
                         <StackPanel x:Name="StampSection" Orientation="Horizontal">

@@ -62,6 +62,9 @@ public sealed class AnnotationCanvas : Control
     /// <summary>State before the drag in progress: committed as one undo step, or restored by Escape.</summary>
     private EditorDocument.Snapshot? _checkpoint;
     private Rect? _cropRect;
+
+    /// <summary>The ratio the Crop tool keeps (<see cref="CropRatios"/>); in free mode, Shift keeps the image's.</summary>
+    public string CropRatio { get; set; } = "free";
     private IPointer? _capturedPointer;
 
     // Image being inserted (pasted, opened or captured), like a paste in Paint: it floats over the image, can be
@@ -186,6 +189,9 @@ public sealed class AnnotationCanvas : Control
 
     /// <summary>Bounds of the image, in image pixels.</summary>
     public Rect ImageArea => _document == null ? default : _document.BaseImage.Bounds;
+
+    private static Point Clamp(Point p, Rect area) =>
+        new(Math.Clamp(p.X, area.X, area.Right), Math.Clamp(p.Y, area.Y, area.Bottom));
 
     /// <summary>Size the canvas will take while one of its handles is dragged, else null.</summary>
     public PixelSize? CanvasDragSize => _canvasSize;
@@ -859,7 +865,10 @@ public sealed class AnnotationCanvas : Control
                 return;
 
             case DragMode.Crop:
-                _cropRect = Rects.Intersect(Rects.Between(_dragStart, p), ImageArea);
+                var imageArea = ImageArea;
+                _cropRect = CropRatios.Aspect(CropRatio, imageArea.Width, imageArea.Height, keepImageRatio: shift) is { } aspect
+                    ? CropRatios.Constrain(Clamp(_dragStart, imageArea), p, aspect, imageArea)
+                    : Rects.Intersect(Rects.Between(_dragStart, p), imageArea);
                 break;
 
             case DragMode.Canvas:

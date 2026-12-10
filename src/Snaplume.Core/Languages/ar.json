@@ -232,7 +232,7 @@
   "Editor.Hint.Highlight": "اسحب فوق المنطقة المراد إبرازها",
   "Editor.Hint.Spotlight": "اسحب فوق المنطقة المراد إبقاؤها مضيئة، وسيتم تعتيم الباقي",
   "Editor.Hint.Pixelate": "اسحب فوق معلومات سرية · يحدد السُمك حجم البكسلات",
-  "Editor.Hint.Crop": "ارسم المنطقة المراد الاحتفاظ بها · Ctrl+Z للتراجع",
+  "Editor.Hint.Crop": "ارسم المنطقة المراد الاحتفاظ بها · Shift يحافظ على نسبة الصورة · Ctrl+Z للتراجع",
   "Editor.Selection.Pixelate": "منطقة مخفية",
   "Editor.Selection.Step": "رقم",
   "Editor.Color.Red": "أحمر",
@@ -1381,5 +1381,11 @@
   "Settings.Hotkeys.CopyLast": "نسخ آخر لقطة",
   "App.NoLastCapture": "لا توجد أي لقطة في مساحة العمل النشطة بعد.",
   "App.CopyLastFailed": "تعذر نسخ {0}.",
-  "App.ClipboardNoImage": "لا تحتوي الحافظة على صورة."
+  "App.ClipboardNoImage": "لا تحتوي الحافظة على صورة.",
+  "Editor.TrimEdges": "قص الحواف",
+  "Editor.TrimEdgesTip": "إزالة الهوامش ذات اللون الموحد حول الصورة (Ctrl+Shift+X)",
+  "Editor.TrimEdgesNothing": "لا توجد هوامش ذات لون موحد لقصها",
+  "Editor.CropRatio": "النسبة",
+  "Editor.CropRatio.Free": "حر",
+  "Editor.CropRatio.Original": "الأصلية"
 }
