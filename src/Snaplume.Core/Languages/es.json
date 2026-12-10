@@ -1463,5 +1463,16 @@
   "Settings.Editors.Name": "Nombre mostrado",
   "Settings.Editors.Remove": "Quitar",
   "Export.Format.Markdown": "Markdown",
-  "Export.MarkdownNote": "Las imágenes se copian en una carpeta con el nombre del documento («nombre_images»), junto a él."
+  "Export.MarkdownNote": "Las imágenes se copian en una carpeta con el nombre del documento («nombre_images»), junto a él.",
+  "Tags.Menu": "Etiquetas y nota…",
+  "Tags.Title": "Etiquetas y nota",
+  "Tags.TitleMany": "Etiquetas y nota de {0} capturas",
+  "Tags.Tags": "Etiquetas",
+  "Tags.TagsHint": "Separadas por comas: trabajo, error",
+  "Tags.AddTip": "Añadir la etiqueta {0}",
+  "Tags.Note": "Nota",
+  "Tags.NotesDiffer": "Las capturas tienen notas diferentes: se dejan tal cual salvo que escriba una.",
+  "Tags.Failed": "No se pudieron guardar las etiquetas.",
+  "Tags.Spoken": "etiquetas: {0}",
+  "Tags.HasNote": "con una nota"
 }

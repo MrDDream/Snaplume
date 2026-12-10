@@ -67,6 +67,9 @@ public partial class CaptureGallery : UserControl
     private HashSet<string> _favorites = new(PathRules.Comparer);
     /// <summary>The text read in the captures of the folder, by file name, for the search (<see cref="TextIndex"/>).</summary>
     private Dictionary<string, string> _texts = new(PathRules.Comparer);
+    /// <summary>The tags and notes of the folder's captures, by file name.</summary>
+    private Dictionary<string, TagNote> _tags = new(PathRules.Comparer);
+    private string? _tagFilter;
     private bool _textSearchPending;
 
     /// <summary>A gallery changed favorites in a folder: the others showing it read it again.</summary>
@@ -168,6 +171,25 @@ public partial class CaptureGallery : UserControl
         }
     }
 
+    /// <summary>Only the captures with this tag are shown (for the session); null for all.</summary>
+    public string? TagFilter
+    {
+        get => _tagFilter;
+        set
+        {
+            if (string.IsNullOrEmpty(value)) value = null;
+            if (value == _tagFilter) return;
+            _tagFilter = value;
+            if (!_refreshPending) Apply(_files, _unavailable);
+        }
+    }
+
+    /// <summary>The tags used in the folder, sorted.</summary>
+    public IReadOnlyList<string> KnownTags => CaptureTags.AllTags(_tags.Values);
+
+    /// <summary>The tags of the folder changed (read again, or edited): the filter list follows.</summary>
+    public event Action? TagsChanged;
+
     /// <summary>Order of the captures, remembered in the settings.</summary>
     public GallerySort Sort
     {
@@ -189,7 +211,7 @@ public partial class CaptureGallery : UserControl
     {
         get
         {
-            var text = (_search.Length > 0 || _filter != GalleryFilter.All) && _files.Count > 0
+            var text = (_search.Length > 0 || _filter != GalleryFilter.All || _tagFilter != null) && _files.Count > 0
                 ? Loc.T("Gallery.Summary.Filtered", _items.Count, Describe(_files.Select(f => f.Path)))
                 : Describe(_items.Select(i => i.Path));
             if (SelectedCount > 1) text = Loc.T("Gallery.Summary.Selected", text, SelectedCount);
@@ -400,10 +422,11 @@ public partial class CaptureGallery : UserControl
         List<FileEntry> files;
         HashSet<string> favorites;
         Dictionary<string, string> texts;
+        Dictionary<string, TagNote> tags;
         bool unavailable = false;
         try
         {
-            (files, favorites, texts) = await Task.Run(() => (ReadFolder(folder), ReadFavorites(folder), ReadTexts(folder)));
+            (files, favorites, texts, tags) = await Task.Run(() => (ReadFolder(folder), ReadFavorites(folder), ReadTexts(folder), ReadTags(folder)));
         }
         catch (Exception ex)
         {
@@ -412,6 +435,7 @@ public partial class CaptureGallery : UserControl
             files = new List<FileEntry>();
             favorites = new HashSet<string>(PathRules.Comparer);
             texts = new Dictionary<string, string>(PathRules.Comparer);
+            tags = new Dictionary<string, TagNote>(PathRules.Comparer);
             unavailable = true;
         }
         // A newer refresh is on its way, or the gallery shows another folder now: this reading is never applied.
@@ -420,7 +444,10 @@ public partial class CaptureGallery : UserControl
         {
             _favorites = favorites;
             _texts = texts;
+            bool tagsChanged = !tags.Keys.Order().SequenceEqual(_tags.Keys.Order()) || tags.Any(t => !_tags.TryGetValue(t.Key, out var old) || old.Describe() != t.Value.Describe());
+            _tags = tags;
             Apply(files, unavailable);
+            if (tagsChanged) TagsChanged?.Invoke();
         }
         catch (Exception ex)
         {
@@ -439,6 +466,20 @@ public partial class CaptureGallery : UserControl
         {
             ErrorLog.Write($"Favoris du dossier {folder}", ex);
             return new HashSet<string>(PathRules.Comparer);
+        }
+    }
+
+    /// <summary>The tags and notes of the folder; none rather than an error.</summary>
+    private static Dictionary<string, TagNote> ReadTags(string folder)
+    {
+        try
+        {
+            return CaptureTags.ReadFolder(folder);
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write($"Étiquettes du dossier {folder}", ex);
+            return new Dictionary<string, TagNote>(PathRules.Comparer);
         }
     }
 
@@ -490,6 +531,7 @@ public partial class CaptureGallery : UserControl
                 if (_loading.Remove(item, out var outdated)) outdated.Cancel();
             }
             item.IsFavorite = _favorites.Contains(Path.GetFileName(file.Path));
+            item.Tags = _tags.GetValueOrDefault(Path.GetFileName(file.Path)) ?? TagNote.Empty;
             all.Add(item);
         }
         // The captures the search leaves out keep their thumbnails, for when it is cleared.
@@ -504,7 +546,8 @@ public partial class CaptureGallery : UserControl
         }
 
         var items = GalleryOrder.Arrange(files, f => f.Path, f => f.CreatedUtc, f => f.Length, _search, _sort,
-                _filter, f => _cache[f.Path].IsFavorite, f => _texts.GetValueOrDefault(Path.GetFileName(f.Path)))
+                _filter, f => _cache[f.Path].IsFavorite, f => _texts.GetValueOrDefault(Path.GetFileName(f.Path)),
+                _tagFilter, f => _cache[f.Path].Tags)
             .Select(f => _cache[f.Path])
             .ToList();
         Synchronize(items);
@@ -542,7 +585,7 @@ public partial class CaptureGallery : UserControl
         if (_items.Count == 0 && files.Count > 0)
         {
             // Without search, only the filter leaves them out.
-            bool byFilter = _search.Length == 0 && _filter != GalleryFilter.All;
+            bool byFilter = _search.Length == 0 && (_filter != GalleryFilter.All || _tagFilter != null);
             EmptyTitle.Text = Loc.T(byFilter && _filter == GalleryFilter.Favorites ? "Gallery.NoFavorite" : "Gallery.NoMatch");
             EmptyHintText.Text = Loc.T(!byFilter ? "Gallery.NoMatchHint"
                 : _filter == GalleryFilter.Favorites ? "Gallery.NoFavoriteHint" : "Gallery.NoMatchFilterHint");
@@ -792,6 +835,47 @@ public partial class CaptureGallery : UserControl
         }
         // Unmarked captures leave the favorites shown.
         if (_filter == GalleryFilter.Favorites) Apply(_files, _unavailable);
+        FavoritesChanged?.Invoke(this, _folder);
+    }
+
+    private void OnEditTags(object? sender, RoutedEventArgs e) => _ = EditTagsOfSelectionAsync();
+
+    /// <summary>"Tags and note" of the selected captures.</summary>
+    public async Task EditTagsOfSelectionAsync()
+    {
+        var items = SelectedItems.ToList();
+        if (items.Count == 0 || OwnerWindow is not { } owner) return;
+        var current = items.Select(i => i.Tags).ToList();
+        var common = CaptureTags.Common(current);
+        bool sameNote = current.All(c => c.Note == current[0].Note);
+        var dialog = new TagsDialog(common, sameNote ? current[0].Note : null, KnownTags, items.Count);
+        await dialog.ShowDialog(owner);
+        if (dialog.Result is not { } result) return;
+        ApplyTags(items, common, result.Tags, result.Note);
+    }
+
+    /// <summary>Writes the tags and notes chosen for these captures (see <see cref="CaptureTags.Apply"/>).</summary>
+    internal void ApplyTags(IReadOnlyList<CaptureItem> items, IReadOnlyList<string> common, IReadOnlyList<string> typed, string? note)
+    {
+        try
+        {
+            foreach (var item in items)
+            {
+                var next = CaptureTags.Apply(item.Tags, common, typed, note);
+                CaptureTags.Write(item.Path, next);
+                item.Tags = next;
+                if (next.IsEmpty) _tags.Remove(item.Name);
+                else _tags[item.Name] = next;
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Étiquettes", ex);
+            Message?.Invoke(Loc.T("Tags.Failed"));
+        }
+        // A capture without the tag shown leaves the list; the search may find it, or no longer.
+        Apply(_files, _unavailable);
+        TagsChanged?.Invoke();
         FavoritesChanged?.Invoke(this, _folder);
     }
 
@@ -1112,7 +1196,7 @@ public partial class CaptureGallery : UserControl
         EmailMenu.IsEnabled = SelectedCount > 0;
         CombineMenu.IsEnabled = SelectedImages.Count >= 2;
         ConvertMenu.IsEnabled = hasImage;
-        FavoriteMenu.IsEnabled = SelectedCount > 0;
+        FavoriteMenu.IsEnabled = TagsMenu.IsEnabled = SelectedCount > 0;
         FavoriteMenu.Header = Loc.T(SelectedCount > 0 && SelectedItems.All(i => i.IsFavorite) ? "Gallery.Menu.Unfavorite" : "Gallery.Menu.Favorite");
     }
 
@@ -1203,6 +1287,7 @@ public partial class CaptureGallery : UserControl
             case Key.Enter: EditSelection(); break;
             case Key.Delete: DeleteSelection(); break;
             case Key.F2: RenameSelection(); break;
+            case Key.T when e.KeyModifiers == KeyModifiers.None: _ = EditTagsOfSelectionAsync(); break;
             case Key.C when e.KeyModifiers == KeyModifiers.Control: CopySelection(); break;
             case Key.P when e.KeyModifiers == KeyModifiers.Control: PrintSelection(); break;
             // F, as in the menu; Ctrl+D as before (it duplicates in the editor, hence the new key).

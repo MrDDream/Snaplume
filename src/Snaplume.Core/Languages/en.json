@@ -1463,5 +1463,16 @@
   "Settings.Editors.Name": "Name shown",
   "Settings.Editors.Remove": "Remove",
   "Export.Format.Markdown": "Markdown",
-  "Export.MarkdownNote": "The images are copied into a folder named after the document (\"name_images\"), next to it."
+  "Export.MarkdownNote": "The images are copied into a folder named after the document (\"name_images\"), next to it.",
+  "Tags.Menu": "Tags and note…",
+  "Tags.Title": "Tags and note",
+  "Tags.TitleMany": "Tags and note of {0} captures",
+  "Tags.Tags": "Tags",
+  "Tags.TagsHint": "Separated by commas: work, bug",
+  "Tags.AddTip": "Add the tag {0}",
+  "Tags.Note": "Note",
+  "Tags.NotesDiffer": "The captures have different notes: left as they are unless you type one.",
+  "Tags.Failed": "The tags could not be saved.",
+  "Tags.Spoken": "tags: {0}",
+  "Tags.HasNote": "with a note"
 }

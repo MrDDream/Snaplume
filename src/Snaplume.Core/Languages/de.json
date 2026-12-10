@@ -1454,5 +1454,16 @@
   "Settings.Editors.Name": "Angezeigter Name",
   "Settings.Editors.Remove": "Entfernen",
   "Export.Format.Markdown": "Markdown",
-  "Export.MarkdownNote": "Die Bilder werden in einen Ordner mit dem Namen des Dokuments („name_images“) daneben kopiert."
+  "Export.MarkdownNote": "Die Bilder werden in einen Ordner mit dem Namen des Dokuments („name_images“) daneben kopiert.",
+  "Tags.Menu": "Schlagwörter und Notiz…",
+  "Tags.Title": "Schlagwörter und Notiz",
+  "Tags.TitleMany": "Schlagwörter und Notiz von {0} Aufnahmen",
+  "Tags.Tags": "Schlagwörter",
+  "Tags.TagsHint": "Durch Kommas getrennt: Arbeit, Fehler",
+  "Tags.AddTip": "Schlagwort {0} hinzufügen",
+  "Tags.Note": "Notiz",
+  "Tags.NotesDiffer": "Die Aufnahmen haben unterschiedliche Notizen: Sie bleiben, außer Sie geben eine ein.",
+  "Tags.Failed": "Die Schlagwörter konnten nicht gespeichert werden.",
+  "Tags.Spoken": "Schlagwörter: {0}",
+  "Tags.HasNote": "mit Notiz"
 }

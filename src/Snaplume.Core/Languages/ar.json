@@ -1512,5 +1512,19 @@
   "Settings.Editors.Name": "الاسم المعروض",
   "Settings.Editors.Remove": "إزالة",
   "Export.Format.Markdown": "Markdown",
-  "Export.MarkdownNote": "تُنسخ الصور إلى مجلد يحمل اسم المستند («name_images») بجانبه."
+  "Export.MarkdownNote": "تُنسخ الصور إلى مجلد يحمل اسم المستند («name_images») بجانبه.",
+  "Tags.Menu": "الوسوم والملاحظة…",
+  "Tags.Title": "الوسوم والملاحظة",
+  "Tags.TitleMany": "وسوم وملاحظة {0} لقطة",
+  "Tags.Tags": "الوسوم",
+  "Tags.TagsHint": "مفصولة بفواصل: عمل، خطأ",
+  "Tags.AddTip": "إضافة الوسم {0}",
+  "Tags.Note": "ملاحظة",
+  "Tags.NotesDiffer": "لدى اللقطات ملاحظات مختلفة: تبقى كما هي ما لم تكتب واحدة.",
+  "Tags.Failed": "تعذّر حفظ الوسوم.",
+  "Tags.Spoken": "الوسوم: {0}",
+  "Tags.HasNote": "مع ملاحظة",
+  "Tags.TitleMany#two": "وسوم وملاحظة لقطتين",
+  "Tags.TitleMany#few": "وسوم وملاحظة {0} لقطات",
+  "Tags.TitleMany#many": "وسوم وملاحظة {0} لقطة"
 }

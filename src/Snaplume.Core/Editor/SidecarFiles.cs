@@ -32,8 +32,14 @@ public static class SidecarFiles
     /// </summary>
     public const string CapturedSuffix = ".captured";
 
+    /// <summary>
+    /// The tags and the note of a capture (<see cref="Core.CaptureTags"/>), as plain text. Not a ".json" file: older
+    /// versions leave it alone.
+    /// </summary>
+    public const string TagsSuffix = ".tags";
+
     /// <summary>The files beside a capture other than its editable version: they follow it everywhere.</summary>
-    private static readonly string[] MarkerSuffixes = [FavoriteSuffix, TextSuffix, CapturedSuffix];
+    private static readonly string[] MarkerSuffixes = [FavoriteSuffix, TextSuffix, CapturedSuffix, TagsSuffix];
 
     /// <summary>Ending of the files being written (renamed into place once complete).</summary>
     public const string TempSuffix = ".tmp";
@@ -62,6 +68,8 @@ public static class SidecarFiles
     public static string TextPath(string file) => SidePath(file, TextSuffix);
 
     public static string CapturedPath(string file) => SidePath(file, CapturedSuffix);
+
+    public static string TagsPath(string file) => SidePath(file, TagsSuffix);
 
     private static string SidePath(string file, string suffix) =>
         Path.Combine(Path.GetDirectoryName(file)!, Folder, Path.GetFileName(file) + suffix);

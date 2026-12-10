@@ -39,7 +39,8 @@
                 <DataTemplate x:DataType="local:CaptureItem">
                     <StackPanel Width="{DynamicResource GalleryItemWidth}" Margin="8">
                         <Border Height="{DynamicResource GalleryThumbnailHeight}" Background="{DynamicResource GalleryThumbnailBrush}"
-                                BorderBrush="{DynamicResource GalleryThumbnailBorderBrush}" BorderThickness="1" CornerRadius="4">
+                                BorderBrush="{DynamicResource GalleryThumbnailBorderBrush}" BorderThickness="1" CornerRadius="4"
+                                ToolTip.Tip="{Binding TagsTip}">
                             <!-- Screenshots are never mirrored, even right-to-left -->
                             <Grid FlowDirection="LeftToRight">
                                 <Image Source="{Binding Thumbnail}" Stretch="Uniform" Margin="2" RenderOptions.BitmapInterpolationMode="HighQuality" />
@@ -48,6 +49,13 @@
                                       AutomationProperties.Name="{l:T Gallery.Favorite}"
                                       StrokeThickness="1" Width="20" Height="20" Stretch="Uniform" Margin="6"
                                       HorizontalAlignment="Right" VerticalAlignment="Top" />
+                                <!-- Tags or a note: a small label in the bottom corner, the text in the tooltip -->
+                                <Border IsVisible="{Binding HasTags}" Width="24" Height="24" CornerRadius="12" Margin="6"
+                                        Background="{DynamicResource GalleryBadgeBrush}"
+                                        HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                                    <Path Data="{StaticResource IconReleaseNotes}" Stroke="{DynamicResource GalleryBadgeIconBrush}" StrokeThickness="1.8"
+                                          StrokeJoin="Round" Width="14" Height="14" Stretch="Uniform" />
+                                </Border>
                                 <!-- Play badge on videos -->
                                 <Border IsVisible="{Binding IsVideo}" Width="34" Height="34" CornerRadius="17"
                                         Background="{DynamicResource GalleryBadgeBrush}"
@@ -79,6 +87,7 @@
                     <MenuItem Name="ReadQrMenu" Header="{l:T Gallery.Menu.ReadQr}" Click="OnReadQr" />
                     <MenuItem Name="PinMenu" Header="{l:T Gallery.Menu.Pin}" Click="OnPin" />
                     <MenuItem Name="FavoriteMenu" Header="{l:T Gallery.Menu.Favorite}" Click="OnToggleFavorite" InputGesture="F" />
+                    <MenuItem Name="TagsMenu" Header="{l:T Tags.Menu}" Click="OnEditTags" InputGesture="T" />
                     <Separator />
                     <!-- Sharing: images only for documents and printing, videos too for e-mail -->
                     <MenuItem Name="CreateDocumentMenu" Header="{l:T Gallery.Menu.CreateDocument}" Click="OnCreateDocument" />
