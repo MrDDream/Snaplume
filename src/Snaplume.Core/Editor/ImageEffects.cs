@@ -20,6 +20,18 @@ public enum TornEdges
     All = Top | Bottom | Left | Right,
 }
 
+/// <summary>Shape of the backdrop around the image (<see cref="ImageEffects.FrameRatio"/>): the image is centered in it.</summary>
+public enum FrameRatio
+{
+    Free,
+    /// <summary>16:9.</summary>
+    Wide,
+    /// <summary>4:3.</summary>
+    Standard,
+    /// <summary>1:1.</summary>
+    Square,
+}
+
 /// <summary>
 /// Effects applied to the whole image (drop shadow, border, rounded corners, torn edges), saved with the
 /// annotations and rendered around them. Immutable: a change is a new value, kept by the undo history.
@@ -34,6 +46,7 @@ public sealed record ImageEffects
     public const double MaxCornerRadius = 2000;
     public const double MinTornSize = 2;
     public const double MaxTornSize = 200;
+    public const double MaxFrame = 2000;
 
     public static readonly ImageEffects None = new();
 
@@ -63,15 +76,35 @@ public sealed record ImageEffects
     /// </summary>
     public Color Background { get; init; } = Colors.Transparent;
 
+    /// <summary>
+    /// Margin of the backdrop around the image, in pixels (0 for none): a showcase on <see cref="Background"/>, or on a
+    /// gradient to <see cref="FrameEnd"/>. Added in 1.5, like the three below: older versions skip them.
+    /// </summary>
+    public double Frame { get; init; }
+
+    /// <summary>End color of a gradient backdrop (from <see cref="Background"/>); null for a solid one.</summary>
+    public Color? FrameEnd { get; init; }
+
+    /// <summary>Direction of the gradient, in degrees (0: left to right, 90: top to bottom; by default from the top left corner).</summary>
+    public double FrameAngle { get; init; } = 45;
+
+    /// <summary>Shape of the backdrop: free (the margin all around), or 16:9, 4:3, square with the image centered.</summary>
+    public FrameRatio FrameRatio { get; init; }
+
+    /// <summary>A backdrop is drawn around the image: margins of the same width on each side, the image centered.</summary>
     [JsonIgnore]
-    public bool IsEmpty => !Shadow && !Border && CornerRadius <= 0 && TornEdges == TornEdges.None;
+    public bool HasBackdrop => Frame > 0 || FrameRatio != FrameRatio.Free;
+
+    [JsonIgnore]
+    public bool IsEmpty => !Shadow && !Border && CornerRadius <= 0 && TornEdges == TornEdges.None && !HasBackdrop;
 
     /// <summary>False when values read from a sidecar file cannot be used.</summary>
     public bool IsValid() =>
         InRange(ShadowBlur, 0, MaxShadowBlur) && InRange(ShadowOpacity, 0, 1)
         && InRange(ShadowOffsetX, -MaxShadowOffset, MaxShadowOffset) && InRange(ShadowOffsetY, -MaxShadowOffset, MaxShadowOffset)
         && InRange(BorderWidth, 0.5, MaxBorderWidth) && InRange(CornerRadius, 0, MaxCornerRadius)
-        && ((int)TornEdges & ~(int)TornEdges.All) == 0 && InRange(TornSize, MinTornSize, MaxTornSize);
+        && ((int)TornEdges & ~(int)TornEdges.All) == 0 && InRange(TornSize, MinTornSize, MaxTornSize)
+        && InRange(Frame, 0, MaxFrame) && double.IsFinite(FrameAngle) && Enum.IsDefined(FrameRatio);
 
     private static bool InRange(double value, double min, double max) => double.IsFinite(value) && value >= min && value <= max;
 
@@ -87,11 +120,45 @@ public sealed record ImageEffects
             BorderWidth = Math.Clamp(BorderWidth * factor, 0.5, MaxBorderWidth),
             CornerRadius = Math.Clamp(CornerRadius * factor, 0, MaxCornerRadius),
             TornSize = Math.Clamp(TornSize * factor, MinTornSize, MaxTornSize),
+            Frame = Math.Clamp(Frame * factor, 0, MaxFrame),
         };
     }
 
+    /// <summary>
+    /// Margins the effects add around an image of this size, in whole pixels: those of the shadow, then with a backdrop
+    /// the same on opposite sides (the image centered), plus the frame, widened to the ratio of the backdrop.
+    /// </summary>
+    public Int32Thickness GetPadding(int width, int height)
+    {
+        var shadow = ShadowPadding();
+        if (!HasBackdrop) return shadow;
+        int frame = (int)Math.Ceiling(Math.Clamp(Frame, 0, MaxFrame));
+        int sides = Math.Max(shadow.Left, shadow.Right) + frame;
+        int ends = Math.Max(shadow.Top, shadow.Bottom) + frame;
+        long outWidth = width + 2L * sides, outHeight = height + 2L * ends;
+        long extraX = 0, extraY = 0;
+        if (Ratio(FrameRatio) is { } ratio && outWidth > 0 && outHeight > 0)
+        {
+            // The short side grows until the output has the ratio.
+            if (outWidth < outHeight * ratio) extraX = (long)Math.Ceiling(outHeight * ratio) - outWidth;
+            else extraY = (long)Math.Ceiling(outWidth / ratio) - outHeight;
+        }
+        // Clamped: a huge result is refused later by the size check, never overflows.
+        int Half(long extra, bool first) => (int)Math.Min(int.MaxValue / 4, first ? extra / 2 : extra - extra / 2);
+        return new Int32Thickness(sides + Half(extraX, true), ends + Half(extraY, true), sides + Half(extraX, false), ends + Half(extraY, false));
+    }
+
+    /// <summary>Width divided by height of a backdrop shape; null for a free one.</summary>
+    public static double? Ratio(FrameRatio ratio) => ratio switch
+    {
+        FrameRatio.Wide => 16.0 / 9,
+        FrameRatio.Standard => 4.0 / 3,
+        FrameRatio.Square => 1,
+        _ => null,
+    };
+
     /// <summary>Margins the shadow adds around an image, in whole pixels.</summary>
-    public Int32Thickness GetPadding()
+    private Int32Thickness ShadowPadding()
     {
         if (!Shadow) return default;
         // A little beyond the blur radius: the tail of the blur stays inside the image.
@@ -143,13 +210,16 @@ public sealed class EffectsLayout : IDisposable
         Effects = effects;
         Width = width;
         Height = height;
-        Padding = effects.GetPadding();
+        Padding = effects.GetPadding(width, height);
         var outline = EffectsRenderer.Outline(effects, width, height, shared);
         OutlineGeometry = outline?.Geometry;
         _owned = !shared;
         if (_owned) _ownedOutline = outline;
 
-        _background = new ImmutableSolidColorBrush(effects.Background);
+        _background = effects.HasBackdrop && effects.FrameEnd is { } end
+            ? Gradient(effects.Background, end, effects.FrameAngle, new Rect(-Padding.Left, -Padding.Top,
+                width + Padding.Left + Padding.Right, height + Padding.Top + Padding.Bottom))
+            : new ImmutableSolidColorBrush(effects.Background);
 
         if (effects.Shadow && effects.ShadowOpacity > 0)
             _shadow = EffectsRenderer.Shadow(effects, outline, width, height, shared);
@@ -163,6 +233,20 @@ public sealed class EffectsLayout : IDisposable
                 outline == null ? PenLineJoin.Miter : PenLineJoin.Round);
             _borderRect = new Rect(border / 2, border / 2, Math.Max(0, width - border), Math.Max(0, height - border));
         }
+    }
+
+    /// <summary>A linear gradient across <paramref name="area"/>, from corner to corner along <paramref name="angle"/> (degrees).</summary>
+    private static IImmutableBrush Gradient(Color from, Color to, double angle, Rect area)
+    {
+        double radians = angle * Math.PI / 180;
+        var direction = new Vector(Math.Cos(radians), Math.Sin(radians));
+        // Half the extent of the area along the direction: the gradient goes exactly from one corner to the opposite one.
+        double half = (Math.Abs(direction.X) * area.Width + Math.Abs(direction.Y) * area.Height) / 2;
+        var center = area.Center;
+        return new ImmutableLinearGradientBrush(
+            new[] { new ImmutableGradientStop(0, from), new ImmutableGradientStop(1, to) },
+            startPoint: new RelativePoint(center - direction * half, RelativeUnit.Absolute),
+            endPoint: new RelativePoint(center + direction * half, RelativeUnit.Absolute));
     }
 
     public ImageEffects Effects { get; }
@@ -304,7 +388,7 @@ public static class EffectsRenderer
     {
         if (effects.IsEmpty || width < 1 || height < 1) return null;
         // Checked before anything is allocated.
-        var padding = effects.GetPadding();
+        var padding = effects.GetPadding(width, height);
         ImageIO.CheckSize(width + padding.Left + padding.Right, height + padding.Top + padding.Bottom);
         return Layouts.GetOrAdd((effects, width, height), () => new EffectsLayout(effects, width, height));
     }
@@ -317,7 +401,7 @@ public static class EffectsRenderer
     public static EffectsLayout? Sample(ImageEffects effects, int width, int height)
     {
         if (effects.IsEmpty || width < 1 || height < 1) return null;
-        var padding = effects.GetPadding();
+        var padding = effects.GetPadding(width, height);
         ImageIO.CheckSize(width + padding.Left + padding.Right, height + padding.Top + padding.Bottom);
         return new EffectsLayout(effects, width, height, shared: false);
     }

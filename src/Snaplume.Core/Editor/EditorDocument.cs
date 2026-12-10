@@ -470,11 +470,36 @@ public sealed class EditorDocument
         CommitChange(before);
     }
 
+    /// <summary>
+    /// Changes the colors of the image, or of <paramref name="area"/> only, as one undo step (computed in the background;
+    /// see <see cref="ImageAdjustment"/>). The annotations stay as they are, drawn above the image.
+    /// </summary>
+    /// <returns>False when nothing was changed (no adjustment, or the base image changed meanwhile: undo, crop...).</returns>
+    public async Task<bool> AdjustAsync(ImageAdjustment adjustment, PixelRect? area = null)
+    {
+        if (adjustment.IsNone) return false;
+        var source = BaseImage;
+        var pixels = await Task.Run(() => adjustment.Apply(source.Pixels, area));
+        if (!ReferenceEquals(source, BaseImage)) return false;
+        var before = BeginChange();
+        SetBaseImage(new EditorImage(pixels));
+        CommitChange(before);
+        return true;
+    }
+
+    /// <summary>The output of an image of this size with these effects stays within <see cref="ImageIO.MaxPixels"/>.</summary>
+    public static bool FitsWith(int width, int height, ImageEffects effects)
+    {
+        var (outputWidth, outputHeight) = OutputSizeOf(width, height, effects);
+        return (long)outputWidth * outputHeight <= ImageIO.MaxPixels;
+    }
+
     /// <summary>Size of the output for an image of this size with these effects (margins of the shadow included).</summary>
     public static (int Width, int Height) OutputSizeOf(int width, int height, ImageEffects effects)
     {
-        var padding = effects.GetPadding();
-        return (width + padding.Left + padding.Right, height + padding.Top + padding.Bottom);
+        var padding = effects.GetPadding(width, height);
+        return ((int)Math.Min(int.MaxValue, (long)width + padding.Left + padding.Right),
+            (int)Math.Min(int.MaxValue, (long)height + padding.Top + padding.Bottom));
     }
 
     /// <summary>Effects after resizing the image to this size: their sizes follow the mean factor, like the annotations.</summary>

@@ -55,6 +55,22 @@ public partial class EditorWindow : Window
         (Colors.Black, Loc.T("Editor.Color.Black")),
     };
 
+    /// <summary>End colors offered for a gradient backdrop (from the background color).</summary>
+    private static readonly (Color Color, string Name)[] GradientEnds =
+    {
+        (Color.FromRgb(0x63, 0x66, 0xF1), Loc.T("Effects.Indigo")),
+        (Color.FromRgb(0xA8, 0x55, 0xF7), Loc.T("Editor.Color.Purple")),
+        (Color.FromRgb(0xEC, 0x48, 0x99), Loc.T("Effects.Pink")),
+        (Color.FromRgb(0xF9, 0x73, 0x16), Loc.T("Editor.Color.Orange")),
+        (Color.FromRgb(0x14, 0xB8, 0xA6), Loc.T("Effects.Teal")),
+    };
+
+    /// <summary>A gradient started without a background color of its own goes from this blue.</summary>
+    private static readonly Color GradientStart = Color.FromRgb(0x0E, 0xA5, 0xE9);
+
+    /// <summary>Margin given to the backdrop when a gradient or a shape is chosen without one.</summary>
+    private const double DefaultFrame = 48;
+
     /// <summary>Formats the export can write, the first one being the default.</summary>
     private static readonly string[] ExportExtensions = { ".png", ".jpg", ".webp", ".bmp" };
 
@@ -136,6 +152,9 @@ public partial class EditorWindow : Window
         ["RoundedBorder"] = Loc.T("Borders.RoundedBorder"),
         ["TornBottom"] = Loc.T("Borders.TornBottom"),
         ["TornTopBottom"] = Loc.T("Borders.TornTopBottom"),
+        ["Ocean"] = Loc.T("Borders.Ocean"),
+        ["Sunset"] = Loc.T("Borders.Sunset"),
+        ["Night"] = Loc.T("Borders.Night"),
     };
 
     /// <summary>Size of a sample in the border gallery; the capture is reduced to twice that, for high-density screens.</summary>
@@ -172,7 +191,10 @@ public partial class EditorWindow : Window
     private ImageEffects? _shownEffects;
     /// <summary>Last slider move not applied yet: the moves are applied once per idle moment, not at each tick.</summary>
     private (string Slider, Func<ImageEffects, ImageEffects> Change)? _pendingSlider;
-    private readonly List<(Border Dot, bool IsBorder)> _effectColorDots = new();
+    /// <summary>Which color of the effects a round button of the panel shows and changes.</summary>
+    private enum EffectColor { Border, Background, GradientEnd }
+
+    private readonly List<(Border Dot, EffectColor Kind)> _effectColorDots = new();
 
     // Border gallery: its tiles, the reduced capture they are drawn from, and the document state they show
     // (the samples keep the background and the torn shape of the current effects, see BorderPreset.ApplyTo).
@@ -180,7 +202,7 @@ public partial class EditorWindow : Window
     /// <summary>The effects of the samples, which own their outlines and shadows: disposed with the tiles.</summary>
     private readonly List<EffectsLayout> _borderLayouts = new();
     private Bitmap? _borderSample;
-    private (long Version, Color Background, int Seed)? _bordersShown;
+    private (long Version, ImageEffects Kept)? _bordersShown;
 
     /// <summary>Size of the capture when the image was inserted: the view is fitted again if placing it made the capture grow.</summary>
     private (int Width, int Height) _sizeBeforeInsert;
@@ -268,6 +290,10 @@ public partial class EditorWindow : Window
         ReadTextButton.Click += (_, _) => ReadText();
         AutoRedactButton.Click += async (_, _) => await HideSensitiveDataAsync();
         ResizeButton.Click += (_, _) => _ = ResizeAsync();
+        AdjustImageItem.Click += (_, _) => _ = AdjustAsync(pickArea: false);
+        AdjustAreaItem.Click += (_, _) => _ = AdjustAsync(pickArea: true);
+        GrayscaleItem.Click += (_, _) => _ = ApplyAdjustmentAsync(new ImageAdjustment { Grayscale = true }, null, GrayscaleItem);
+        InvertItem.Click += (_, _) => _ = ApplyAdjustmentAsync(new ImageAdjustment { Invert = true }, null, InvertItem);
         RotateRightItem.Click += (_, _) => Transform(() => _document.Rotate(clockwise: true), RotateRightItem);
         RotateLeftItem.Click += (_, _) => Transform(() => _document.Rotate(clockwise: false), RotateLeftItem);
         FlipHorizontalItem.Click += (_, _) => Transform(() => _document.Flip(horizontal: true), FlipHorizontalItem);
@@ -377,7 +403,8 @@ public partial class EditorWindow : Window
             ApplyPendingSlider();
             _effectsKey = null;
         }, RoutingStrategies.Tunnel, handledEventsToo: true);
-        foreach (var slider in new[] { ShadowBlurSlider, ShadowOpacitySlider, ShadowOffsetSlider, BorderWidthSlider, CornerSlider, TornSizeSlider })
+        foreach (var slider in new[] { ShadowBlurSlider, ShadowOpacitySlider, ShadowOffsetSlider, BorderWidthSlider, CornerSlider, TornSizeSlider,
+                     FrameSlider, FrameAngleSlider })
             slider.ValueChanged += (_, e) => OnEffectsSlider(slider, e.NewValue);
         foreach (var check in new[] { ShadowCheck, BorderCheck, TornTopCheck, TornBottomCheck, TornLeftCheck, TornRightCheck })
             check.IsCheckedChanged += (_, _) => OnEffectsCheck();
@@ -387,8 +414,24 @@ public partial class EditorWindow : Window
             TornEdges = fx.TornEdges == TornEdges.None ? TornEdges.Bottom : fx.TornEdges,
         });
         // "None": every effect off, their settings kept for this session.
-        EffectsNoneButton.Click += (_, _) =>
-            ChangeEffects(null, fx => fx with { Shadow = false, Border = false, CornerRadius = 0, TornEdges = TornEdges.None });
+        EffectsNoneButton.Click += (_, _) => ChangeEffects(null, fx => fx with
+        {
+            Shadow = false, Border = false, CornerRadius = 0, TornEdges = TornEdges.None, Frame = 0, FrameRatio = FrameRatio.Free,
+        });
+        GradientCheck.IsCheckedChanged += (_, _) =>
+        {
+            bool on = GradientCheck.IsChecked == true;
+            ChangeEffects(null, fx => on ? WithBackdrop(fx) with { FrameEnd = fx.FrameEnd ?? GradientEnds[0].Color } : fx with { FrameEnd = null });
+        };
+        FrameRatioBox.ItemsSource = new[]
+        {
+            Loc.T("Effects.Shape.Free"), Loc.T("Effects.Shape.Wide"), Loc.T("Effects.Shape.Standard"), Loc.T("Effects.Shape.Square"),
+        };
+        FrameRatioBox.SelectionChanged += (_, _) =>
+        {
+            if (FrameRatioBox.SelectedIndex is var index and >= 0)
+                ChangeEffects(null, fx => (index == 0 ? fx : WithBackdrop(fx)) with { FrameRatio = (FrameRatio)index });
+        };
 
         PresetCloseButton.Click += (_, _) => PresetPopup.IsOpen = false;
         PresetAddButton.Click += (_, _) => OnPresetAdd();
@@ -1092,32 +1135,57 @@ public partial class EditorWindow : Window
     {
         foreach (var (color, name) in Palette.Append((Color.FromRgb(0x9C, 0xA3, 0xAF), Loc.T("Effects.Gray"))))
             BorderColors.Children.Add(Swatch(color, name, () => ChangeEffects(null, e => e with { Border = true, BorderColor = color })));
-        BorderColors.Children.Add(CreateCustomColorButton(isBorder: true));
+        BorderColors.Children.Add(CreateCustomColorButton(EffectColor.Border));
         foreach (var (color, name) in EffectBackgrounds)
             BackgroundColors.Children.Add(Swatch(color, name, () => ChangeEffects(null, e => e with { Background = color })));
-        BackgroundColors.Children.Add(CreateCustomColorButton(isBorder: false));
+        BackgroundColors.Children.Add(CreateCustomColorButton(EffectColor.Background));
+        foreach (var (color, name) in GradientEnds)
+            GradientColors.Children.Add(Swatch(color, name, () => ChangeEffects(null, e => WithBackdrop(e) with { FrameEnd = color })));
+        GradientColors.Children.Add(CreateCustomColorButton(EffectColor.GradientEnd));
     }
 
+    /// <summary>
+    /// The effects with a backdrop that shows: a margin when there is none, and a color to start a gradient from when
+    /// the background is transparent.
+    /// </summary>
+    private static ImageEffects WithBackdrop(ImageEffects effects) => effects with
+    {
+        Frame = effects.Frame > 0 ? effects.Frame : DefaultFrame,
+        Background = effects.Background.A == 0 ? GradientStart : effects.Background,
+    };
+
     /// <summary>Round button showing the current color of the border or of the background; it opens the color dialog.</summary>
-    private Button CreateCustomColorButton(bool isBorder)
+    private Button CreateCustomColorButton(EffectColor kind)
     {
         var dot = new Border { Width = 20, Height = 20, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1.5) };
         dot[!Border.BorderBrushProperty] = new DynamicResourceExtension("MutedTextBrush");
-        _effectColorDots.Add((dot, isBorder));
+        _effectColorDots.Add((dot, kind));
         var button = new Button { Padding = new Thickness(2), Margin = new Thickness(4, 0, 0, 0), Focusable = false, Content = dot };
         button.Classes.Add("flat");
         ToolTip.SetTip(button, Loc.T("Effects.CustomColorTip"));
         AutomationProperties.SetName(button, Loc.T("Effects.CustomColorTip"));
         button.Click += async (_, _) =>
         {
-            var current = isBorder ? _document.Effects.BorderColor : _document.Effects.Background;
+            var current = ColorOf(_document.Effects, kind);
             // The dialog closes the panel: it is shown again with the new color.
             if (await ColorPickerDialog.PickAsync(this, current, PickColorFromImageAsync) is Color color)
-                ChangeEffects(null, e => isBorder ? e with { Border = true, BorderColor = color } : e with { Background = color });
+                ChangeEffects(null, e => kind switch
+                {
+                    EffectColor.Border => e with { Border = true, BorderColor = color },
+                    EffectColor.GradientEnd => WithBackdrop(e) with { FrameEnd = color },
+                    _ => e with { Background = color },
+                });
             EffectsButton.IsChecked = true;
         };
         return button;
     }
+
+    private static Color ColorOf(ImageEffects effects, EffectColor kind) => kind switch
+    {
+        EffectColor.Border => effects.BorderColor,
+        EffectColor.GradientEnd => effects.FrameEnd ?? GradientEnds[0].Color,
+        _ => effects.Background,
+    };
 
     private void OpenEffects()
     {
@@ -1158,6 +1226,10 @@ public partial class EditorWindow : Window
             TornLeftCheck.IsChecked = effects.TornEdges.HasFlag(TornEdges.Left);
             TornRightCheck.IsChecked = effects.TornEdges.HasFlag(TornEdges.Right);
             TornSizeSlider.Value = effects.TornSize;
+            FrameSlider.Value = effects.Frame;
+            GradientCheck.IsChecked = effects.FrameEnd != null;
+            FrameAngleSlider.Value = effects.FrameAngle;
+            FrameRatioBox.SelectedIndex = (int)effects.FrameRatio;
 
             ShadowBlurText.Text = Pixels(effects.ShadowBlur);
             ShadowOpacityText.Text = effects.ShadowOpacity.ToString("P0", Loc.Culture);
@@ -1165,10 +1237,12 @@ public partial class EditorWindow : Window
             BorderWidthText.Text = Pixels(effects.BorderWidth);
             CornerText.Text = Pixels(effects.CornerRadius);
             TornSizeText.Text = Pixels(effects.TornSize);
-            if (shown == null || shown.BorderColor != effects.BorderColor || shown.Background != effects.Background)
+            FrameText.Text = Pixels(effects.Frame);
+            FrameAngleText.Text = Loc.T("Effects.Degrees", Math.Round(effects.FrameAngle));
+            if (shown == null || shown.BorderColor != effects.BorderColor || shown.Background != effects.Background || shown.FrameEnd != effects.FrameEnd)
             {
-                foreach (var (dot, isBorder) in _effectColorDots)
-                    dot.Background = ColorBrush(isBorder ? effects.BorderColor : effects.Background);
+                foreach (var (dot, kind) in _effectColorDots)
+                    dot.Background = ColorBrush(ColorOf(effects, kind));
             }
         }
         finally
@@ -1193,6 +1267,14 @@ public partial class EditorWindow : Window
         var current = _document.Effects;
         var updated = change(current);
         if (updated == current) return;
+        // A shape such as 16:9 around a very long capture would be too big to save.
+        if (!EditorDocument.FitsWith(_document.BaseImage.Width, _document.BaseImage.Height, updated))
+        {
+            _ = Dialogs.ShowAsync(this, Loc.T("Effects.TooLarge"), "Snaplume", DialogButtons.Ok, DialogIcon.Warning);
+            _shownEffects = null;
+            ShowEffects();
+            return;
+        }
         bool amend = sliderKey != null && sliderKey == _effectsKey && _document.Version == _effectsVersion;
         _document.SetEffects(updated, amend);
         _effectsKey = sliderKey;
@@ -1211,6 +1293,8 @@ public partial class EditorWindow : Window
             nameof(BorderWidthSlider) => fx => fx with { Border = true, BorderWidth = v },
             nameof(CornerSlider) => fx => fx with { CornerRadius = v },
             nameof(TornSizeSlider) => fx => fx with { TornSize = v },
+            nameof(FrameSlider) => fx => fx with { Frame = v },
+            nameof(FrameAngleSlider) => fx => fx with { FrameAngle = v },
             _ => null,
         };
         if (change == null || slider.Name == null) return;
@@ -1275,7 +1359,7 @@ public partial class EditorWindow : Window
     {
         ClearBorderTiles();
         var effects = _document.Effects;
-        _bordersShown = (_document.Version, effects.Background, effects.TornSeed);
+        _bordersShown = (_document.Version, BorderPresets.Kept(effects));
         try
         {
             _borderSample = AvaloniaImages.ToBitmap(_document.Thumbnail((int)(2 * BorderSampleWidth), (int)(2 * BorderSampleHeight)));
@@ -1349,10 +1433,10 @@ public partial class EditorWindow : Window
     {
         var effects = _document.Effects;
         if (_bordersShown is not { } shown) return;
-        bool sameLook = shown.Background == effects.Background && shown.Seed == effects.TornSeed;
+        bool sameLook = shown.Kept == BorderPresets.Kept(effects);
         if (sameLook && (_document.IsEffectsChange || shown.Version == _document.Version))
         {
-            _bordersShown = (_document.Version, effects.Background, effects.TornSeed);
+            _bordersShown = (_document.Version, BorderPresets.Kept(effects));
             ShowBorderSelection();
         }
         else
@@ -1569,7 +1653,7 @@ public partial class EditorWindow : Window
     private void SetBusy(bool busy)
     {
         _busy = busy;
-        foreach (var button in new Button[] { SaveButton, CopyButton, ExportButton, PrintButton, EmailButton, ReadTextButton, AutoRedactButton, ResizeButton, RotateButton, InsertButton })
+        foreach (var button in new Button[] { SaveButton, CopyButton, ExportButton, PrintButton, EmailButton, ReadTextButton, AutoRedactButton, ResizeButton, RotateButton, AdjustButton, InsertButton })
             button.IsEnabled = !busy;
     }
 
@@ -1895,6 +1979,66 @@ public partial class EditorWindow : Window
         }
     }
 
+    /// <summary>
+    /// Brightness, contrast, black and white or negative of the image, or of an area dragged first: asked in
+    /// <see cref="AdjustDialog"/>, then applied as one undo step.
+    /// </summary>
+    private async Task AdjustAsync(bool pickArea)
+    {
+        if (_busy || !EndPendingEdits()) return;
+        AnnotCanvas.CancelOperation();
+        PixelRect? area = null;
+        if (pickArea)
+        {
+            var hint = ToolHint.Text;
+            ToolHint.Text = Loc.T("Adjust.AreaHint");
+            AnnotCanvas.Focus();
+            try
+            {
+                area = await AnnotCanvas.PickAreaAsync();
+            }
+            finally
+            {
+                ToolHint.Text = hint;
+            }
+            if (area == null) return;
+        }
+        if (!TryBeginCommand()) return;
+        ImageAdjustment? adjustment;
+        try
+        {
+            adjustment = await new AdjustDialog(_document, area).ShowAsync(this);
+        }
+        finally
+        {
+            EndCommand();
+        }
+        if (adjustment != null) await ApplyAdjustmentAsync(adjustment, area, null);
+    }
+
+    /// <summary>Applies an adjustment of the colors (in the background), as one undo step.</summary>
+    private async Task ApplyAdjustmentAsync(ImageAdjustment adjustment, PixelRect? area, MenuItem? item)
+    {
+        if (_busy || !EndPendingEdits() || !TryBeginCommand()) return;
+        AnnotCanvas.CancelOperation();
+        try
+        {
+            // False when the image changed meanwhile (undo...): nothing to say.
+            if (await _document.AdjustAsync(adjustment, area))
+                InfoText.Text = item?.Header as string ?? Loc.T("Adjust.Done");
+        }
+        catch (Exception ex)
+        {
+            // Mostly not enough memory for a huge image; the document is left as it was.
+            ErrorLog.Write("Réglages de l'image", ex);
+            await Dialogs.ShowAsync(this, Loc.T("Editor.ResizeError", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Error);
+        }
+        finally
+        {
+            EndCommand();
+        }
+    }
+
     /// <summary>Turns or mirrors the image (one undo step, see <see cref="EditorDocument.Rotate"/>).</summary>
     private void Transform(Action change, MenuItem item)
     {
@@ -2157,7 +2301,7 @@ public partial class EditorWindow : Window
     {
         if (e.Handled) return;
         // Taking a color from the image: Escape cancels, the other keys wait.
-        if (AnnotCanvas.IsPickingPoint)
+        if (AnnotCanvas.IsPicking)
         {
             e.Handled = true;
             if (e.Key == Key.Escape) AnnotCanvas.CancelPointPick();

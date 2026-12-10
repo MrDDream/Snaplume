@@ -83,7 +83,7 @@ public class CanvasSizeTests
         // The effects take the new size; the annotations and the base image stay editable after a save.
         document.Annotations.Add(new RectangleAnnotation { Start = new(62, 42), End = new(80, 48), Color = Colors.Red, Filled = true });
         document.SetEffects(ImageEffects.None with { Shadow = true });
-        var padding = document.Effects.GetPadding();
+        var padding = document.Effects.GetPadding(document.BaseImage.Width, document.BaseImage.Height);
         Assert.Equal(new Size(85 + padding.Left + padding.Right, 50 + padding.Top + padding.Bottom), document.OutputSize);
         document.Save();
         var flattened = ImageIO.Load(document.FilePath);

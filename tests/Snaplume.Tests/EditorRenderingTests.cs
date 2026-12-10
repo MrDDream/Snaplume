@@ -171,7 +171,7 @@ public class EditorRenderingTests
         var document = EditorDocument.Load(path);
         var effects = ImageEffects.None with { Shadow = true, ShadowBlur = 10, ShadowOffsetX = 4, ShadowOffsetY = 6, Background = Colors.White };
         document.SetEffects(effects);
-        var padding = effects.GetPadding();
+        var padding = effects.GetPadding(1, 1);
         Assert.Equal(new Int32Thickness(9, 7, 17, 19), padding);
         var image = document.Flatten();
         Assert.Equal((120 + 9 + 17, 80 + 7 + 19), (image.Width, image.Height));
@@ -224,7 +224,7 @@ public class EditorRenderingTests
 
         document.SetEffects(ImageEffects.None with { CornerRadius = 30, Shadow = true });
         var image = document.Flatten();
-        var padding = document.Effects.GetPadding();
+        var padding = document.Effects.GetPadding(document.BaseImage.Width, document.BaseImage.Height);
         // The far margin is see-through, the shadow a translucent dark.
         Assert.Equal(0, At(image, 0, 0).A);
         var shadow = At(image, padding.Left + 100, image.Height - 2 - padding.Bottom / 2);

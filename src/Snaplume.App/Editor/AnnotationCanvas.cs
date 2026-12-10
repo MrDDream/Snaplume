@@ -419,7 +419,7 @@ public sealed class AnnotationCanvas : Control
         using (dc.PushClip(bounds))
         {
             _document.PreviewLayout?.DrawBorder(dc);
-            if (_mode == DragMode.Crop && _cropRect is Rect crop)
+            if ((_mode == DragMode.Crop ? _cropRect : _areaRect) is Rect crop)
             {
                 var shade = new GeometryGroup { FillRule = FillRule.EvenOdd };
                 shade.Children.Add(new RectangleGeometry(bounds));
@@ -577,13 +577,50 @@ public sealed class AnnotationCanvas : Control
         return pick.Task;
     }
 
-    public void CancelPointPick() => EndPointPick(null);
+    /// <summary>Cancels the pick of a point or of an area, if any.</summary>
+    public void CancelPointPick()
+    {
+        EndPointPick(null);
+        EndAreaPick(null);
+    }
 
     private void EndPointPick(Point? point)
     {
         var pick = _pointPick;
         _pointPick = null;
         pick?.TrySetResult(point);
+    }
+
+    private TaskCompletionSource<PixelRect?>? _areaPick;
+    /// <summary>Corner where the area being picked was started, and the area so far (image pixels).</summary>
+    private Point? _areaStart;
+    private Rect? _areaRect;
+
+    /// <summary>True while a point or an area of the image is being picked instead of drawing.</summary>
+    public bool IsPicking => _pointPick != null || _areaPick != null;
+
+    /// <summary>
+    /// The area of the image dragged next (whole pixels, within the image); null when cancelled (Escape, right click).
+    /// A click without dragging is ignored.
+    /// </summary>
+    public Task<PixelRect?> PickAreaAsync()
+    {
+        CancelPointPick();
+        CancelOperation();
+        var pick = new TaskCompletionSource<PixelRect?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _areaPick = pick;
+        Cursor = CrossCursor;
+        return pick.Task;
+    }
+
+    private void EndAreaPick(PixelRect? area)
+    {
+        var pick = _areaPick;
+        _areaPick = null;
+        _areaStart = null;
+        _areaRect = null;
+        _overlayLayer.InvalidateVisual();
+        pick?.TrySetResult(area);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -597,6 +634,24 @@ public sealed class AnnotationCanvas : Control
             // A click beside the image is ignored: the user aims again.
             if (properties.IsRightButtonPressed) CancelPointPick();
             else if (properties.IsLeftButtonPressed && ImageArea.Contains(at)) EndPointPick(at);
+            return;
+        }
+        if (_areaPick != null)
+        {
+            e.Handled = true;
+            var properties = e.GetCurrentPoint(this).Properties;
+            if (properties.IsRightButtonPressed)
+            {
+                EndAreaPick(null);
+            }
+            else if (properties.IsLeftButtonPressed)
+            {
+                var image = ImageArea;
+                var at = e.GetPosition(this);
+                _areaStart = new Point(Math.Clamp(at.X, image.X, image.Right), Math.Clamp(at.Y, image.Y, image.Bottom));
+                _areaRect = null;
+                e.Pointer.Capture(this);
+            }
             return;
         }
         if (_document == null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
@@ -746,6 +801,15 @@ public sealed class AnnotationCanvas : Control
         base.OnPointerMoved(e);
         if (_document == null) return;
         var p = e.GetPosition(this);
+        if (_areaPick != null)
+        {
+            if (_areaStart is { } start)
+            {
+                _areaRect = Rects.Intersect(Rects.Between(start, p), ImageArea);
+                _overlayLayer.InvalidateVisual();
+            }
+            return;
+        }
         if (_mode == DragMode.None)
         {
             UpdateHoverCursor(p);
@@ -811,6 +875,26 @@ public sealed class AnnotationCanvas : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        if (_areaPick != null)
+        {
+            if (e.InitialPressMouseButton != MouseButton.Left || _areaStart == null) return;
+            e.Pointer.Capture(null);
+            var picked = _areaRect;
+            _areaStart = null;
+            _areaRect = null;
+            // A click, or a drag too small to see, leaves the pick going: the user drags again.
+            double min = MinDragOnScreen / _viewScale;
+            if (picked is { } r && r.Width >= min && r.Height >= min)
+            {
+                int x = (int)Math.Floor(r.X), y = (int)Math.Floor(r.Y);
+                EndAreaPick(new PixelRect(x, y, Math.Max(1, (int)Math.Ceiling(r.Right) - x), Math.Max(1, (int)Math.Ceiling(r.Bottom) - y)));
+            }
+            else
+            {
+                _overlayLayer.InvalidateVisual();
+            }
+            return;
+        }
         if (e.InitialPressMouseButton != MouseButton.Left || _mode == DragMode.None || _document == null) return;
         var mode = _mode;
         var checkpoint = _checkpoint;
@@ -1077,7 +1161,7 @@ public sealed class AnnotationCanvas : Control
     private void UpdateHoverCursor(Point p)
     {
         Cursor cursor;
-        if (_pointPick != null) cursor = CrossCursor;
+        if (IsPicking) cursor = CrossCursor;
         else if (_floatingImage != null)
             cursor = HitHandle(FloatingHandles(), p) >= 0 ? HandCursor : _floatingRect.Contains(p) ? MoveCursor : ArrowCursor;
         else if (_selected != null && _tool != EditorTool.Crop && HitHandle(_selected.GetHandles(), p) >= 0) cursor = HandCursor;
