@@ -1210,5 +1210,8 @@
   "Redact.ImageChanged": "Das Bild hat sich geändert, während sein Text gelesen wurde. Nichts wurde verborgen: Versuchen Sie es erneut.",
   "Gallery.Favorite": "Favorit",
   "Editor.Straighten": "Begradigen",
-  "Editor.RenumberSteps": "Schritte neu nummerieren"
+  "Editor.RenumberSteps": "Schritte neu nummerieren",
+  "Editor.Bubble": "Sprechblase",
+  "Editor.BubbleTip": "Sprechblase: Spitze auf das ziehen, worum es im Text geht",
+  "Preset.Desc.Bubble": "Sprechblase, Text {0:0} pt"
 }

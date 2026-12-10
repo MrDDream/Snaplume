@@ -52,6 +52,7 @@ public static class AnnotationJson
         [nameof(TextAnnotation.Align)] = TextAlign.Start,
         [nameof(TextAnnotation.OutlineColor)] = null,
         [nameof(LineAnnotation.Control)] = null,
+        [nameof(TextAnnotation.Tail)] = null,
     };
 
     private static void OmitDefaults(JsonTypeInfo info)

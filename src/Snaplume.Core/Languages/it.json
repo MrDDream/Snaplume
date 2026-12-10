@@ -1210,5 +1210,8 @@
   "Redact.ImageChanged": "L'immagine è cambiata durante la lettura del testo. Non è stato nascosto nulla: riprova.",
   "Gallery.Favorite": "Preferito",
   "Editor.Straighten": "Raddrizza",
-  "Editor.RenumberSteps": "Rinumera i passaggi"
+  "Editor.RenumberSteps": "Rinumera i passaggi",
+  "Editor.Bubble": "Fumetto",
+  "Editor.BubbleTip": "Fumetto: trascina la punta verso ciò di cui parla il testo",
+  "Preset.Desc.Bubble": "Fumetto, testo {0:0} pt"
 }

@@ -318,6 +318,10 @@ public partial class EditorWindow : Window
         {
             if (_ready && !_syncingUi) ChangeTextStyle(s => s with { Bold = BoldToggle.IsChecked == true });
         };
+        BubbleToggle.IsCheckedChanged += (_, _) =>
+        {
+            if (_ready && !_syncingUi) ChangeTextStyle(s => s with { Bubble = BubbleToggle.IsChecked == true });
+        };
         ItalicToggle.IsCheckedChanged += (_, _) =>
         {
             if (_ready && !_syncingUi) ChangeTextStyle(s => s with { Italic = ItalicToggle.IsChecked == true });
@@ -561,8 +565,9 @@ public partial class EditorWindow : Window
                 _customOutlineItem.IsVisible = custom;
                 if (custom) _customOutlineSwatch.Background = new SolidColorBrush(style.Outline!.Value);
                 OutlineBox.SelectedIndex = OutlineIndex(style.Outline);
+                BubbleToggle.IsChecked = style.Bubble;
                 // The outline is around the letters, not around the white box.
-                OutlineBox.IsEnabled = !style.Fill;
+                OutlineBox.IsEnabled = !style.Fill && !style.Bubble;
             }
         }
         finally

@@ -1210,5 +1210,8 @@
   "Redact.ImageChanged": "L'image a changé pendant la lecture de son texte. Rien n'a été masqué : réessayez.",
   "Gallery.Favorite": "Favori",
   "Editor.Straighten": "Redresser",
-  "Editor.RenumberSteps": "Renuméroter les étapes"
+  "Editor.RenumberSteps": "Renuméroter les étapes",
+  "Editor.Bubble": "Bulle",
+  "Editor.BubbleTip": "Bulle : glissez la pointe vers ce dont parle le texte",
+  "Preset.Desc.Bubble": "Bulle, texte {0:0} pt"
 }

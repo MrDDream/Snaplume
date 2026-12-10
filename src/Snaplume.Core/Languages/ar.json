@@ -1230,5 +1230,8 @@
   "Redact.ImageChanged": "تغيّرت الصورة أثناء قراءة نصها. لم يُخفَ أي شيء: حاول مرة أخرى.",
   "Gallery.Favorite": "مفضّلة",
   "Editor.Straighten": "تقويم",
-  "Editor.RenumberSteps": "إعادة ترقيم الخطوات"
+  "Editor.RenumberSteps": "إعادة ترقيم الخطوات",
+  "Editor.Bubble": "فقاعة كلام",
+  "Editor.BubbleTip": "فقاعة كلام: اسحب رأسها نحو ما يتحدث عنه النص",
+  "Preset.Desc.Bubble": "فقاعة كلام، نص {0:0} نقطة"
 }

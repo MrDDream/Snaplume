@@ -14,7 +14,8 @@ namespace Snaplume.Editor;
 /// </summary>
 public sealed record DrawingStyle(Color Color, double Thickness, bool Fill, double FontSize, ArrowHeads Heads, StepShape Shape, bool Letters,
     double Zoom = 2, MagnifierShape Lens = MagnifierShape.Circle, double Opacity = 1, RedactMode Redact = RedactMode.Pixelate,
-    string FontName = "", bool Bold = false, bool Italic = false, TextAlign Align = TextAlign.Start, Color? Outline = null)
+    string FontName = "", bool Bold = false, bool Italic = false, TextAlign Align = TextAlign.Start, Color? Outline = null,
+    bool Bubble = false)
 {
     public static readonly DrawingStyle Default = new(Colors.Red, 4, false, 24, ArrowHeads.End, StepShape.Circle, false);
 
@@ -40,7 +41,10 @@ public sealed record DrawingStyle(Color Color, double Thickness, bool Fill, doub
                 ellipse.Filled = Fill;
                 break;
             case TextAnnotation text:
-                text.HasBackground = Fill;
+                // A speech bubble is a white box with a tail: a new one points below its start, an existing tail stays.
+                text.HasBackground = Fill || Bubble;
+                if (!Bubble) text.Tail = null;
+                else text.Tail ??= text.DefaultTail(area);
                 text.FontSize = FontSize;
                 text.FontName = FontName;
                 text.Bold = Bold;
@@ -79,8 +83,8 @@ public sealed record DrawingStyle(Color Color, double Thickness, bool Fill, doub
             EllipseAnnotation ellipse => style with { Fill = ellipse.Filled },
             TextAnnotation text => style with
             {
-                Fill = text.HasBackground, FontSize = text.FontSize, FontName = text.FontName, Bold = text.Bold, Italic = text.Italic,
-                Align = text.Align, Outline = text.OutlineColor,
+                Fill = text.HasBackground && text.Tail == null, FontSize = text.FontSize, FontName = text.FontName, Bold = text.Bold,
+                Italic = text.Italic, Align = text.Align, Outline = text.OutlineColor, Bubble = text.Tail != null,
             },
             StepAnnotation step => style with { Shape = step.Shape, Letters = step.Letters },
             MagnifierAnnotation magnifier => style with { Zoom = magnifier.Zoom, Lens = magnifier.LensShape, Fill = magnifier.Connector },
@@ -101,7 +105,7 @@ public sealed record DrawingStyle(Color Color, double Thickness, bool Fill, doub
             EditorTool.Text => style with
             {
                 Fill = source.Fill, FontSize = source.FontSize, FontName = source.FontName, Bold = source.Bold, Italic = source.Italic,
-                Align = source.Align, Outline = source.Outline,
+                Align = source.Align, Outline = source.Outline, Bubble = source.Bubble,
             },
             EditorTool.Step => style with { Shape = source.Shape, Letters = source.Letters },
             EditorTool.Magnifier => style with { Zoom = source.Zoom, Lens = source.Lens, Fill = source.Fill },

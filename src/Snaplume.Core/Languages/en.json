@@ -1210,5 +1210,8 @@
   "Redact.ImageChanged": "The image changed while its text was being read. Nothing was hidden: try again.",
   "Gallery.Favorite": "Favorite",
   "Editor.Straighten": "Straighten",
-  "Editor.RenumberSteps": "Renumber the steps"
+  "Editor.RenumberSteps": "Renumber the steps",
+  "Editor.Bubble": "Speech bubble",
+  "Editor.BubbleTip": "Speech bubble: drag the tip of its tail to what the text is about",
+  "Preset.Desc.Bubble": "Speech bubble, text {0:0} pt"
 }

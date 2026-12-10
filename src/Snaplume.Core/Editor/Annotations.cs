@@ -614,12 +614,76 @@ public sealed class TextAnnotation : Annotation
     /// </summary>
     public Color? OutlineColor { get; set; }
 
+    /// <summary>
+    /// Tip of the tail of a speech bubble (with <see cref="HasBackground"/>); null for none. Older versions skip it and
+    /// show the text in its white box.
+    /// </summary>
+    public Point? Tail { get; set; }
+
     public override EditorTool Kind => EditorTool.Text;
 
     public override bool IsValid() =>
         base.IsValid() && Text != null && Text.Length <= 100_000 && IsValidPoint(Position)
         && double.IsFinite(FontSize) && FontSize >= MinValidFontSize && FontSize <= MaxFontSize
-        && IsValidFontName(FontName) && Enum.IsDefined(Align);
+        && IsValidFontName(FontName) && Enum.IsDefined(Align) && (Tail is not { } tail || IsValidPoint(tail));
+
+    private bool HasTail => HasBackground && Tail != null;
+
+    /// <summary>Where the tail of a new bubble points: below its start, inside <paramref name="area"/> (the image) if given.</summary>
+    public Point DefaultTail(Rect? area = null)
+    {
+        var box = GetBounds();
+        var tail = new Point(box.X + Math.Min(box.Width * 0.25, FontSize * 1.5), box.Bottom + FontSize * 1.5 + 8);
+        if (area is { } image && !image.Contains(tail)) tail = new Point(tail.X, box.Y - FontSize * 1.5 - 8);
+        return area is { } bounds
+            ? new Point(Math.Clamp(tail.X, bounds.Left, bounds.Right), Math.Clamp(tail.Y, bounds.Top, bounds.Bottom))
+            : tail;
+    }
+
+    /// <summary>
+    /// The triangle of the tail: its base on the side of the box facing the tip, away from the rounded corners. Null
+    /// when the tip is inside the box.
+    /// </summary>
+    private (Point A, Point B, Point Tip)? TailTriangle()
+    {
+        if (!HasTail || Tail is not { } tip) return null;
+        var box = GetBounds();
+        if (box.Contains(tip)) return null;
+        var center = box.Center;
+        var d = tip - center;
+        const double corner = 6, inside = 2;
+        // The side the tip is facing: compared in proportion to the box, so a wide box still gets side tails.
+        bool horizontal = Math.Abs(d.X) * box.Height > Math.Abs(d.Y) * box.Width;
+        double side = horizontal ? box.Height : box.Width;
+        double half = Math.Min(Math.Max(FontSize * 0.5, 6), Math.Max(2, (side - 2 * corner) / 2));
+        if (horizontal)
+        {
+            double x = d.X > 0 ? box.Right - inside : box.Left + inside;
+            double y = Math.Clamp(tip.Y, box.Top + corner + half, Math.Max(box.Top + corner + half, box.Bottom - corner - half));
+            return (new Point(x, y - half), new Point(x, y + half), tip);
+        }
+        else
+        {
+            double y = d.Y > 0 ? box.Bottom - inside : box.Top + inside;
+            double x = Math.Clamp(tip.X, box.Left + corner + half, Math.Max(box.Left + corner + half, box.Right - corner - half));
+            return (new Point(x - half, y), new Point(x + half, y), tip);
+        }
+    }
+
+    public override IReadOnlyList<Point> GetHandles() => HasTail && Tail is { } tip ? new[] { tip } : Array.Empty<Point>();
+
+    public override void MoveHandle(int index, Point position)
+    {
+        if (index == 0 && Tail != null) Tail = position;
+    }
+
+    public override bool HitTest(Point p, double tolerance)
+    {
+        if (base.HitTest(p, tolerance)) return true;
+        if (TailTriangle() is not var (a, b, tip)) return false;
+        var middle = a + (b - a) / 2;
+        return DistanceToSegment(p, middle, tip) <= ((Vector)(b - a)).Length / 2 + tolerance;
+    }
 
     /// <summary>
     /// A plain family name: no path or address (a font name such as "avares://…#Name" or "file:…" would load a font file),
@@ -701,14 +765,38 @@ public sealed class TextAnnotation : Annotation
     }
 
     /// <summary>The box, the halo (half its width past the letters) and room for italic or wide glyphs that overhang.</summary>
-    public override Rect GetRenderBounds() => Rects.Grow(GetBounds(), Math.Max(2, FontSize / 7) / 2 + FontSize * 0.3 + 4);
+    public override Rect GetRenderBounds()
+    {
+        var bounds = Rects.Grow(GetBounds(), Math.Max(2, FontSize / 7) / 2 + FontSize * 0.3 + 4);
+        if (!HasTail || Tail is not { } tip) return bounds;
+        double pen = Math.Max(1.5, Thickness / 2) + 2;
+        return bounds.Union(new Rect(tip.X - pen, tip.Y - pen, 2 * pen, 2 * pen));
+    }
 
     public override void Render(DrawingContext dc, EditorImage baseImage)
     {
         var text = Format();
         if (HasBackground)
         {
-            dc.DrawRectangle(Brushes.White, MakePen(Math.Max(1.5, Thickness / 2)), GetBounds(), 4, 4);
+            var pen = MakePen(Math.Max(1.5, Thickness / 2));
+            if (TailTriangle() is var (a, b, tip))
+            {
+                // One outline around the box and its tail.
+                var tail = new StreamGeometry();
+                using (var ctx = tail.Open())
+                {
+                    ctx.BeginFigure(a, true);
+                    ctx.LineTo(tip);
+                    ctx.LineTo(b);
+                    ctx.EndFigure(true);
+                }
+                var bubble = new CombinedGeometry(GeometryCombineMode.Union, new RectangleGeometry(GetBounds(), 4, 4), tail);
+                dc.DrawGeometry(Brushes.White, pen, bubble);
+            }
+            else
+            {
+                dc.DrawRectangle(Brushes.White, pen, GetBounds(), 4, 4);
+            }
             dc.DrawText(text, Position + (Vector)TextOrigin);
         }
         else
@@ -735,17 +823,23 @@ public sealed class TextAnnotation : Annotation
         }
     }
 
-    public override void Translate(Vector offset) => Position += offset;
+    public override void Translate(Vector offset)
+    {
+        Position += offset;
+        if (Tail is { } tip) Tail = tip + offset;
+    }
 
     public override void Transform(Func<Point, Point> map)
     {
         var bounds = GetBounds();
         Position = map(bounds.Center) - new Vector(bounds.Width / 2, bounds.Height / 2);
+        if (Tail is { } tip) Tail = map(tip);
     }
 
     public override void Scale(double sx, double sy)
     {
         Position = Scaled(Position, sx, sy);
+        if (Tail is { } tip) Tail = Scaled(tip, sx, sy);
         FontSize = Math.Clamp(FontSize * (sx + sy) / 2, MinFontSize, MaxFontSize);
         base.Scale(sx, sy);
     }

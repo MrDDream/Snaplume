@@ -1210,5 +1210,8 @@
   "Redact.ImageChanged": "La imagen cambió mientras se leía su texto. No se ocultó nada: inténtelo de nuevo.",
   "Gallery.Favorite": "Favorito",
   "Editor.Straighten": "Enderezar",
-  "Editor.RenumberSteps": "Volver a numerar los pasos"
+  "Editor.RenumberSteps": "Volver a numerar los pasos",
+  "Editor.Bubble": "Bocadillo",
+  "Editor.BubbleTip": "Bocadillo: arrastre la punta hacia aquello de lo que habla el texto",
+  "Preset.Desc.Bubble": "Bocadillo, texto de {0:0} pt"
 }

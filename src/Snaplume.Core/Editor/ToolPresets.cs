@@ -18,7 +18,7 @@ public sealed record ToolPreset(EditorTool Tool, DrawingStyle Style)
     [JsonIgnore]
     public string Description => Tool switch
     {
-        EditorTool.Text => Loc.T(Style.Fill ? "Preset.Desc.TextOnWhite" : "Preset.Desc.Text", Style.FontSize),
+        EditorTool.Text => Loc.T(Style.Bubble ? "Preset.Desc.Bubble" : Style.Fill ? "Preset.Desc.TextOnWhite" : "Preset.Desc.Text", Style.FontSize),
         EditorTool.Magnifier => Loc.T(Style.Lens == MagnifierShape.Circle ? "Preset.Desc.MagnifierCircle" : "Preset.Desc.MagnifierRect", Style.Zoom),
         EditorTool.Step => Loc.T("Preset.Desc.Step", Style.Thickness),
         EditorTool.Highlight => Loc.T("Preset.Desc.Highlight"),
@@ -87,9 +87,12 @@ public sealed record ToolPreset(EditorTool Tool, DrawingStyle Style)
         }
         if (sample is TextAnnotation text)
         {
-            text.FontSize = Math.Min(text.FontSize, 28);
+            text.FontSize = Math.Min(text.FontSize, Style.Bubble ? 18 : 28);
             var size = text.GetBounds().Size;
-            text.Position = new(PreviewWidth / 2 - size.Width / 2, PreviewHeight / 2 - size.Height / 2);
+            // A bubble leaves room for its tail, below on the left.
+            double y = Style.Bubble ? 4 : PreviewHeight / 2 - size.Height / 2;
+            text.Position = new(PreviewWidth / 2 - size.Width / 2 + (Style.Bubble ? 10 : 0), y);
+            if (Style.Bubble) text.Tail = new Point(text.Position.X - 6, PreviewHeight - 3);
         }
         return sample;
     }
@@ -152,6 +155,7 @@ public static class ToolPresets
         public bool Italic { get; set; }
         public TextAlign Align { get; set; }
         public Color? Outline { get; set; }
+        public bool Bubble { get; set; }
     }
 
     private static List<ToolPreset>? _all;
@@ -230,7 +234,7 @@ public static class ToolPresets
             || !TextAnnotation.IsValidFontName(s.FontName) || !Enum.IsDefined(s.Align))
             return null;
         return new ToolPreset(s.Tool, new DrawingStyle(s.Color, s.Thickness, s.Filled, s.FontSize, s.Heads, s.Shape, s.Letters, s.Zoom, s.Lens,
-            s.Opacity, s.Redact, s.FontName, s.Bold, s.Italic, s.Align, s.Outline));
+            s.Opacity, s.Redact, s.FontName, s.Bold, s.Italic, s.Align, s.Outline, s.Bubble));
     }
 
     private static StoredPreset ToStored(ToolPreset p) => new()
@@ -252,6 +256,7 @@ public static class ToolPresets
         Italic = p.Style.Italic,
         Align = p.Style.Align,
         Outline = p.Style.Outline,
+        Bubble = p.Style.Bubble,
     };
 
     private static void Save()
@@ -274,8 +279,8 @@ public static class ToolPresets
 
     private static ToolPreset P(EditorTool tool, Color color, double thickness, bool filled = false, double fontSize = 24,
         ArrowHeads heads = ArrowHeads.End, StepShape shape = StepShape.Circle, bool letters = false,
-        double zoom = 2, MagnifierShape lens = MagnifierShape.Circle) =>
-        new(tool, new DrawingStyle(color, thickness, filled, fontSize, heads, shape, letters, zoom, lens));
+        double zoom = 2, MagnifierShape lens = MagnifierShape.Circle, bool bubble = false) =>
+        new(tool, new DrawingStyle(color, thickness, filled, fontSize, heads, shape, letters, zoom, lens, Bubble: bubble));
 
     private static List<ToolPreset> Defaults()
     {
@@ -320,6 +325,7 @@ public static class ToolPresets
             P(EditorTool.Text, white, 4, fontSize: 24),
             P(EditorTool.Text, red, 4, filled: true, fontSize: 20),
             P(EditorTool.Text, blue, 4, filled: true, fontSize: 32),
+            P(EditorTool.Text, black, 3, fontSize: 20, bubble: true),
 
             P(EditorTool.Step, red, 3, shape: StepShape.Leader),
             P(EditorTool.Step, pink, 3, shape: StepShape.Leader),

@@ -682,7 +682,7 @@ public sealed class AnnotationCanvas : Control
                 {
                     SetSelected(null);
                     var created = new TextAnnotation { Position = p };
-                    CurrentStyle.ApplyTo(created);
+                    CurrentStyle.ApplyTo(created, ImageArea);
                     TextEditRequested?.Invoke(created, true);
                 }
                 break;

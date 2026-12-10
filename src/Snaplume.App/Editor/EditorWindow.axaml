@@ -225,6 +225,11 @@
                                       ToolTip.Tip="{l:T Editor.Align}" AutomationProperties.Name="{l:T Editor.Align}" />
                             <ComboBox x:Name="OutlineBox" MinWidth="120" Margin="6,0,0,0" VerticalAlignment="Center"
                                       ToolTip.Tip="{l:T Editor.Outline}" AutomationProperties.Name="{l:T Editor.Outline}" />
+                            <!-- Speech bubble: the white box gets a tail, its tip dragged to what the text is about -->
+                            <ToggleButton x:Name="BubbleToggle" Classes="tool" Width="30" Height="30" Padding="0" Margin="6,0,0,0" Focusable="False"
+                                          ToolTip.Tip="{l:T Editor.BubbleTip}" AutomationProperties.Name="{l:T Editor.Bubble}">
+                                <Path Classes="icon" Data="{DynamicResource IconBubble}" HorizontalAlignment="Center" />
+                            </ToggleButton>
                         </StackPanel>
 
                         <StackPanel x:Name="VariantSection" Orientation="Horizontal">
