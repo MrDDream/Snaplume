@@ -1354,5 +1354,15 @@
   "Editor.TrimEdgesNothing": "Nessun margine a tinta unita da rifilare",
   "Editor.CropRatio": "Proporzioni",
   "Editor.CropRatio.Free": "Libero",
-  "Editor.CropRatio.Original": "Originale"
+  "Editor.CropRatio.Original": "Originale",
+  "Settings.General.Cleanup": "Pulisci le vecchie catture",
+  "Settings.General.CleanupDescription": "Le catture più vecchie finiscono nel cestino con le loro annotazioni, all'avvio e poi una volta al giorno. I preferiti e le cartelle scelte per un'area di lavoro non vengono mai puliti.",
+  "Settings.General.CleanupNever": "Mai",
+  "Settings.General.CleanupDays.One": "Dopo {0} giorno",
+  "Settings.General.CleanupDays.Many": "Dopo {0} giorni",
+  "Settings.General.CleanupConfirm.One": "{0} cattura ha più di {1} giorni: verrà spostata nel cestino ora. Continuare?",
+  "Settings.General.CleanupConfirm.Many": "{0} catture hanno più di {1} giorni: verranno spostate nel cestino ora. Continuare?",
+  "Cleanup.Title": "Vecchie catture pulite",
+  "Cleanup.Done.One": "{0} cattura più vecchia di {1} giorni spostata nel cestino",
+  "Cleanup.Done.Many": "{0} catture più vecchie di {1} giorni spostate nel cestino"
 }

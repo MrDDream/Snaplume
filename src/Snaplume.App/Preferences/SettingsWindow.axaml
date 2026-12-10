@@ -228,13 +228,24 @@
                                     <WrapPanel Name="TemplateTokens" Margin="0,6,0,0" ItemSpacing="4" LineSpacing="4" />
                                 </StackPanel>
                             </Border>
-                            <Border Classes="row last">
+                            <Border Classes="row">
                                 <DockPanel>
                                     <ComboBox Name="FormatBox" DockPanel.Dock="Right"
                                               DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}" />
                                     <StackPanel>
                                         <TextBlock Classes="row-title" Text="{l:T Settings.General.ImageFormat}" />
                                         <TextBlock Classes="row-description" Text="{l:T Settings.General.ImageFormatDescriptionWebp}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border Classes="row last">
+                                <DockPanel>
+                                    <ComboBox Name="CleanupBox" DockPanel.Dock="Right"
+                                              DisplayMemberBinding="{Binding Label, x:DataType=l:ChoiceItem}"
+                                              AutomationProperties.LabeledBy="{Binding #CleanupTitle}" />
+                                    <StackPanel>
+                                        <TextBlock Name="CleanupTitle" Classes="row-title" Text="{l:T Settings.General.Cleanup}" />
+                                        <TextBlock Classes="row-description" TextWrapping="Wrap" Text="{l:T Settings.General.CleanupDescription}" />
                                     </StackPanel>
                                 </DockPanel>
                             </Border>

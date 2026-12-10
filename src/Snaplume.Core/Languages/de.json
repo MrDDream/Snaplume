@@ -1354,5 +1354,15 @@
   "Editor.TrimEdgesNothing": "Kein einfarbiger Rand zu entfernen",
   "Editor.CropRatio": "Seitenverhältnis",
   "Editor.CropRatio.Free": "Frei",
-  "Editor.CropRatio.Original": "Original"
+  "Editor.CropRatio.Original": "Original",
+  "Settings.General.Cleanup": "Alte Aufnahmen aufräumen",
+  "Settings.General.CleanupDescription": "Ältere Aufnahmen wandern mit ihren Anmerkungen in den Papierkorb, beim Start und danach einmal täglich. Favoriten und für einen Arbeitsbereich gewählte Ordner werden nie aufgeräumt.",
+  "Settings.General.CleanupNever": "Nie",
+  "Settings.General.CleanupDays.One": "Nach {0} Tag",
+  "Settings.General.CleanupDays.Many": "Nach {0} Tagen",
+  "Settings.General.CleanupConfirm.One": "{0} Aufnahme ist älter als {1} Tage: Sie wird jetzt in den Papierkorb verschoben. Fortfahren?",
+  "Settings.General.CleanupConfirm.Many": "{0} Aufnahmen sind älter als {1} Tage: Sie werden jetzt in den Papierkorb verschoben. Fortfahren?",
+  "Cleanup.Title": "Alte Aufnahmen aufgeräumt",
+  "Cleanup.Done.One": "{0} Aufnahme älter als {1} Tage in den Papierkorb verschoben",
+  "Cleanup.Done.Many": "{0} Aufnahmen älter als {1} Tage in den Papierkorb verschoben"
 }

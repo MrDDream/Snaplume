@@ -1354,5 +1354,15 @@
   "Editor.TrimEdgesNothing": "Aucune marge de couleur unie à rogner",
   "Editor.CropRatio": "Ratio",
   "Editor.CropRatio.Free": "Libre",
-  "Editor.CropRatio.Original": "Original"
+  "Editor.CropRatio.Original": "Original",
+  "Settings.General.Cleanup": "Nettoyer les anciennes captures",
+  "Settings.General.CleanupDescription": "Les captures plus anciennes partent à la corbeille avec leurs annotations, au démarrage puis une fois par jour. Les favoris et les dossiers choisis pour un espace de travail ne sont jamais nettoyés.",
+  "Settings.General.CleanupNever": "Jamais",
+  "Settings.General.CleanupDays.One": "Après {0} jour",
+  "Settings.General.CleanupDays.Many": "Après {0} jours",
+  "Settings.General.CleanupConfirm.One": "{0} capture a plus de {1} jours : elle partira à la corbeille maintenant. Continuer ?",
+  "Settings.General.CleanupConfirm.Many": "{0} captures ont plus de {1} jours : elles partiront à la corbeille maintenant. Continuer ?",
+  "Cleanup.Title": "Anciennes captures nettoyées",
+  "Cleanup.Done.One": "{0} capture de plus de {1} jours mise à la corbeille",
+  "Cleanup.Done.Many": "{0} captures de plus de {1} jours mises à la corbeille"
 }

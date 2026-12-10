@@ -147,6 +147,7 @@ public partial class App : Application
         CreateTray();
         HotkeyBox.FocusChanged += OnHotkeyBoxFocusChanged;
         RegisterHotkeys(showWarnings: true);
+        StartCleanup();
         if (unavailableFolder != null)
         {
             Tray?.ShowWarning(Loc.T("App.FolderUnavailableTitle"),
@@ -932,6 +933,9 @@ public partial class App : Application
             ErrorLog.Write("Démarrage avec la session", ex);
             await Dialogs.ShowAsync(null, Loc.T("Settings.StartWithSessionFailed", ex.Message), "Snaplume", DialogButtons.Ok, DialogIcon.Warning);
         }
+        // Cleanup just turned on, or made stricter (the user confirmed in the window): it runs now.
+        if (result.CleanupDays > 0 && (current.CleanupDays == 0 || result.CleanupDays < current.CleanupDays))
+            _ = CleanUpAsync(force: true);
         if (folderChanged || activeChanged)
         {
             _workspace?.Reload();

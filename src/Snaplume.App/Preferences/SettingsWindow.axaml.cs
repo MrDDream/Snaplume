@@ -81,6 +81,11 @@ public partial class SettingsWindow : Window
         FormatBox.SelectedItem = formats.FirstOrDefault(f => Equals(f.Value, settings.ImageFormat)) ?? formats[0];
         TemplateBox.TextChanged += (_, _) => UpdateTemplateExample();
         FormatBox.SelectionChanged += (_, _) => UpdateTemplateExample();
+        var cleanups = CaptureCleanup.Choices
+            .Select(days => new ChoiceItem(days, days == 0 ? Loc.T("Settings.General.CleanupNever") : Loc.Plural(days, "Settings.General.CleanupDays.One", "Settings.General.CleanupDays.Many")))
+            .ToList();
+        CleanupBox.ItemsSource = cleanups;
+        CleanupBox.SelectedItem = cleanups.FirstOrDefault(c => Equals(c.Value, CaptureCleanup.Normalize(settings.CleanupDays))) ?? cleanups[0];
         EditorCheck.IsChecked = settings.OpenEditorAfterCapture;
         ClipboardCheck.IsChecked = settings.CopyToClipboardAfterCapture;
         WorkspaceCheck.IsChecked = settings.ShowPanelAfterCapture;
@@ -593,6 +598,34 @@ public partial class SettingsWindow : Window
     /// window, and only those: what changed elsewhere while it was open (the active workspace, the quick panel, the
     /// recording bar, the update checks...) is kept.
     /// </summary>
+    /// <summary>
+    /// Cleanup turned on, or made stricter: says how many captures go to the trash now, and lets the user go back. True
+    /// to go on saving.
+    /// </summary>
+    private async Task<bool> ConfirmCleanupAsync()
+    {
+        int days = (CleanupBox.SelectedItem as ChoiceItem)?.Value as int? ?? 0;
+        int before = CaptureCleanup.Normalize(_original.CleanupDays);
+        if (days == 0 || (before != 0 && days >= before)) return true;
+        int count;
+        try
+        {
+            var now = DateTime.UtcNow;
+            count = await Task.Run(() => App.CleanupFolders().Sum(folder => CaptureCleanup.Candidates(folder, now, days).Count));
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Nettoyage des anciennes captures", ex);
+            count = 0;
+        }
+        if (count == 0) return true;
+        var answer = await Dialogs.ShowAsync(this, Loc.Plural(count, "Settings.General.CleanupConfirm.One", "Settings.General.CleanupConfirm.Many", days),
+            Loc.T("Settings.General.Cleanup"), DialogButtons.YesNo, DialogIcon.Question, DialogResult.No);
+        if (answer == DialogResult.Yes) return true;
+        CleanupBox.Focus();
+        return false;
+    }
+
     public void MergeInto(AppSettings target)
     {
         void Take<T>(Func<AppSettings, T> get, Action<AppSettings, T> set)
@@ -604,6 +637,7 @@ public partial class SettingsWindow : Window
         Take(s => s.WorkspaceFolder, (s, v) => s.WorkspaceFolder = v);
         Take(s => s.FileNameTemplate, (s, v) => s.FileNameTemplate = v);
         Take(s => s.ImageFormat, (s, v) => s.ImageFormat = v);
+        Take(s => s.CleanupDays, (s, v) => s.CleanupDays = v);
         Take(s => s.OpenEditorAfterCapture, (s, v) => s.OpenEditorAfterCapture = v);
         Take(s => s.CopyToClipboardAfterCapture, (s, v) => s.CopyToClipboardAfterCapture = v);
         Take(s => s.ShowPanelAfterCapture, (s, v) => s.ShowPanelAfterCapture = v);
@@ -758,10 +792,12 @@ public partial class SettingsWindow : Window
 
         if (!await SaveVideoFormatAsync()) return;
         if (await ValidateFolderAsync() is not { } folder) return;
+        if (!await ConfirmCleanupAsync()) return;
 
         Result.WorkspaceFolder = folder;
         Result.FileNameTemplate = string.IsNullOrWhiteSpace(TemplateBox.Text) ? FileNameTemplate.Default : TemplateBox.Text.Trim();
         Result.ImageFormat = (FormatBox.SelectedItem as ChoiceItem)?.Value as string ?? "png";
+        Result.CleanupDays = (CleanupBox.SelectedItem as ChoiceItem)?.Value as int? ?? 0;
         Result.OpenEditorAfterCapture = EditorCheck.IsChecked == true;
         Result.CopyToClipboardAfterCapture = ClipboardCheck.IsChecked == true;
         Result.ShowPanelAfterCapture = WorkspaceCheck.IsChecked == true;

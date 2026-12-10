@@ -45,7 +45,14 @@ public sealed class BatchDialog : Window
         {
             Loc.T("Batch.Format.Keep"), Loc.T("Settings.General.FormatPng"), Loc.T("Settings.General.FormatJpeg"), Loc.T("Settings.General.FormatWebp"),
         };
-        _format.SelectedIndex = 1;
+        // The choices made last time.
+        var settings = AppServices.Settings;
+        _format.SelectedIndex = Math.Max(0, Array.IndexOf(FormatIds, settings.BatchFormat));
+        _percent.IsChecked = settings.BatchResize == "percent";
+        _maxWidth.IsChecked = settings.BatchResize == "maxwidth";
+        _noResize.IsChecked = _percent.IsChecked != true && _maxWidth.IsChecked != true;
+        _percentValue.Value = Math.Clamp(settings.BatchPercent, 1, 99);
+        _widthValue.Value = Math.Clamp(settings.BatchMaxWidth, 16, 20000);
         AutomationProperties.SetName(_format, Loc.T("Batch.Format"));
         _noResize.Content = Loc.T("Batch.Resize.None");
         _percent.Content = Loc.T("Batch.Resize.Percent");
@@ -108,6 +115,20 @@ public sealed class BatchDialog : Window
         Update();
     }
 
+    /// <summary>The names in settings.json of the formats, in the order of the list.</summary>
+    private static readonly string[] FormatIds = ["keep", "png", "jpeg", "webp"];
+
+    /// <summary>The choices are offered again next time.</summary>
+    private void Remember()
+    {
+        var settings = AppServices.Settings;
+        settings.BatchFormat = FormatIds[Math.Clamp(_format.SelectedIndex, 0, FormatIds.Length - 1)];
+        settings.BatchResize = _percent.IsChecked == true ? "percent" : _maxWidth.IsChecked == true ? "maxwidth" : "none";
+        settings.BatchPercent = (int)(_percentValue.Value ?? 50);
+        settings.BatchMaxWidth = (int)(_widthValue.Value ?? 1280);
+        settings.TrySave();
+    }
+
     /// <summary>Shows the dialog; what was converted, or null.</summary>
     public async Task<BatchResult?> ShowAsync(Window owner)
     {
@@ -145,6 +166,7 @@ public sealed class BatchDialog : Window
         if (_running != null) return;
         var options = Current;
         if (!options.DoesSomething) return;
+        Remember();
         var running = new CancellationTokenSource();
         _running = running;
         _ok.IsEnabled = false;

@@ -60,9 +60,14 @@ public sealed class CombineDialog : Window
         AutomationProperties.SetName(_background, Loc.T("Effects.Background"));
         AutomationProperties.SetName(_preview, Loc.T("Adjust.Preview"));
         _align.ItemsSource = new[] { Loc.T("Combine.Align.Start"), Loc.T("Combine.Align.Center"), Loc.T("Combine.Align.End") };
-        _align.SelectedIndex = 1;
         _background.ItemsSource = new[] { Loc.T("Editor.Color.White"), Loc.T("Effects.Transparent"), Loc.T("Editor.Color.Black") };
-        _background.SelectedIndex = 0;
+        // The choices made last time.
+        var settings = AppServices.Settings;
+        _vertical.IsChecked = settings.CombineDirection == "vertical";
+        _horizontal.IsChecked = !_vertical.IsChecked;
+        _spacing.Value = Math.Clamp(settings.CombineSpacing, 0, 100);
+        _align.SelectedIndex = Math.Max(0, Array.IndexOf(AlignIds, settings.CombineAlign));
+        _background.SelectedIndex = Math.Max(0, Array.IndexOf(BackgroundIds, settings.CombineBackground));
 
         _horizontal.IsCheckedChanged += (_, _) => Update();
         _spacing.ValueChanged += (_, _) => Update();
@@ -74,6 +79,7 @@ public sealed class CombineDialog : Window
         ok.Click += (_, _) =>
         {
             Result = Current;
+            Remember();
             Close();
         };
         var cancel = new Button { Content = Loc.T("Resize.Cancel"), IsCancel = true, Padding = new Thickness(14, 4) };
@@ -131,6 +137,21 @@ public sealed class CombineDialog : Window
             _previewBitmap?.Dispose();
         };
         Update();
+    }
+
+    /// <summary>The names in settings.json of the alignments and backgrounds, in the order of the lists.</summary>
+    private static readonly string[] AlignIds = ["start", "center", "end"];
+    private static readonly string[] BackgroundIds = ["white", "transparent", "black"];
+
+    /// <summary>The choices are offered again next time.</summary>
+    private void Remember()
+    {
+        var settings = AppServices.Settings;
+        settings.CombineDirection = _vertical.IsChecked == true ? "vertical" : "horizontal";
+        settings.CombineSpacing = (int)Math.Round(_spacing.Value);
+        settings.CombineAlign = AlignIds[Math.Clamp(_align.SelectedIndex, 0, AlignIds.Length - 1)];
+        settings.CombineBackground = BackgroundIds[Math.Clamp(_background.SelectedIndex, 0, BackgroundIds.Length - 1)];
+        settings.TrySave();
     }
 
     /// <summary>Shows the dialog; the layout chosen, or null.</summary>

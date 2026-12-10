@@ -1354,5 +1354,15 @@
   "Editor.TrimEdgesNothing": "No plain-colored margin to trim",
   "Editor.CropRatio": "Ratio",
   "Editor.CropRatio.Free": "Free",
-  "Editor.CropRatio.Original": "Original"
+  "Editor.CropRatio.Original": "Original",
+  "Settings.General.Cleanup": "Clean up old captures",
+  "Settings.General.CleanupDescription": "Older captures go to the trash with their annotations, at startup and then once a day. Favorites, and folders you chose for a workspace, are never cleaned.",
+  "Settings.General.CleanupNever": "Never",
+  "Settings.General.CleanupDays.One": "After {0} day",
+  "Settings.General.CleanupDays.Many": "After {0} days",
+  "Settings.General.CleanupConfirm.One": "{0} capture is older than {1} days: it will go to the trash now. Continue?",
+  "Settings.General.CleanupConfirm.Many": "{0} captures are older than {1} days: they will go to the trash now. Continue?",
+  "Cleanup.Title": "Old captures cleaned up",
+  "Cleanup.Done.One": "{0} capture older than {1} days moved to the trash",
+  "Cleanup.Done.Many": "{0} captures older than {1} days moved to the trash"
 }

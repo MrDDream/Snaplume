@@ -1354,5 +1354,15 @@
   "Editor.TrimEdgesNothing": "No hay márgenes de color uniforme que recortar",
   "Editor.CropRatio": "Proporción",
   "Editor.CropRatio.Free": "Libre",
-  "Editor.CropRatio.Original": "Original"
+  "Editor.CropRatio.Original": "Original",
+  "Settings.General.Cleanup": "Limpiar capturas antiguas",
+  "Settings.General.CleanupDescription": "Las capturas más antiguas van a la papelera con sus anotaciones, al iniciar y luego una vez al día. Los favoritos y las carpetas elegidas para un espacio de trabajo nunca se limpian.",
+  "Settings.General.CleanupNever": "Nunca",
+  "Settings.General.CleanupDays.One": "Después de {0} día",
+  "Settings.General.CleanupDays.Many": "Después de {0} días",
+  "Settings.General.CleanupConfirm.One": "{0} captura tiene más de {1} días: irá a la papelera ahora. ¿Continuar?",
+  "Settings.General.CleanupConfirm.Many": "{0} capturas tienen más de {1} días: irán a la papelera ahora. ¿Continuar?",
+  "Cleanup.Title": "Capturas antiguas limpiadas",
+  "Cleanup.Done.One": "{0} captura de más de {1} días movida a la papelera",
+  "Cleanup.Done.Many": "{0} capturas de más de {1} días movidas a la papelera"
 }

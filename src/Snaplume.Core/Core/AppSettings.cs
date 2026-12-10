@@ -198,6 +198,29 @@ public sealed class AppSettings
     /// <summary>The ratio of the last area selected: "free", "16:9", "4:3" or "1:1" (R during the selection).</summary>
     public string SelectionRatio { get; set; } = "free";
 
+    /// <summary>
+    /// Captures older than this many days go to the trash (<see cref="CaptureCleanup"/>): 0 (off, the default), 7, 30,
+    /// 90 or 365.
+    /// </summary>
+    public int CleanupDays { get; set; }
+
+    // Last choices of the gallery's "Combine" dialog.
+    /// <summary>"horizontal" or "vertical".</summary>
+    public string CombineDirection { get; set; } = "horizontal";
+    /// <summary>"start", "center" or "end".</summary>
+    public string CombineAlign { get; set; } = "center";
+    public int CombineSpacing { get; set; } = 20;
+    /// <summary>"white", "transparent" or "black".</summary>
+    public string CombineBackground { get; set; } = "white";
+
+    // Last choices of the gallery's "Convert" dialog.
+    /// <summary>"keep", "png", "jpeg" or "webp".</summary>
+    public string BatchFormat { get; set; } = "png";
+    /// <summary>"none", "percent" or "maxwidth".</summary>
+    public string BatchResize { get; set; } = "none";
+    public int BatchPercent { get; set; } = 50;
+    public int BatchMaxWidth { get; set; } = 1280;
+
     /// <summary>The ratio of the editor's Crop tool: "free", "original", "16:9", "4:3", "1:1" or "9:16".</summary>
     public string CropRatio { get; set; } = "free";
 
@@ -368,6 +391,15 @@ public sealed class AppSettings
                               ?? defaults.CaptureNotification;
         SelectionRatio = Capturing.SelectionShape.Ratios[Capturing.SelectionShape.RatioIndex(SelectionRatio)].Name;
         CropRatio = Editor.CropRatios.All[Editor.CropRatios.Index(CropRatio)].Name;
+        CleanupDays = CaptureCleanup.Normalize(CleanupDays);
+        CombineDirection = CombineDirection is "horizontal" or "vertical" ? CombineDirection : defaults.CombineDirection;
+        CombineAlign = CombineAlign is "start" or "center" or "end" ? CombineAlign : defaults.CombineAlign;
+        CombineSpacing = Math.Clamp(CombineSpacing, 0, 100);
+        CombineBackground = CombineBackground is "white" or "transparent" or "black" ? CombineBackground : defaults.CombineBackground;
+        BatchFormat = BatchFormat is "keep" or "png" or "jpeg" or "webp" ? BatchFormat : defaults.BatchFormat;
+        BatchResize = BatchResize is "none" or "percent" or "maxwidth" ? BatchResize : defaults.BatchResize;
+        BatchPercent = Math.Clamp(BatchPercent, 1, 99);
+        BatchMaxWidth = Math.Clamp(BatchMaxWidth, 16, 20000);
         SelectionFixedSize = Capturing.SelectionShape.ParseSize(SelectionFixedSize) is { } fixedSize ? Capturing.SelectionShape.FormatSize(fixedSize) : "";
         OcrLanguage ??= defaults.OcrLanguage;
         UpdateNotifiedVersion ??= defaults.UpdateNotifiedVersion;
