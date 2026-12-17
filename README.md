@@ -175,7 +175,7 @@ All are self-contained: **no .NET installation needed**. Each release also ships
 | QR code, scrolling capture, color picker, capture and pin, interval captures, edit or copy the last capture, open the clipboard image, pause / resume recording, My screenshots panel | none by default, set them in Settings (Settings › Hotkeys groups them in cards, with a Clear button and **Restore the default shortcuts**) |
 
 > [!TIP]
-> A hotkey can belong to only one application. If another tool (Windows Snipping Tool, OneDrive, Dropbox…) already uses <kbd>Print Screen</kbd>, Snaplume tells you. On Windows 11, also turn off *Settings › Accessibility › Keyboard › Use the Print screen key to open screen capture*. To use <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> for Snaplume, turn on the option in Settings › Hotkeys.
+> A hotkey can belong to only one application. If another tool (Windows Snipping Tool, OneDrive, Dropbox…) already uses <kbd>Print Screen</kbd>, Snaplume tells you. On Windows 11, where the Snipping Tool takes that key, click **Use Print Screen for Snaplume** in Settings › Hotkeys. To use <kbd>Win</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> for Snaplume, turn on the option in Settings › Hotkeys.
 
 ### While selecting a region
 

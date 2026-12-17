@@ -13,6 +13,8 @@ public sealed class DesktopShell : IDesktopShell
     private const string RunValue = "Snaplume";
     /// <summary>Value written by the versions named LibreCapture, removed whenever the setting is saved.</summary>
     private const string LegacyRunValue = "LibreCapture";
+    private const string KeyboardKey = @"Control Panel\Keyboard";
+    private const string PrintScreenValue = "PrintScreenKeyForSnippingEnabled";
     private static readonly Guid FolderIdDownloads = new("374DE290-123F-4565-9164-39C4925E467B");
 
     /// <summary>Explorer by its full path, never an explorer.exe found in the current folder.</summary>
@@ -237,7 +239,8 @@ public sealed class DesktopShell : IDesktopShell
 
     /// <summary>
     /// True when Windows 11 routes the Print Screen key to the Snipping Tool,
-    /// which prevents other applications from using it.
+    /// which prevents other applications from using it. The value is missing until the user changes the setting:
+    /// it is then on by default since Windows 11 23H2 (build 22631), off before.
     /// </summary>
     public bool PrintScreenTakenBySystem
     {
@@ -245,14 +248,30 @@ public sealed class DesktopShell : IDesktopShell
         {
             try
             {
-                using var key = Registry.CurrentUser.OpenSubKey(@"Control Panel\Keyboard");
-                return key?.GetValue("PrintScreenKeyForSnippingEnabled") is int value && value == 1;
+                using var key = Registry.CurrentUser.OpenSubKey(KeyboardKey);
+                return key?.GetValue(PrintScreenValue) is int value ? value == 1 : OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22631);
             }
             catch (Exception ex)
             {
                 ErrorLog.Write("Touche Impr. écran", ex);
                 return false;
             }
+        }
+    }
+
+    /// <summary>Same as turning off "Use the Print Screen key to open screen capture" in the Windows settings.</summary>
+    public bool ReleasePrintScreen()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(KeyboardKey);
+            key.SetValue(PrintScreenValue, 0, RegistryValueKind.DWord);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            ErrorLog.Write("Touche Impr. écran", ex);
+            return false;
         }
     }
 

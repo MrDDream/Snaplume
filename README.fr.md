@@ -175,7 +175,7 @@ Tous sont autonomes : **aucune installation de .NET n'est nécessaire**. Chaque 
 | QR code, capture défilante, pipette, capture épinglée, captures à intervalle, modifier ou copier la dernière capture, ouvrir l'image du presse-papiers, pause / reprise de l'enregistrement, panneau Mes captures | aucun par défaut, à définir dans les paramètres (Paramètres › Raccourcis clavier les range en cartes, avec un bouton Effacer et **Rétablir les raccourcis par défaut**) |
 
 > [!TIP]
-> Un raccourci ne peut appartenir qu'à une seule application. Si un autre outil (Outil Capture de Windows, OneDrive, Dropbox…) utilise déjà <kbd>Impr. écran</kbd>, Snaplume vous prévient. Sous Windows 11, désactivez aussi *Paramètres › Accessibilité › Clavier › Utiliser la touche Impr. écran pour ouvrir la capture d'écran*. Pour utiliser <kbd>Win</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd> avec Snaplume, activez l'option dans Paramètres › Raccourcis clavier.
+> Un raccourci ne peut appartenir qu'à une seule application. Si un autre outil (Outil Capture de Windows, OneDrive, Dropbox…) utilise déjà <kbd>Impr. écran</kbd>, Snaplume vous prévient. Sous Windows 11, où l'Outil Capture prend cette touche, cliquez sur **Utiliser Impr. écran pour Snaplume** dans Paramètres › Raccourcis clavier. Pour utiliser <kbd>Win</kbd>+<kbd>Maj</kbd>+<kbd>S</kbd> avec Snaplume, activez l'option dans Paramètres › Raccourcis clavier.
 
 ### Pendant la sélection d'une zone
 

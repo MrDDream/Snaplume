@@ -1098,7 +1098,17 @@ public partial class CaptureGallery : UserControl
 
     public void DeleteSelection() => _ = DeleteSelectionAsync();
 
-    /// <summary>Sends the selected captures to the trash, after a confirmation whose default answer is No.</summary>
+    /// <summary>Asks before a deletion; Enter answers Yes, the captures can be taken back from the trash.</summary>
+    public static async Task<bool> ConfirmDeletionAsync(Window owner, IReadOnlyList<string> paths)
+    {
+        var question = paths.Count == 1
+            ? Loc.T("Gallery.Delete.ConfirmOne", Path.GetFileName(paths[0]))
+            : Loc.T("Gallery.Delete.ConfirmMany", paths.Count);
+        return await Dialogs.ShowAsync(owner, question, Loc.T("Gallery.Delete.Title"), DialogButtons.YesNo, DialogIcon.Question,
+            DialogResult.Yes) == DialogResult.Yes;
+    }
+
+    /// <summary>Sends the selected captures to the trash, after a confirmation.</summary>
     private async Task DeleteSelectionAsync()
     {
         var paths = SelectedPaths;
@@ -1109,11 +1119,7 @@ public partial class CaptureGallery : UserControl
             await Dialogs.ShowAsync(owner, Loc.T("Gallery.Delete.CloseViewer"), title, DialogButtons.Ok, DialogIcon.Information);
             return;
         }
-        var question = paths.Count == 1
-            ? Loc.T("Gallery.Delete.ConfirmOne", Path.GetFileName(paths[0]))
-            : Loc.T("Gallery.Delete.ConfirmMany", paths.Count);
-        if (await Dialogs.ShowAsync(owner, question, title, DialogButtons.YesNo, DialogIcon.Question, DialogResult.No) != DialogResult.Yes)
-            return;
+        if (!await ConfirmDeletionAsync(owner, paths)) return;
         int index = CaptureList.SelectedIndex;
         bool deleted = await Task.Run(() => FileOps.MoveToTrash(paths));
         if (!deleted)

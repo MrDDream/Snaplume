@@ -736,10 +736,14 @@
                     <Border Name="SnippingWarning" IsVisible="False" Background="{DynamicResource WarningBrush}" BorderBrush="{DynamicResource WarningBorderBrush}"
                             BorderThickness="1" CornerRadius="8" Padding="16,12" Margin="0,0,0,14">
                         <StackPanel>
-                            <TextBlock FontWeight="SemiBold" Text="{l:T Settings.Hotkeys.PrintScreenWarningTitle}" TextWrapping="Wrap" />
-                            <TextBlock TextWrapping="Wrap" Margin="0,4,0,0" Text="{l:T Settings.Hotkeys.PrintScreenWarningText}" />
-                            <Button Name="KeyboardSettingsButton" Content="{l:T Settings.Hotkeys.OpenKeyboardSettings}" HorizontalAlignment="Left" Margin="0,8,0,0"
-                                    Classes="flat outlined" BorderBrush="{DynamicResource WarningBorderBrush}" Click="OnOpenKeyboardSettings" />
+                            <TextBlock Name="SnippingWarningTitle" FontWeight="SemiBold" Text="{l:T Settings.Hotkeys.PrintScreenWarningTitle}" TextWrapping="Wrap" />
+                            <TextBlock Name="SnippingWarningText" TextWrapping="Wrap" Margin="0,4,0,0" Text="{l:T Settings.Hotkeys.PrintScreenWarningText}" />
+                            <WrapPanel Margin="0,8,0,0">
+                                <Button Name="ReleasePrintScreenButton" Content="{l:T Settings.Hotkeys.ReleasePrintScreen}" Classes="accent"
+                                        Margin="0,0,8,0" Click="OnReleasePrintScreen" />
+                                <Button Name="KeyboardSettingsButton" Content="{l:T Settings.Hotkeys.OpenKeyboardSettings}"
+                                        Classes="flat outlined" BorderBrush="{DynamicResource WarningBorderBrush}" Click="OnOpenKeyboardSettings" />
+                            </WrapPanel>
                         </StackPanel>
                     </Border>
                     <!-- One card per kind of action; each row gets a "Clear" button (InitHotkeyRows) -->

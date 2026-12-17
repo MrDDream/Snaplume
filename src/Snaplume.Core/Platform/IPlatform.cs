@@ -449,6 +449,10 @@ public interface IDesktopShell
     /// <summary>True when another tool owns the Print Screen key (Windows 11 Snipping Tool).</summary>
     bool PrintScreenTakenBySystem { get; }
 
+    /// <summary>Turns off the system's use of the Print Screen key, for the current user.</summary>
+    /// <returns>False (and logged) if the setting could not be changed.</returns>
+    bool ReleasePrintScreen() => false;
+
     /// <summary>Path that cannot hold the workspace (drive root, personal or system folder), with the reason, or null.</summary>
     string? CheckWorkspaceFolder(string folder);
 

@@ -681,7 +681,7 @@ public partial class App : Application
         }
         else if (PrintScreenTakenBySystem() && Settings.HotkeyRegion.Contains("PrintScreen", StringComparison.OrdinalIgnoreCase))
         {
-            Tray?.ShowWarning(Loc.T("App.PrintScreenTakenTitle"), Loc.T("App.PrintScreenTakenText"), OnUi(ShowSettings));
+            Tray?.ShowWarning(Loc.T("App.PrintScreenTakenTitle"), Loc.T("App.PrintScreenTakenText"), OnUi(() => ShowSettings("PageHotkeys")));
         }
     }
 

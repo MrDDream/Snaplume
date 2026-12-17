@@ -491,6 +491,22 @@ public partial class SettingsWindow : Window
         if (_update != null) UpdateWindow.Show(this, _update, offer: false);
     }
 
+    /// <summary>
+    /// Takes the Print Screen key back from the Snipping Tool, at once (not on Save: it is a setting of Windows).
+    /// The card then tells how to undo it, and what to do if Windows has not noticed yet.
+    /// </summary>
+    private void OnReleasePrintScreen(object? sender, RoutedEventArgs e)
+    {
+        if (!AppServices.Platform.Shell.ReleasePrintScreen())
+        {
+            _ = Dialogs.ShowAsync(this, Loc.T("Settings.Hotkeys.ReleasePrintScreenFailed"), Loc.T("Settings.Title"), DialogButtons.Ok, DialogIcon.Warning);
+            return;
+        }
+        SnippingWarningTitle.Text = Loc.T("Settings.Hotkeys.PrintScreenReleasedTitle");
+        SnippingWarningText.Text = Loc.T("Settings.Hotkeys.PrintScreenReleasedText");
+        ReleasePrintScreenButton.IsVisible = false;
+    }
+
     private void OnOpenKeyboardSettings(object? sender, RoutedEventArgs e) => OpenOrWarn("ms-settings:easeofaccess-keyboard");
 
     private static string AppVersion => typeof(App).Assembly.GetName().Version?.ToString(3) ?? "";
