@@ -88,6 +88,12 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="1.5.1" date="2026-12-17">
+      <description>
+        <p>Yes is now the default answer when deleting captures, which still go to the trash.</p>
+        <p xml:lang="fr">Oui est maintenant la réponse par défaut à la suppression de captures, qui vont toujours à la corbeille.</p>
+      </description>
+    </release>
     <release version="1.5.0" date="2026-12-10">
       <description>
         <p>Multiple selection, alignment guides, copy and paste of the style, curved arrows, speech bubbles and personal stamps in the editor; watermark, showcase backdrop, image adjustments, trim edges and crop ratios; interval captures, clipboard-only captures, custom ratios and new file name tokens; cut passages, speed and keys on screen for videos; tags, notes, text search, combine, convert and a safe clean-up in the gallery; Copy as and Open with; and new command-line options.</p>

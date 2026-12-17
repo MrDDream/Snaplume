@@ -3,6 +3,11 @@
 
 **Free, open-source screenshots, annotations and screen recording for Windows and Linux. 100% offline.**
 
+## New in 1.5.1
+
+- **Print Screen for Snaplume, in one click** (Windows 11): when the Snipping Tool takes the key, Settings › Hotkeys offers "Use Print Screen for Snaplume", which turns the Windows option off for you. Snaplume now also notices it on Windows 11 23H2 and later when the option was never changed. If the Snipping Tool still opens, sign out of Windows and back in.
+- **Deleting captures**: Yes is now the default answer, so Delete then Enter is enough. Captures still go to the trash.
+
 ## New in 1.5
 
 ### Editor
